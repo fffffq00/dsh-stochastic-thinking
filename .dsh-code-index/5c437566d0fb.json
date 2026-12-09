@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "root": "E:\\GitHub\\dsh-stochastic-thinking",
-  "generatedAt": 1796809370869,
+  "generatedAt": 1796809830889,
   "files": [
     {
       "path": "_dbg.mjs",
@@ -6994,7 +6994,7 @@
     {
       "path": "src/server/controller.ts",
       "lang": "typescript",
-      "mtimeMs": 1796809293013.0723,
+      "mtimeMs": 1796809747676.8765,
       "symbols": [
         {
           "name": "LiveAgent",
@@ -7048,7 +7048,7 @@
           "name": "createController",
           "kind": "function",
           "line": 76,
-          "endLine": 289,
+          "endLine": 297,
           "exported": true,
           "signature": "createController(deps: ControllerDeps)",
           "file": "src/server/controller.ts",
@@ -7059,8 +7059,8 @@
         {
           "name": "statsPayload",
           "kind": "method",
-          "line": 255,
-          "endLine": 257,
+          "line": 263,
+          "endLine": 265,
           "exported": false,
           "signature": "statsPayload()",
           "file": "src/server/controller.ts",
@@ -7077,8 +7077,8 @@
         {
           "name": "applyStatePatch",
           "kind": "method",
-          "line": 258,
-          "endLine": 287,
+          "line": 266,
+          "endLine": 295,
           "exported": false,
           "signature": "applyStatePatch(sessionId, body)",
           "file": "src/server/controller.ts",
@@ -7440,245 +7440,259 @@
         },
         {
           "name": "agentOf",
-          "line": 171,
+          "line": 176,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "current",
-          "line": 173,
+          "line": 178,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "agent.model"
         },
         {
-          "name": "offered",
-          "line": 175,
+          "name": "resolve",
+          "line": 180,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "capabilities"
         },
         {
           "name": "mode",
-          "line": 176,
+          "line": 181,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "log",
-          "line": 180,
+          "line": 185,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
+          "name": "current",
+          "line": 189,
+          "from": "adoptModelSwitch",
+          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "modelKeyOf",
+          "line": 190,
+          "from": "adoptModelSwitch",
+          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
+          "qualifier": null
+        },
+        {
           "name": "decideWeighted",
-          "line": 185,
+          "line": 193,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "resolveEffort",
-          "line": 186,
+          "line": 194,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "patch",
-          "line": 187,
+          "line": 195,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "touch",
-          "line": 194,
+          "line": 202,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "log",
-          "line": 195,
+          "line": 203,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "applySelection",
-          "line": 196,
+          "line": 204,
           "from": "adoptModelSwitch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "log",
-          "line": 197,
+          "line": 205,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "agentOf",
-          "line": 202,
+          "line": 210,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "current",
-          "line": 205,
+          "line": 213,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "agent?.model"
         },
         {
           "name": "offered",
-          "line": 212,
+          "line": 220,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "capabilities"
         },
         {
           "name": "modelKeyOf",
-          "line": 213,
+          "line": 221,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "read",
-          "line": 214,
+          "line": 222,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "normalizeWeightsOver",
-          "line": 215,
+          "line": 223,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "isArray",
-          "line": 216,
+          "line": 224,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "Array"
         },
         {
           "name": "map",
-          "line": 218,
+          "line": 226,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "tiers"
         },
         {
           "name": "Number",
-          "line": 218,
+          "line": 226,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "map",
-          "line": 219,
+          "line": 227,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "(normalized?.entries ?? tiers.map(tier => ({ tier, weight: Number(entry.weights[tier]) || 0, probability: 0 })))"
         },
         {
           "name": "round",
-          "line": 223,
+          "line": 231,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "Math"
         },
         {
           "name": "snapshot",
-          "line": 246,
+          "line": 254,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "stats"
         },
         {
           "name": "lastDecision",
-          "line": 247,
+          "line": 255,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "lastDecision",
-          "line": 256,
+          "line": 264,
           "from": "statsPayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:statsPayload@1",
           "qualifier": "sessions"
         },
         {
           "name": "snapshot",
-          "line": 256,
+          "line": 264,
           "from": "statsPayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:statsPayload@1",
           "qualifier": "stats"
         },
         {
           "name": "agentOf",
-          "line": 276,
+          "line": 284,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "deps"
         },
         {
           "name": "modelKeyOfAgent",
-          "line": 279,
+          "line": 287,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": null
         },
         {
           "name": "offered",
-          "line": 280,
+          "line": 288,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "capabilities"
         },
         {
           "name": "current",
-          "line": 281,
+          "line": 289,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "agent?.model"
         },
         {
           "name": "current",
-          "line": 282,
+          "line": 290,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "agent?.model"
         },
         {
           "name": "patch",
-          "line": 284,
+          "line": 292,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "sessions"
         },
         {
           "name": "persist",
-          "line": 285,
+          "line": 293,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "deps"
         },
         {
           "name": "statePayload",
-          "line": 286,
+          "line": 294,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": null
@@ -7694,7 +7708,7 @@
     {
       "path": "src/server/effort.ts",
       "lang": "typescript",
-      "mtimeMs": 1796806319592.2842,
+      "mtimeMs": 1796809737443.4802,
       "symbols": [
         {
           "name": "LlmService",
@@ -7712,7 +7726,7 @@
           "name": "CapabilityTable",
           "kind": "interface",
           "line": 31,
-          "endLine": 50,
+          "endLine": 55,
           "exported": true,
           "signature": "CapabilityTable",
           "file": "src/server/effort.ts",
@@ -7723,8 +7737,8 @@
         {
           "name": "capabilityKey",
           "kind": "function",
-          "line": 58,
-          "endLine": 60,
+          "line": 63,
+          "endLine": 65,
           "exported": true,
           "signature": "capabilityKey(provider: string | undefined, model: string | undefined)",
           "file": "src/server/effort.ts",
@@ -7735,8 +7749,8 @@
         {
           "name": "effortsOf",
           "kind": "function",
-          "line": 63,
-          "endLine": 69,
+          "line": 68,
+          "endLine": 74,
           "exported": false,
           "signature": "effortsOf(resolved: unknown)",
           "file": "src/server/effort.ts",
@@ -7747,8 +7761,8 @@
         {
           "name": "createCapabilityTable",
           "kind": "function",
-          "line": 76,
-          "endLine": 162,
+          "line": 81,
+          "endLine": 174,
           "exported": true,
           "signature": "createCapabilityTable(getLlm: () => LlmService | undefined)",
           "file": "src/server/effort.ts",
@@ -7759,8 +7773,8 @@
         {
           "name": "resolveRoute",
           "kind": "function",
-          "line": 139,
-          "endLine": 154,
+          "line": 144,
+          "endLine": 161,
           "exported": false,
           "signature": "resolveRoute(provider: string | undefined, model: string | undefined)",
           "file": "src/server/effort.ts",
@@ -7775,10 +7789,28 @@
           "ordinal": 1
         },
         {
+          "name": "resolve",
+          "kind": "method",
+          "line": 166,
+          "endLine": 171,
+          "exported": false,
+          "signature": "resolve(provider, model)",
+          "file": "src/server/effort.ts",
+          "id": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/method:resolve@1",
+          "scope": [
+            {
+              "kind": "function",
+              "name": "createCapabilityTable",
+              "ordinal": 1
+            }
+          ],
+          "ordinal": 1
+        },
+        {
           "name": "isThinkingOff",
           "kind": "function",
-          "line": 169,
-          "endLine": 171,
+          "line": 181,
+          "endLine": 183,
           "exported": true,
           "signature": "isThinkingOff(effort: unknown)",
           "file": "src/server/effort.ts",
@@ -7789,8 +7821,8 @@
         {
           "name": "resolveEffort",
           "kind": "function",
-          "line": 187,
-          "endLine": 206,
+          "line": 199,
+          "endLine": 218,
           "exported": true,
           "signature": "resolveEffort(wanted: TierId | undefined, offered: ReadonlyArray<TierId> | un...",
           "file": "src/server/effort.ts",
@@ -7801,8 +7833,8 @@
         {
           "name": "reasoningRank",
           "kind": "function",
-          "line": 209,
-          "endLine": 211,
+          "line": 221,
+          "endLine": 223,
           "exported": false,
           "signature": "reasoningRank(tier: TierId)",
           "file": "src/server/effort.ts",
@@ -7813,8 +7845,8 @@
         {
           "name": "syncThinkingExtension",
           "kind": "function",
-          "line": 222,
-          "endLine": 238,
+          "line": 234,
+          "endLine": 250,
           "exported": true,
           "signature": "syncThinkingExtension(options: unknown)",
           "file": "src/server/effort.ts",
@@ -7848,322 +7880,322 @@
       "calls": [
         {
           "name": "isArray",
-          "line": 65,
+          "line": 70,
           "from": "effortsOf",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:effortsOf@1",
           "qualifier": "Array"
         },
         {
           "name": "map",
-          "line": 67,
+          "line": 72,
           "from": "effortsOf",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:effortsOf@1",
           "qualifier": "efforts"
         },
         {
           "name": "filter",
-          "line": 68,
+          "line": 73,
           "from": "effortsOf",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:effortsOf@1",
           "qualifier": "efforts .map((effort: unknown) => (typeof effort === 'string' ? effort : (effort as { id?: unknown })?.id))"
         },
         {
           "name": "Map",
-          "line": 78,
+          "line": 83,
           "from": "createCapabilityTable",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "Set",
-          "line": 80,
+          "line": 85,
           "from": "createCapabilityTable",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "Set",
-          "line": 82,
+          "line": 87,
           "from": "createCapabilityTable",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "getLlm",
-          "line": 86,
+          "line": 91,
           "from": "refresh",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "listProviders",
-          "line": 94,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
-          "qualifier": "llm"
-        },
-        {
-          "name": "String",
-          "line": 97,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
-          "qualifier": null
-        },
-        {
-          "name": "listModels",
           "line": 99,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "llm"
         },
         {
+          "name": "String",
+          "line": 102,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
+          "qualifier": null
+        },
+        {
+          "name": "listModels",
+          "line": 104,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
+          "qualifier": "llm"
+        },
+        {
           "name": "add",
-          "line": 101,
+          "line": 106,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "listedRoutes"
         },
         {
           "name": "all",
-          "line": 102,
+          "line": 107,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "Promise"
         },
         {
           "name": "map",
-          "line": 102,
+          "line": 107,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "(models ?? [])"
         },
         {
           "name": "resolveModelInfo",
-          "line": 108,
+          "line": 113,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "llm"
         },
         {
           "name": "capabilityKey",
-          "line": 109,
+          "line": 114,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "effortsOf",
-          "line": 109,
+          "line": 114,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "set",
-          "line": 109,
+          "line": 114,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "capabilities"
         },
         {
           "name": "capabilityKey",
-          "line": 111,
+          "line": 116,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "delete",
-          "line": 111,
+          "line": 116,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "capabilities"
         },
         {
           "name": "capabilityKey",
-          "line": 126,
+          "line": 131,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 127,
+          "line": 132,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "capabilities"
         },
         {
           "name": "has",
-          "line": 131,
+          "line": 136,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "resolving"
         },
         {
           "name": "llmResolves",
-          "line": 131,
+          "line": 136,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "resolveRoute",
-          "line": 131,
+          "line": 136,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "getLlm",
-          "line": 136,
+          "line": 141,
           "from": "llmResolves",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "capabilityKey",
-          "line": 141,
+          "line": 146,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": null
         },
         {
           "name": "getLlm",
-          "line": 142,
-          "from": "resolveRoute",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
-          "qualifier": null
-        },
-        {
-          "name": "add",
-          "line": 144,
-          "from": "resolveRoute",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
-          "qualifier": "resolving"
-        },
-        {
-          "name": "resolveModelInfo",
-          "line": 146,
-          "from": "resolveRoute",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
-          "qualifier": "llm"
-        },
-        {
-          "name": "effortsOf",
           "line": 147,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": null
         },
         {
+          "name": "add",
+          "line": 149,
+          "from": "resolveRoute",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
+          "qualifier": "resolving"
+        },
+        {
+          "name": "resolveModelInfo",
+          "line": 151,
+          "from": "resolveRoute",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
+          "qualifier": "llm"
+        },
+        {
+          "name": "effortsOf",
+          "line": 152,
+          "from": "resolveRoute",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
+          "qualifier": null
+        },
+        {
           "name": "set",
-          "line": 148,
+          "line": 153,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": "capabilities"
         },
         {
           "name": "delete",
-          "line": 152,
+          "line": 159,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": "resolving"
         },
         {
-          "name": "keys",
-          "line": 159,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
+          "name": "capabilityKey",
+          "line": 167,
+          "from": "resolve",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/method:resolve@1",
+          "qualifier": null
+        },
+        {
+          "name": "get",
+          "line": 168,
+          "from": "resolve",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/method:resolve@1",
           "qualifier": "capabilities"
         },
         {
-          "name": "map",
-          "line": 159,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
-          "qualifier": "[...capabilities.keys()]"
-        },
-        {
-          "name": "replace",
-          "line": 159,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
-          "qualifier": "key"
+          "name": "resolveRoute",
+          "line": 170,
+          "from": "resolve",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/method:resolve@1",
+          "qualifier": null
         },
         {
           "name": "includes",
-          "line": 170,
+          "line": 182,
           "from": "isThinkingOff",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:isThinkingOff@1",
           "qualifier": "SKIP_EFFORTS"
         },
         {
           "name": "includes",
-          "line": 194,
+          "line": 206,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "offered"
         },
         {
           "name": "includes",
-          "line": 198,
+          "line": 210,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "offered"
         },
         {
           "name": "reasoningRank",
-          "line": 201,
+          "line": 213,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": null
         },
         {
           "name": "filter",
-          "line": 202,
+          "line": 214,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "offered"
         },
         {
           "name": "includes",
-          "line": 202,
+          "line": 214,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "SKIP_EFFORTS"
         },
         {
           "name": "find",
-          "line": 203,
+          "line": 215,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "candidates"
         },
         {
           "name": "reasoningRank",
-          "line": 203,
+          "line": 215,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": null
         },
         {
           "name": "indexOf",
-          "line": 210,
+          "line": 222,
           "from": "reasoningRank",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:reasoningRank@1",
           "qualifier": "['low', 'medium', 'high', 'xhigh', 'max', 'highest']"
         },
         {
           "name": "isFrozen",
-          "line": 225,
+          "line": 237,
           "from": "syncThinkingExtension",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:syncThinkingExtension@1",
           "qualifier": "Object"
         },
         {
           "name": "isThinkingOff",
-          "line": 233,
+          "line": 245,
           "from": "syncThinkingExtension",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:syncThinkingExtension@1",
           "qualifier": null
@@ -8179,7 +8211,7 @@
     {
       "path": "src/server/hooks.ts",
       "lang": "typescript",
-      "mtimeMs": 1796809301713.8252,
+      "mtimeMs": 1796809752577.6333,
       "symbols": [
         {
           "name": "HostCtx",
@@ -11690,7 +11722,7 @@
     {
       "path": "src/server/session-state.ts",
       "lang": "typescript",
-      "mtimeMs": 1796809274993.9019,
+      "mtimeMs": 1796809752579.6255,
       "symbols": [
         {
           "name": "AgentState",
@@ -22157,13 +22189,13 @@
     {
       "path": "test/regress.test.js",
       "lang": "javascript",
-      "mtimeMs": 1796809335621.65,
+      "mtimeMs": 1796809813954.7517,
       "symbols": [
         {
           "name": "fakeContext",
           "kind": "function",
           "line": 23,
-          "endLine": 76,
+          "endLine": 81,
           "exported": false,
           "signature": "fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {})",
           "file": "test/regress.test.js",
@@ -22210,8 +22242,8 @@
         {
           "name": "settle",
           "kind": "variable",
-          "line": 79,
-          "endLine": 79,
+          "line": 84,
+          "endLine": 84,
           "exported": false,
           "signature": "settle",
           "file": "test/regress.test.js",
@@ -22222,8 +22254,8 @@
         {
           "name": "human",
           "kind": "variable",
-          "line": 82,
-          "endLine": 82,
+          "line": 87,
+          "endLine": 87,
           "exported": false,
           "signature": "human",
           "file": "test/regress.test.js",
@@ -22380,575 +22412,722 @@
           "qualifier": "agents"
         },
         {
+          "name": "current",
+          "line": 77,
+          "from": "switchModel",
+          "fromId": "sym:v1:test%2Fregress.test.js#function:fakeContext@1",
+          "qualifier": "agent.model"
+        },
+        {
           "name": "Promise",
-          "line": 79,
+          "line": 84,
           "from": "settle",
           "fromId": "sym:v1:test%2Fregress.test.js#owner:settle@1",
           "qualifier": null
         },
         {
           "name": "setTimeout",
-          "line": 79,
+          "line": 84,
           "from": "",
           "fromId": "sym:v1:test%2Fregress.test.js#owner:settle@1",
           "qualifier": null
         },
         {
           "name": "test",
-          "line": 84,
+          "line": 89,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 85,
+          "line": 90,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 86,
+          "line": 91,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 87,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "makeAgent",
-          "line": 88,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "patch",
-          "line": 90,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "emit",
           "line": 92,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
-          "name": "settle",
+          "name": "makeAgent",
           "line": 93,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "patch",
+          "line": 95,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 97,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 98,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "current",
-          "line": 94,
+          "line": 99,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 94,
+          "line": 99,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "equal",
-          "line": 95,
+          "line": 100,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "read",
-          "line": 96,
+          "line": 101,
           "from": "",
           "fromId": null,
           "qualifier": "plugin.sessions"
         },
         {
           "name": "test",
-          "line": 102,
+          "line": 107,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 103,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "apply",
-          "line": 104,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "ready",
-          "line": 105,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "makeAgent",
-          "line": 106,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "patch",
           "line": 108,
           "from": "",
           "fromId": null,
-          "qualifier": "plugin.sessions"
+          "qualifier": null
         },
         {
-          "name": "emit",
+          "name": "apply",
           "line": 109,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": null
         },
         {
-          "name": "settle",
+          "name": "ready",
           "line": 110,
           "from": "",
           "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "equal",
-          "line": 111,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 111,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "emit",
-          "line": 116,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "equal",
-          "line": 120,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 120,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "equal",
-          "line": 123,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 123,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "test",
-          "line": 126,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "fakeContext",
-          "line": 127,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "apply",
-          "line": 128,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "ready",
-          "line": 129,
-          "from": "",
-          "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 130,
+          "line": 111,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "patch",
-          "line": 132,
+          "line": 113,
           "from": "",
           "fromId": null,
           "qualifier": "plugin.sessions"
         },
         {
           "name": "emit",
-          "line": 133,
+          "line": 114,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "settle",
-          "line": 134,
+          "line": 115,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "statePayload",
-          "line": 139,
+          "name": "equal",
+          "line": 116,
           "from": "",
           "fromId": null,
-          "qualifier": "plugin"
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 116,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
         },
         {
           "name": "emit",
-          "line": 140,
+          "line": 121,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "equal",
-          "line": 144,
+          "line": 125,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "read",
-          "line": 144,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "statePayload",
-          "line": 145,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin"
-        },
-        {
-          "name": "equal",
-          "line": 146,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "equal",
-          "line": 149,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 149,
+          "line": 125,
           "from": "",
           "fromId": null,
           "qualifier": "plugin.sessions"
         },
         {
           "name": "equal",
-          "line": 150,
+          "line": 128,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "read",
-          "line": 150,
+          "line": 128,
           "from": "",
           "fromId": null,
           "qualifier": "plugin.sessions"
         },
         {
           "name": "test",
-          "line": 153,
+          "line": 131,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 154,
+          "line": 132,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 155,
+          "line": 133,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 156,
+          "line": 134,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 157,
+          "line": 135,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "patch",
+          "line": 137,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 138,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 139,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "statePayload",
+          "line": 144,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "switchModel",
+          "line": 147,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 148,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 152,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 153,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 153,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "statePayload",
+          "line": 154,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "equal",
+          "line": 155,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 158,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 158,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "equal",
+          "line": 159,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
           "line": 159,
           "from": "",
           "fromId": null,
           "qualifier": "plugin.sessions"
         },
         {
-          "name": "emit",
-          "line": 160,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "settle",
-          "line": 161,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "equal",
-          "line": 162,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 162,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "emit",
-          "line": 166,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "equal",
-          "line": 167,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 167,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
           "name": "test",
-          "line": 170,
+          "line": 162,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 171,
+          "line": 167,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 172,
+          "line": 168,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 173,
+          "line": 169,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 174,
+          "line": 170,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "patch",
-          "line": 175,
+          "line": 172,
           "from": "",
           "fromId": null,
           "qualifier": "plugin.sessions"
         },
         {
           "name": "emit",
-          "line": 178,
+          "line": 173,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 174,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "statePayload",
+          "line": 175,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "switchModel",
+          "line": 179,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 180,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 184,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 186,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 186,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "equal",
+          "line": 187,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 187,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "equal",
+          "line": 188,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "statePayload",
+          "line": 188,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "test",
+          "line": 191,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "fakeContext",
+          "line": 192,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "apply",
+          "line": 193,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "ready",
+          "line": 194,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "makeAgent",
+          "line": 195,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "patch",
+          "line": 197,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 198,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 199,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 200,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 200,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 204,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "equal",
+          "line": 205,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 205,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "test",
+          "line": 208,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "fakeContext",
+          "line": 209,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "apply",
+          "line": 210,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "ready",
+          "line": 211,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "makeAgent",
+          "line": 212,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "patch",
+          "line": 213,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 216,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "current",
-          "line": 179,
+          "line": 217,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 179,
+          "line": 217,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "settle",
-          "line": 183,
+          "line": 221,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "current",
-          "line": 184,
+          "line": 222,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 184,
+          "line": 222,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 187,
+          "line": 225,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "stateOf",
-          "line": 189,
+          "line": 227,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "consumeSelfSelection",
-          "line": 190,
+          "line": 228,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 190,
+          "line": 228,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "consumeSelfSelection",
-          "line": 191,
+          "line": 229,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 191,
+          "line": 229,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "consumeSelfSelection",
-          "line": 192,
+          "line": 230,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 192,
+          "line": 230,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "consumeSelfSelection",
-          "line": 193,
+          "line": 231,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 193,
+          "line": 231,
           "from": "",
           "fromId": null,
           "qualifier": "assert"

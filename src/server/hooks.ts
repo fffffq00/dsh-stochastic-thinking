@@ -49,7 +49,7 @@ export interface HookDeps {
    * @param sessionId - the conversation whose model changed.
    * @param modelKey - the `provider/model` it switched to.
    */
-  adoptModelSwitch?(sessionId: string, modelKey: string): void
+  adoptModelSwitch?(sessionId: string, modelKey: string): void | Promise<void>
 }
 
 /** A host that carries the live agent registry directly (`ctx.agents`). */

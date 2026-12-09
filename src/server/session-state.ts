@@ -140,7 +140,7 @@ export interface SessionEventDeps {
    * @param sessionId - the conversation whose model changed.
    * @param modelKey - the `provider/model` it switched to.
    */
-  onModelSwitch?(sessionId: string, modelKey: string): void
+  onModelSwitch?(sessionId: string, modelKey: string): void | Promise<void>
 }
 
 /**

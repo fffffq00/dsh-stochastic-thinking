@@ -72,7 +72,12 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
     agents.push(agent)
     return agent
   }
-  return { ctx, emit, ready, makeAgent }
+  /** Swap the model a live agent currently holds, as the host does on a switch. */
+  const switchModel = (agent, provider, model) => {
+    const effort = agent.model.current().reasoningEffort
+    agent.model.current = () => ({ provider, model, reasoningEffort: effort })
+  }
+  return { ctx, emit, ready, makeAgent, switchModel, agents }
 }
 
 /** Wait for the retry macrotask to settle. */
@@ -137,10 +142,14 @@ test('a model switch is adopted, never read as a hand-picked tier', async () => 
   // the user never picked. One rule covers both controls: a route change is a
   // model switch, and the plugin adopts it instead of turning sampling off.
   const before = plugin.statePayload(sid).draws
+  // The agent really moves to `m2`, which is what `current()` must report — the
+  // adoption re-reads the live selection before it writes anything.
+  env.switchModel(agent, 'p', 'm2')
   env.emit('session/event', agent.session, {
     type: 'model/selection',
     data: { provider: 'p', model: 'm2', reasoningEffort: 'low' },
   })
+  await settle()
   assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true, 'sampling stays on')
   const after = plugin.statePayload(sid)
   assert.equal(after.draws, before + 1, 'the new model got its own draw immediately')
@@ -148,6 +157,35 @@ test('a model switch is adopted, never read as a hand-picked tier', async () => 
   // and the conversation's sampling flag applies to it too.
   assert.equal(plugin.sessions.read(sid, 'p/m2').source, 'session', 'the new model has a stored record')
   assert.equal(plugin.sessions.read(sid, 'p/m2').stochasticActive, true)
+})
+
+test('a NEVER-SEEN model is resolved on the spot instead of keeping the default tier', async () => {
+  // The brand-new model is not in the catalog the capability table primed from,
+  // so `offered()` — a synchronous cache read — knows nothing about it. Adopting
+  // the switch must ask the adapter, otherwise the draw is skipped and the host
+  // leaves its own default tier in place (the reported bug).
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
+  await env.ready()
+  const agent = env.makeAgent({ model: 'm', effort: 'max' })
+  const sid = agent.session.id
+  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'max' })
+  env.emit('agent/inbox/claimed', { agent, message: human })
+  await settle()
+  const before = plugin.statePayload(sid).draws
+
+  // The agent now runs a model the catalog never listed: only the adapter can
+  // answer what it offers, so the adoption has to await it.
+  env.switchModel(agent, 'p', 'unheard-of')
+  env.emit('session/event', agent.session, {
+    type: 'model/selection',
+    data: { provider: 'p', model: 'unheard-of', reasoningEffort: 'max' },
+  })
+  await settle()
+
+  assert.equal(plugin.sessions.read(sid, 'p/unheard-of').stochasticActive, true, 'sampling survives the switch')
+  assert.equal(plugin.sessions.read(sid, 'p/unheard-of').source, 'session', 'the new model got initialized on the spot')
+  assert.equal(plugin.statePayload(sid).draws, before + 1, 'the draw ran against the newly resolved tiers')
 })
 
 test('a real manual pick still detaches Stochastic mode', async () => {

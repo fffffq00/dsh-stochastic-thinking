@@ -163,16 +163,21 @@ export function createController(deps: ControllerDeps): StepController {
    * strategy when it has none) and immediately draw a tier for it. The result is
    * that "keep the tier, switch the model" behaves exactly like "keep the model,
    * switch the tier".
+   *
+   * A brand-new model has no capability entry yet, and `offered()` is a
+   * synchronous cache read. Asking the adapter is therefore part of adopting the
+   * switch: without it the draw is skipped and the host's default tier stays.
    * @param sessionId - the conversation whose model changed.
    * @param modelKey - the `provider/model` it switched to.
+   * @returns a promise that settles once the switch has been handled.
    */
-  const adoptModelSwitch = (sessionId: string, modelKey: string): void => {
+  const adoptModelSwitch = async (sessionId: string, modelKey: string): Promise<void> => {
     if (!config.enabled) return
     const agent = deps.agentOf(sessionId)
     if (agent === undefined || agent === null) return
     const current = agent.model?.current?.()
     if (current === undefined) return
-    const offered = capabilities.offered(current.provider, current.model)
+    const offered = await capabilities.resolve(current.provider, current.model)
     const mode = sessions.mode(sessionId, modelKey, { offered })
     // Not our selection: the user is on fixed tiers, so nothing is overridden.
     if (!mode.stochasticActive) return
@@ -180,6 +185,9 @@ export function createController(deps: ControllerDeps): StepController {
       deps.log(`${LOG_PREFIX} no advertised reasoning effort for ${modelKey} — leaving the selection untouched`)
       return
     }
+    // The host may have moved on while the adapter was being asked.
+    const still = agent.model?.current?.()
+    if (still === undefined || modelKeyOf(still.provider, still.model) !== modelKey) return
     // The profile is initialized (or loaded) for the new model here, so its entry
     // exists in the state file from the first switch onward.
     const decision = decideWeighted(mode, offered, { firstStep: false, toolError: false })

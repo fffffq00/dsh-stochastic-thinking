@@ -39,12 +39,17 @@ export interface CapabilityTable {
    */
   offered(provider: string | undefined, model: string | undefined): TierId[] | undefined
   /**
-   * Every `provider/model` key the catalog currently knows, for the cleanup pass.
+   * Resolve one exact route and return what it advertises.
    *
-   * An EMPTY result means the catalog never loaded (or loaded nothing), which the
-   * caller must treat as "do not delete anything" rather than "every model is gone".
+   * `offered()` is synchronous and only answers from the cache, which is why a
+   * brand-new model (never listed, never sampled) has no entry yet. This awaits
+   * the adapter so a model switch can be taken over on the spot instead of
+   * leaving the host's default tier in place.
+   * @param provider - provider route.
+   * @param model - provider-owned model id.
+   * @returns the advertised tiers, or `undefined` when the adapter cannot answer.
    */
-  modelKeys(): string[]
+  resolve(provider: string | undefined, model: string | undefined): Promise<TierId[] | undefined>
   /** @returns true once at least one route was resolved. */
   primed(): boolean
 }
@@ -136,18 +141,20 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
   const llmResolves = (): boolean => typeof getLlm()?.resolveModelInfo === 'function'
 
   /** Resolve one exact route and cache the answer (an empty list included). */
-  async function resolveRoute(provider: string | undefined, model: string | undefined): Promise<void> {
-    if (typeof provider !== 'string' || typeof model !== 'string') return
+  async function resolveRoute(provider: string | undefined, model: string | undefined): Promise<TierId[] | undefined> {
+    if (typeof provider !== 'string' || typeof model !== 'string') return undefined
     const key = capabilityKey(provider, model)
     const llm = getLlm()
-    if (llm?.resolveModelInfo === undefined) return
+    if (llm?.resolveModelInfo === undefined) return undefined
     resolving.add(key)
     try {
       const resolved = await llm.resolveModelInfo(provider, model)
       const efforts = effortsOf(resolved)
       if (efforts !== undefined) capabilities.set(key, efforts)
+      return efforts
     } catch {
       // An adapter that cannot resolve this route leaves it UNKNOWN.
+      return undefined
     } finally {
       resolving.delete(key)
     }
@@ -156,7 +163,12 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
   return {
     refresh,
     offered,
-    modelKeys: () => [...capabilities.keys()].map((key) => key.replace('\u0000', '/')),
+    async resolve(provider, model) {
+      const key = capabilityKey(provider, model)
+      const known = capabilities.get(key)
+      if (known !== undefined) return known
+      return resolveRoute(provider, model)
+    },
     primed: () => capabilities.size > 0 || listedRoutes.size > 0,
   }
 }
