@@ -168,8 +168,20 @@ export interface SessionEntry {
  */
 export type ProfileSource = 'session' | 'model' | 'init'
 
-/** How a profile with no stored record is initialized, per model. */
-export type WeightInitMode = 'equal' | 'last-used' | 'random'
+/** The default cap on stored model records. */
+export const DEFAULT_MAX_MODELS = 10
+/** The default cap on conversation overrides per model. */
+export const DEFAULT_MAX_SESSIONS_PER_MODEL = 100
+
+/**
+ * How a profile with no stored record is initialized, per model.
+ *
+ * Only two strategies exist on purpose: `equal` (the tiers the model advertises
+ * split evenly) and `random`. A "reuse the last model's weights" strategy was
+ * removed — it mapped one model's tier vocabulary onto another's, which is the
+ * bug class this plugin keeps having to fix.
+ */
+export type WeightInitMode = 'equal' | 'random'
 
 /** The stored settings of one model, for one conversation or globally. */
 export interface ModelProfile {
@@ -177,7 +189,22 @@ export interface ModelProfile {
   weights?: EffortWeights
   firstTurnEffort?: TierId
   toolErrorEffort?: TierId
+  /** When this record was last written or used; drives the size limits. */
   updatedAt?: number
+}
+
+/** One conversation's record under one model. */
+export interface SessionModelEntry extends ModelProfile {}
+
+/**
+ * One model's node in the state document: its global default, its own recency,
+ * and the per-conversation overrides created lazily under it.
+ */
+export interface ModelNode extends ModelProfile {
+  /** When this model was last configured or used; the model cap reads it. */
+  updatedAt?: number
+  /** `sessionId → profile`. Absent/empty means no conversation customized it. */
+  sessions: Record<string, SessionModelEntry>
 }
 
 /** The last decision applied anywhere, for the stats card. */

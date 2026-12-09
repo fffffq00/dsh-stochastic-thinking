@@ -10,10 +10,12 @@
 import * as React from 'react'
 import { pct, reasonLabel, type Translate } from './display.ts'
 import { useStats } from './hooks.ts'
+import { stateStore } from './api.ts'
+import { DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL } from '../shared/types.ts'
 import type { WeightInitMode } from '../shared/types.ts'
 
 /** The initialization strategies a model without stored state may use. */
-export const WEIGHT_INIT_MODES: ReadonlyArray<WeightInitMode> = Object.freeze(['equal', 'last-used', 'random'])
+export const WEIGHT_INIT_MODES: ReadonlyArray<WeightInitMode> = Object.freeze(['equal', 'random'])
 
 /** Card props given by the host's plugin settings page. */
 export interface CardProps {
@@ -84,6 +86,55 @@ function StatsBlock(props: { t: Translate }): React.ReactElement | null {
 }
 
 /**
+ * The "delete everything" control, with a two-step confirmation.
+ *
+ * Clearing is irreversible, so the button only arms itself on the first click and
+ * performs the delete on the second. Once it runs, `stateStore.clearStorage()`
+ * cancels every queued slider write, drops the local cache and re-fetches each
+ * mounted session with `force: true`, so the panel, the trigger and the dock all
+ * fall back to the initial state immediately.
+ * @param props - the bound translate.
+ * @returns the clear row.
+ */
+function ClearBlock(props: { t: Translate }): React.ReactElement {
+  const { t } = props
+  const [armed, setArmed] = React.useState(false)
+  const [busy, setBusy] = React.useState(false)
+  const [done, setDone] = React.useState(false)
+  const run = async (): Promise<void> => {
+    setBusy(true)
+    try {
+      await stateStore.clearStorage()
+      setDone(true)
+    } finally {
+      setBusy(false)
+      setArmed(false)
+    }
+  }
+  return (
+    <div style={{ marginTop: 12, paddingTop: 8, borderTop: '1px solid var(--dsw-alias-line-1, #eee)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      {armed
+        ? (
+          <>
+            <button type="button" className="dsh-st-btn" disabled={busy} onClick={() => void run()}>
+              {busy ? t('st.clearBusy') : t('st.clearConfirm')}
+            </button>
+            <button type="button" className="dsh-st-btn" disabled={busy} onClick={() => setArmed(false)}>
+              {t('st.clearCancel')}
+            </button>
+          </>
+        )
+        : (
+          <button type="button" className="dsh-st-btn" onClick={() => { setDone(false); setArmed(true) }}>
+            {t('st.clear')}
+          </button>
+        )}
+      <Label text={done ? t('st.clearDone') : t('st.clearHint')} />
+    </div>
+  )
+}
+
+/**
  * The settings card.
  * @param props - form scope, node metadata, summary/full view and translate.
  * @returns the card.
@@ -104,6 +155,25 @@ export function StochasticCard(props: CardProps): React.ReactElement {
     void form.mutate([{ op: 'set', path: [key], value: next }], form.state.revision)
   }
   const mode = String(value.weightInitMode ?? 'equal')
+  /**
+   * One capacity field. The host's schema enforces `>= 1`; a cleared input must
+   * not send `0`, so an unusable number is simply not written.
+   */
+  const capacityRow = (key: string, fallback: number, label: string, hint: string): React.ReactElement => (
+    <Row label={label} hint={hint}>
+      <input
+        type="number"
+        min={1}
+        step={1}
+        style={{ width: 100 }}
+        value={Number(value[key] ?? fallback)}
+        onChange={(event) => {
+          const next = Number(event.target.value)
+          if (Number.isFinite(next) && next >= 1) set(key, Math.floor(next))
+        }}
+      />
+    </Row>
+  )
   return (
     <div className="dsh-st-card" style={{ border: '1px solid var(--dsw-alias-line-1, #ddd)', borderRadius: 10, padding: 12 }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'baseline', marginBottom: 8 }}>
@@ -121,10 +191,13 @@ export function StochasticCard(props: CardProps): React.ReactElement {
           ))}
         </select>
       </Row>
+      {capacityRow('maxModels', DEFAULT_MAX_MODELS, t('field.maxModels'), t('field.maxModels.hint'))}
+      {capacityRow('maxSessionsPerModel', DEFAULT_MAX_SESSIONS_PER_MODEL, t('field.maxSessionsPerModel'), t('field.maxSessionsPerModel.hint'))}
       <Row label={t('field.log')}>
         <input type="checkbox" checked={value.log !== false} onChange={() => set('log', value.log === false)} />
       </Row>
       <div className="dsh-st-sub" style={{ marginTop: 8 }}>{t('st.perModelNote')}</div>
+      <ClearBlock t={t} />
     </div>
   )
 }

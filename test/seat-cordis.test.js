@@ -65,7 +65,6 @@ const COPY = {
   'st.normalized': 'Percentages are normalized over the tiers this model supports',
   'st.first': 'Always think on first step',
   'st.toolError': 'Always think after tool error',
-  'st.restore': 'Restore defaults',
   'st.fallback': 'All weights are 0, so the least tier is used',
   'reason.sample': 'sampled',
   'field.thinkEffort.minimal': 'Minimal',

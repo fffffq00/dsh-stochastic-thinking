@@ -3,9 +3,9 @@
  *
  * One slider per reasoning tier the current model advertises, each showing the
  * host's normalized percentage once it has answered, plus the two forced-reason
- * switches and a restore button. Weights are written through the plugin's own
- * state endpoint (the host is the single source of truth), so the settings card
- * and the composer badge render the same numbers.
+ * switches. Weights are written through the plugin's own state endpoint (the host
+ * is the single source of truth), so the settings card and the composer badge
+ * render the same numbers.
  *
  * The tier list is handed in by the pane (catalog first, host payload second);
  * the panel never derives it again, because a second derivation is how the
@@ -65,7 +65,8 @@ export function StochasticPanel(props: StochasticPanelProps): React.ReactElement
   const writeWeights = (tier: string, share: number): void => {
     const next: Record<string, number> = {}
     for (const row of rows) next[row.tier] = row.tier === tier ? share : row.weight
-    void stateStore.patch(sessionId, { weights: next })
+    // Debounced: a drag emits dozens of changes, and only the last one matters.
+    stateStore.patchDebounced(sessionId, { weights: next })
   }
   const last = data?.last
   const lastText = last === undefined || last === null
@@ -135,9 +136,6 @@ export function StochasticPanel(props: StochasticPanelProps): React.ReactElement
       </label>
       <div className="dsh-st-seat-foot">
         <span className="dsh-st-seat-note">{`${t('st.last')}: ${lastText}`}</span>
-        <button type="button" className="dsh-st-btn" onClick={() => void stateStore.patch(sessionId, { reset: true })}>
-          {t('st.restore')}
-        </button>
       </div>
     </div>
   )

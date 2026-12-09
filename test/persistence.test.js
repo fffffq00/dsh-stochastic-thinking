@@ -1,6 +1,6 @@
 /**
- * Durable state: the json file, its atomic write, the two-layer read order and
- * the LRU bound.
+ * Durable state: the json file, its atomic write, the two-layer read order, the
+ * size limits applied on every write, and the "clear everything" action.
  *
  * Every test runs against a throwaway `DSH_HOME` under the OS temp directory, so
  * the real `~/.dsh` state is never touched.
@@ -14,8 +14,10 @@ import { test } from 'node:test'
 
 import {
   DEBOUNCE_MS,
+  DEFAULT_MAX_MODELS,
+  DEFAULT_MAX_SESSIONS_PER_MODEL,
   FILE_NAME,
-  SESSION_LIMIT,
+  applyLimits,
   createPersistence,
   createSessionStore,
   emptyState,
@@ -39,7 +41,6 @@ function withHome(fn) {
     throw error
   }
   if (result !== null && typeof result?.then === 'function') {
-    // The body is async: keep the directory alive until it settles.
     return result.finally(() => rmSync(home, { recursive: true, force: true }))
   }
   rmSync(home, { recursive: true, force: true })
@@ -49,6 +50,11 @@ function withHome(fn) {
 /** Read the document the store published. */
 function readState(home) {
   return JSON.parse(readFileSync(statePath(home), 'utf8'))
+}
+
+/** A model node with one profile and an explicit recency. */
+function node(updatedAt, profile = { stochasticActive: true }, sessions = {}) {
+  return { ...profile, updatedAt, sessions }
 }
 
 // ---------------------------------------------------------------------------
@@ -63,14 +69,15 @@ test('the state file lives under DSH_HOME and is created on first write', () => 
 
     const store = createSessionStore()
     store.patch('s1', 'p/m', { stochasticActive: true })
-    writeStateNow(path, { version: 1, models: store.modelProfiles(), sessions: store.sessionRecords() })
+    writeStateNow(path, { version: 1, models: store.modelNodes() })
 
     assert.equal(existsSync(path), true)
     const document = readState(home)
     assert.equal(document.version, 1)
     assert.deepEqual(Object.keys(document.models), ['p/m'])
-    assert.deepEqual(Object.keys(document.sessions), ['s1'])
-    assert.equal(document.sessions.s1.models['p/m'].stochasticActive, true)
+    assert.equal(document.models['p/m'].stochasticActive, true)
+    // The conversation record lives INSIDE the model node.
+    assert.equal(document.models['p/m'].sessions.s1.stochasticActive, true)
   })
 })
 
@@ -78,8 +85,7 @@ test('a write leaves no temporary file behind', () => {
   withHome((home) => {
     const path = statePath(home)
     writeStateNow(path, emptyState())
-    writeStateNow(path, { version: 1, models: { 'p/m': { stochasticActive: true } }, sessions: {} })
-    // The atomic replace publishes through `<file>.<pid>.tmp`; nothing may remain.
+    writeStateNow(path, { version: 1, models: { 'p/m': node(1) } })
     assert.deepEqual(readdirSync(home), [FILE_NAME])
     assert.equal(readState(home).models['p/m'].stochasticActive, true)
   })
@@ -101,7 +107,6 @@ test('a corrupt file is moved aside and rebuilt, never crashing the plugin', () 
     const result = loadState(home, 1234)
     assert.equal(result.created, true)
     assert.equal(result.backup, `${path}.corrupt-1234`)
-    assert.equal(existsSync(result.backup), true, 'the original bytes are kept')
     assert.equal(readFileSync(result.backup, 'utf8'), '{ this is not json')
     assert.deepEqual(result.state, emptyState())
   })
@@ -111,19 +116,15 @@ test('an unknown or malformed record is dropped, the rest is kept', () => {
   const parsed = parseState(JSON.stringify({
     version: 1,
     models: {
-      'p/m': { stochasticActive: true, weights: { high: 2, bad: 'x' }, junk: 1 },
+      'p/m': { stochasticActive: true, weights: { high: 2, bad: 'x' }, junk: 1, sessions: { s1: { firstTurnEffort: 'max', updatedAt: 5 } } },
       'p/empty': { junk: true },
     },
-    sessions: {
-      s1: { updatedAt: 5, models: { 'p/m': { firstTurnEffort: 'max' } } },
-      broken: 'not an object',
-    },
   }))
-  assert.deepEqual(Object.keys(parsed.models), ['p/m'], 'a record with no known field is dropped')
+  assert.deepEqual(Object.keys(parsed.models), ['p/m'], 'a node with no known field is dropped')
   assert.deepEqual(parsed.models['p/m'].weights, { high: 2 }, 'non-numeric weights are dropped')
   assert.equal(parsed.models['p/m'].junk, undefined, 'unknown fields are dropped')
-  assert.deepEqual(Object.keys(parsed.sessions), ['s1'])
-  assert.equal(parsed.sessions.s1.updatedAt, 5)
+  assert.equal(parsed.models['p/m'].sessions.s1.firstTurnEffort, 'max')
+  assert.equal(parsed.models['p/m'].sessions.s1.updatedAt, 5)
 })
 
 test('the debounced save collapses a burst into one publication', async () => {
@@ -138,7 +139,7 @@ test('the debounced save collapses a burst into one publication', async () => {
     assert.equal(existsSync(persistence.path), false, 'nothing is written synchronously')
     await new Promise((resolve) => setTimeout(resolve, 60))
     const document = readState(home)
-    assert.deepEqual(Object.keys(document.sessions).sort(), ['a', 'b', 'c'], 'the last save wrote everything')
+    assert.deepEqual(Object.keys(document.models['p/m'].sessions).sort(), ['a', 'b', 'c'])
     persistence.dispose()
   })
 })
@@ -155,7 +156,7 @@ test('flush writes immediately and dispose cancels a pending write', async () =>
     persistence.save()
     persistence.dispose()
     await new Promise((resolve) => setTimeout(resolve, 30))
-    assert.equal(Object.keys(readState(home).sessions).includes('s2'), false, 'a disposed timer never fires')
+    assert.equal(Object.keys(readState(home).models['p/m'].sessions).includes('s2'), false)
   })
 })
 
@@ -168,31 +169,31 @@ test('the default debounce is the documented 200ms', () => {
 // ---------------------------------------------------------------------------
 
 test('a read walks session, then model default, then the dynamic init', () => {
-  withHome((home) => {
-    const store = createSessionStore({ weightInitMode: 'equal' })
-    // Nothing stored: the preview is "no opinion", which the sampler splits
-    // equally over the tiers the model advertises.
-    const init = store.read('s1', 'p/m', { offered: ['none', 'medium', 'high'] })
-    assert.equal(init.source, 'init')
-    assert.equal(init.overridden, false)
-    assert.deepEqual(init.weights, {}, 'an equal init stores no tier names at all')
-    assert.equal(init.stochasticActive, false, 'a session nobody configured is not sampling')
+  const store = createSessionStore({ weightInitMode: 'equal' })
+  // Nothing stored: the preview is "no opinion", which the sampler splits
+  // equally over the tiers the model advertises.
+  const init = store.read('s1', 'p/m', { offered: ['none', 'medium', 'high'] })
+  assert.equal(init.source, 'init')
+  assert.equal(init.overridden, false)
+  assert.deepEqual(init.weights, {}, 'an equal init stores no tier names at all')
+  assert.equal(init.stochasticActive, false, 'a session nobody configured is not sampling')
 
-    // A model default applies to every conversation of that model.
-    store.loadModels({ 'p/m': { stochasticActive: true, weights: { medium: 3 }, firstTurnEffort: 'high' } })
-    const fromModel = store.read('s1', 'p/m')
-    assert.equal(fromModel.source, 'model')
-    assert.equal(fromModel.stochasticActive, true)
-    assert.deepEqual(fromModel.weights, { medium: 3 })
+  // A model default applies to every conversation of that model.
+  store.loadModels({ 'p/m': { ...node(1), stochasticActive: true, weights: { medium: 3 }, firstTurnEffort: 'high' } })
+  const fromModel = store.read('s1', 'p/m')
+  assert.equal(fromModel.source, 'model')
+  assert.equal(fromModel.stochasticActive, true)
+  assert.deepEqual(fromModel.weights, { medium: 3 })
 
-    // A conversation record wins over the model default.
-    store.loadSessions({ s1: { updatedAt: 1, models: { 'p/m': { stochasticActive: false, weights: { high: 1 } } } } })
-    const fromSession = store.read('s1', 'p/m')
-    assert.equal(fromSession.source, 'session')
-    assert.equal(fromSession.overridden, true)
-    assert.equal(fromSession.stochasticActive, false)
-    assert.deepEqual(fromSession.weights, { high: 1 })
+  // A conversation record wins over the model default.
+  store.loadModels({
+    'p/m': { ...node(1), stochasticActive: true, weights: { medium: 3 }, sessions: { s1: { stochasticActive: false, weights: { high: 1 }, updatedAt: 1 } } },
   })
+  const fromSession = store.read('s1', 'p/m')
+  assert.equal(fromSession.source, 'session')
+  assert.equal(fromSession.overridden, true)
+  assert.equal(fromSession.stochasticActive, false)
+  assert.deepEqual(fromSession.weights, { high: 1 })
 })
 
 test('the dynamic init follows weightInitMode', () => {
@@ -202,12 +203,8 @@ test('the dynamic init follows weightInitMode', () => {
   const equal = resolveProfile({}, defaults, { offered })
   assert.deepEqual(equal.weights, {}, 'equal = no table; the sampler splits it evenly')
 
-  const lastUsed = resolveProfile({}, { ...defaults, weightInitMode: 'last-used', weights: { medium: 2 } }, { offered })
-  assert.deepEqual(lastUsed.weights, { medium: 2 }, 'last-used reuses the configured table')
-
   const random = resolveProfile({}, { ...defaults, weightInitMode: 'random' }, {
     offered,
-    // A varying source: a constant one would legitimately produce equal weights.
     random: (() => {
       let value = 0
       return () => {
@@ -223,7 +220,7 @@ test('the dynamic init follows weightInitMode', () => {
 test('a stored profile is never overridden by the initialization strategy', () => {
   const defaults = { stochasticActive: false, weights: {}, firstTurnEffort: 'max', toolErrorEffort: 'high', weightInitMode: 'random' }
   const stored = resolveProfile(
-    { model: { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'low' } },
+    { node: { ...node(1), stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'low' } },
     defaults,
     { offered: ['none', 'medium', 'high'], random: () => 0.9 },
   )
@@ -236,117 +233,183 @@ test('a stored profile is never overridden by the initialization strategy', () =
 // ---------------------------------------------------------------------------
 
 test('an edit writes both layers, so a new conversation inherits it', () => {
-  withHome(() => {
-    const store = createSessionStore()
-    store.patch('old', 'p/m', { stochasticActive: true, weights: { medium: 2, high: 1 }, firstTurnEffort: 'high' })
+  const store = createSessionStore()
+  store.patch('old', 'p/m', { stochasticActive: true, weights: { medium: 2, high: 1 }, firstTurnEffort: 'high' })
 
-    // The conversation that made the edit.
-    const edited = store.read('old', 'p/m')
-    assert.equal(edited.source, 'session')
-    assert.deepEqual(edited.weights, { medium: 2, high: 1 })
+  const edited = store.read('old', 'p/m')
+  assert.equal(edited.source, 'session')
+  assert.deepEqual(edited.weights, { medium: 2, high: 1 })
 
-    // A brand-new conversation starts from the model default.
-    const fresh = store.read('brand-new', 'p/m')
-    assert.equal(fresh.source, 'model')
-    assert.equal(fresh.stochasticActive, true)
-    assert.deepEqual(fresh.weights, { medium: 2, high: 1 })
-    assert.equal(fresh.firstTurnEffort, 'high')
+  const fresh = store.read('brand-new', 'p/m')
+  assert.equal(fresh.source, 'model')
+  assert.equal(fresh.stochasticActive, true)
+  assert.deepEqual(fresh.weights, { medium: 2, high: 1 })
+  assert.equal(fresh.firstTurnEffort, 'high')
 
-    // The model default really is in the stored layer, not just in the read path.
-    assert.equal(store.modelProfiles()['p/m'].stochasticActive, true)
-  })
+  assert.equal(store.modelNodes()['p/m'].stochasticActive, true)
+  assert.deepEqual(Object.keys(store.modelNodes()['p/m'].sessions), ['old'], 'only the editing conversation gets a record')
 })
 
 test('editing a model does not disturb another conversation that customized it', () => {
-  withHome(() => {
-    const store = createSessionStore()
-    store.patch('a', 'p/m', { stochasticActive: true, weights: { low: 1 } })
-    store.patch('b', 'p/m', { stochasticActive: false, weights: { max: 1 } })
-    // `b` edited last, so the model default is `b`'s profile.
-    assert.deepEqual(store.modelProfiles()['p/m'].weights, { max: 1 })
-    // `a` keeps its own record, which the model default change did not touch.
-    assert.deepEqual(store.read('a', 'p/m').weights, { low: 1 })
-    assert.equal(store.read('a', 'p/m').source, 'session')
-  })
+  const store = createSessionStore()
+  store.patch('a', 'p/m', { stochasticActive: true, weights: { low: 1 } })
+  store.patch('b', 'p/m', { stochasticActive: false, weights: { max: 1 } })
+  assert.deepEqual(store.modelNodes()['p/m'].weights, { max: 1 }, 'b edited last, so it is the model default')
+  assert.deepEqual(store.read('a', 'p/m').weights, { low: 1 })
+  assert.equal(store.read('a', 'p/m').source, 'session')
 })
 
 test('a draw is not a preference: it never creates a stored record', () => {
-  withHome(() => {
-    const store = createSessionStore()
-    store.patch('s1', 'p/m', { record: { effort: 'high', reason: 'sample', roll: 0.4 } })
-    assert.deepEqual(store.sessionRecords(), {}, 'a draw writes no profile')
-    assert.deepEqual(store.modelProfiles(), {}, 'and no model default')
-    assert.equal(store.read('s1', 'p/m').draws, 1, 'the counter still moved')
-    assert.equal(store.read('s1', 'p/m').lastEffort, 'high')
-  })
+  const store = createSessionStore()
+  store.patch('s1', 'p/m', { record: { effort: 'high', reason: 'sample', roll: 0.4 } })
+  assert.deepEqual(store.modelNodes(), {}, 'a draw writes no model node')
+  assert.equal(store.read('s1', 'p/m').draws, 1, 'the counter still moved')
+  assert.equal(store.read('s1', 'p/m').lastEffort, 'high')
 })
 
-test('dropping a session record falls back to the model default', () => {
-  withHome(() => {
-    const store = createSessionStore()
-    store.patch('s1', 'p/m', { stochasticActive: true, weights: { high: 1 } })
-    assert.equal(store.read('s1', 'p/m').source, 'session')
-    store.dropSessionModel('s1', 'p/m')
-    assert.equal(store.read('s1', 'p/m').source, 'model', 'the model default is still there')
-    assert.deepEqual(store.read('s1', 'p/m').weights, { high: 1 })
-  })
+test('a conversation without its own record reads the model default', () => {
+  const store = createSessionStore()
+  store.patch('s1', 'p/m', { stochasticActive: true, weights: { high: 1 } })
+  assert.equal(store.read('s1', 'p/m').source, 'session')
+  // `s2` never customized this model, so it resolves to the model default.
+  assert.equal(store.read('s2', 'p/m').source, 'model')
+  assert.deepEqual(store.read('s2', 'p/m').weights, { high: 1 })
 })
 
 // ---------------------------------------------------------------------------
-// 4. LRU bound
+// 4. Recency: using a model keeps it alive
 // ---------------------------------------------------------------------------
 
-test(`only the ${SESSION_LIMIT} most recently active conversations are kept`, () => {
-  withHome(() => {
+test('a draw refreshes the recency of the model and of its conversation record', () => {
+  const store = createSessionStore()
+  store.patch('s1', 'p/m', { stochasticActive: true })
+  const before = store.modelNodes()['p/m']
+  // Force a distinguishable timestamp, then touch.
+  store.loadModels({ 'p/m': { ...before, updatedAt: 1, sessions: { s1: { ...before.sessions.s1, updatedAt: 1 } } } })
+  store.touch('s1', 'p/m')
+  const after = store.modelNodes()['p/m']
+  assert.ok(after.updatedAt > 1, 'the model node moved forward')
+  assert.ok(after.sessions.s1.updatedAt > 1, 'the conversation record moved forward')
+})
+
+test('using a model does not create a conversation record out of thin air', () => {
+  const store = createSessionStore()
+  store.patch('s1', 'p/m', { stochasticActive: true })
+  // `s2` never customized this model, so it has no record to refresh.
+  store.touch('s2', 'p/m')
+  assert.deepEqual(Object.keys(store.modelNodes()['p/m'].sessions), ['s1'])
+  assert.equal(store.read('s2', 'p/m').source, 'model')
+})
+
+test('touching an unknown model is a no-op', () => {
+  const store = createSessionStore()
+  store.touch('s1', 'nope/none')
+  assert.deepEqual(store.modelNodes(), {})
+})
+
+// ---------------------------------------------------------------------------
+// 5. Size limits, applied whenever the file is written
+// ---------------------------------------------------------------------------
+
+test('the model cap drops the least recently used models, with their conversations', () => {
+  const state = {
+    version: 1,
+    models: {
+      'a/m': node(100, {}, { s1: { updatedAt: 1 } }),
+      'b/m': node(200, {}, { s1: { updatedAt: 1 } }),
+      'c/m': node(300, {}, { s1: { updatedAt: 1 } }),
+    },
+  }
+  const { state: trimmed, droppedModels } = applyLimits(state, { maxModels: 2, maxSessionsPerModel: 100 })
+  assert.deepEqual(droppedModels, ['a/m'], 'the oldest model is the one dropped')
+  assert.deepEqual(Object.keys(trimmed.models).sort(), ['b/m', 'c/m'])
+  // The dropped model took its conversation records with it.
+  assert.equal(trimmed.models['a/m'], undefined)
+})
+
+test('the per-model session cap drops the oldest conversations', () => {
+  const state = {
+    version: 1,
+    models: {
+      'p/m': node(999, {}, {
+        s1: { updatedAt: 10 },
+        s2: { updatedAt: 20 },
+        s3: { updatedAt: 30 },
+      }),
+    },
+  }
+  const { state: trimmed, droppedSessions } = applyLimits(state, { maxModels: 10, maxSessionsPerModel: 2 })
+  assert.equal(droppedSessions, 1)
+  assert.deepEqual(Object.keys(trimmed.models['p/m'].sessions).sort(), ['s2', 's3'], 'the oldest conversation is gone')
+})
+
+test('a document under both caps is left completely untouched', () => {
+  const state = { version: 1, models: { 'p/m': node(5, {}, { s1: { updatedAt: 1 } }) } }
+  const { state: trimmed, droppedModels, droppedSessions } = applyLimits(state, { maxModels: 10, maxSessionsPerModel: 100 })
+  assert.deepEqual(droppedModels, [])
+  assert.equal(droppedSessions, 0)
+  assert.deepEqual(trimmed, state)
+})
+
+test('the limits are enforced on every write, not at startup', async () => {
+  await withHome(async (home) => {
     const store = createSessionStore()
-    for (let i = 0; i < SESSION_LIMIT + 20; i++) {
-      store.patch(`s${i}`, 'p/m', { stochasticActive: true })
+    const persistence = createPersistence(store, { home, debounceMs: 1, limits: { maxModels: 2, maxSessionsPerModel: 2 } })
+    // Three models, written one at a time so each gets its own timestamp.
+    for (const key of ['a/m', 'b/m', 'c/m']) {
+      store.patch(`s-${key}`, key, { stochasticActive: true })
+      await new Promise((resolve) => setTimeout(resolve, 4))
+      persistence.flush()
     }
-    const kept = Object.keys(store.sessionRecords())
-    assert.equal(kept.length, SESSION_LIMIT)
-    // The first 20 writes are the least recent and were evicted.
-    assert.equal(kept.includes('s0'), false, 'the oldest record was evicted')
-    assert.equal(kept.includes('s19'), false)
-    assert.equal(kept.includes('s20'), true, 'the survivors are the recent ones')
-    assert.equal(kept.includes(`s${SESSION_LIMIT + 19}`), true)
+    const document = readState(home)
+    assert.equal(Object.keys(document.models).length, 2, 'the file never holds more than the cap')
+    assert.equal(document.models['a/m'], undefined, 'the oldest model is gone from disk')
+    assert.deepEqual(Object.keys(document.models).sort(), ['b/m', 'c/m'])
+    // Memory agrees with the file: the trimmed model is not readable any more.
+    assert.equal(store.read('s-a/m', 'a/m').source, 'init')
+    persistence.dispose()
   })
 })
 
-test('touching an old conversation makes it recent again', () => {
-  withHome(() => {
+test('loading never trims the document', () => {
+  withHome((home) => {
+    // A file over the caps is loaded as-is: trimming is a write-time concern.
+    writeStateNow(statePath(home), {
+      version: 1,
+      models: Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`m${i}/x`, node(i)])),
+    })
     const store = createSessionStore()
-    for (let i = 0; i < SESSION_LIMIT; i++) store.patch(`s${i}`, 'p/m', { stochasticActive: true })
-    // `s0` is the oldest; a new edit must move it to the back of the queue.
-    store.patch('s0', 'p/m', { weights: { high: 1 } })
-    store.patch('fresh', 'p/m', { stochasticActive: true })
-    const kept = Object.keys(store.sessionRecords())
-    assert.equal(kept.length, SESSION_LIMIT)
-    assert.equal(kept.includes('s0'), true, 'the touched conversation survived')
-    assert.equal(kept.includes('s1'), false, 'the real oldest one was evicted')
+    const result = restorePersistence(store, { home })
+    assert.equal(result.droppedModels.length, 0)
+    assert.equal(Object.keys(store.modelNodes()).length, 5, 'the plugin does not shrink a file it merely read')
   })
 })
 
-test('the cap also holds when a file with too many records is loaded', () => {
-  withHome(() => {
-    const store = createSessionStore()
-    const records = {}
-    for (let i = 0; i < SESSION_LIMIT + 5; i++) {
-      records[`s${i}`] = { updatedAt: i, models: { 'p/m': { stochasticActive: true } } }
-    }
-    store.loadSessions(records)
-    assert.equal(Object.keys(store.sessionRecords()).length, SESSION_LIMIT)
-  })
+test('the config defaults are 10 models and 100 sessions', () => {
+  assert.equal(DEFAULT_MAX_MODELS, 10)
+  assert.equal(DEFAULT_MAX_SESSIONS_PER_MODEL, 100)
+  const config = normalizeConfig({})
+  assert.equal(config.maxModels, 10)
+  assert.equal(config.maxSessionsPerModel, 100)
+})
+
+test('a capacity below 1 or a fraction falls back to a usable value', () => {
+  assert.equal(normalizeConfig({ maxModels: 0 }).maxModels, 10, 'zero would disable storage entirely')
+  assert.equal(normalizeConfig({ maxModels: -3 }).maxModels, 10)
+  assert.equal(normalizeConfig({ maxModels: 'nope' }).maxModels, 10)
+  assert.equal(normalizeConfig({ maxModels: 4.9 }).maxModels, 4, 'a fraction is floored to an integer')
+  assert.equal(normalizeConfig({ maxSessionsPerModel: 1 }).maxSessionsPerModel, 1, '1 is legal')
 })
 
 // ---------------------------------------------------------------------------
-// 5. Round trip through the real file
+// 6. Round trip and the "clear everything" action
 // ---------------------------------------------------------------------------
 
 test('state survives a restart: a new store reads the same file', () => {
   withHome((home) => {
     const first = createSessionStore()
     first.patch('conv-1', 'p/m', { stochasticActive: true, weights: { medium: 4, high: 1 } })
-    writeStateNow(statePath(home), { version: 1, models: first.modelProfiles(), sessions: first.sessionRecords() })
+    writeStateNow(statePath(home), { version: 1, models: first.modelNodes() })
 
     const second = createSessionStore()
     const result = restorePersistence(second, { home })
@@ -357,26 +420,54 @@ test('state survives a restart: a new store reads the same file', () => {
     assert.equal(restored.stochasticActive, true)
     assert.deepEqual(restored.weights, { medium: 4, high: 1 })
 
-    // And a conversation that never existed still inherits the model default.
     const fresh = second.read('conv-2', 'p/m')
     assert.equal(fresh.source, 'model')
     assert.equal(fresh.stochasticActive, true)
   })
 })
 
-test('removing a model drops it from the defaults and from every conversation', () => {
-  withHome(() => {
+test('clear empties memory and publishes an empty document without deleting the file', () => {
+  withHome((home) => {
     const store = createSessionStore()
+    const persistence = createPersistence(store, { home, debounceMs: 1 })
     store.patch('s1', 'p/m', { stochasticActive: true })
-    store.patch('s1', 'gone/m', { stochasticActive: true })
-    assert.deepEqual(Object.keys(store.modelProfiles()).sort(), ['gone/m', 'p/m'])
-    store.dropModel('gone/m')
-    assert.deepEqual(Object.keys(store.modelProfiles()), ['p/m'], 'the default is gone')
-    assert.deepEqual(Object.keys(store.sessionRecords().s1.models), ['p/m'], 'the conversation copy is gone too')
+    persistence.flush()
+    assert.equal(existsSync(persistence.path), true)
+
+    persistence.clear()
+
+    // The file still EXISTS: deleting it would break the next save, and an
+    // uninstall-time clear must leave a readable (empty) document behind.
+    assert.equal(existsSync(persistence.path), true, 'the file is rewritten, never unlinked')
+    assert.deepEqual(readState(home), { version: 1, models: {} })
+    // Memory forgot everything too.
+    assert.deepEqual(store.modelNodes(), {})
+    assert.equal(store.read('s1', 'p/m').source, 'init')
+    assert.equal(store.read('s1', 'p/m').stochasticActive, false)
+
+    // And the handle can still save afterwards.
+    store.patch('s2', 'p/m', { stochasticActive: true })
+    persistence.flush()
+    assert.deepEqual(Object.keys(readState(home).models), ['p/m'])
+    persistence.dispose()
+  })
+})
+
+test('a pending debounced write is cancelled by clear', async () => {
+  await withHome(async (home) => {
+    const store = createSessionStore()
+    const persistence = createPersistence(store, { home, debounceMs: 5 })
+    store.patch('s1', 'p/m', { stochasticActive: true })
+    persistence.save()
+    persistence.clear()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    // The queued write must not resurrect what was just cleared.
+    assert.deepEqual(readState(home), { version: 1, models: {} })
+    persistence.dispose()
   })
 })
 
 test('the plugin config carries no tier or weight state any more', () => {
   const config = normalizeConfig({ enabled: true, weightInitMode: 'equal', log: false })
-  assert.deepEqual(Object.keys(config).sort(), ['enabled', 'log', 'weightInitMode'])
+  assert.deepEqual(Object.keys(config).sort(), ['enabled', 'log', 'maxModels', 'maxSessionsPerModel', 'weightInitMode'])
 })

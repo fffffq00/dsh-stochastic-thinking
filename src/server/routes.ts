@@ -181,6 +181,8 @@ export function stateRoutes(deps: RouteDeps): Route[] {
       handler: (req, res) => answer(res, controller.statsPayload(sessionOf(req.url))),
     },
     {
+      // DELETE drops every saved model and conversation; GET is the legacy form
+      // the older client used. Both answer with the (now empty) state payload.
       path: RESET_PATH,
       handler: (req, res) => reset(req, res),
     },

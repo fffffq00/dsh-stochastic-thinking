@@ -8,7 +8,7 @@
  */
 
 import type { StatePayload, StatsPayload } from '../shared/types.ts'
-import { STATE_PATH, STATS_PATH } from '../shared/types.ts'
+import { STATE_PATH, STATS_PATH, RESET_PATH } from '../shared/types.ts'
 import { previewPatch, type StatePatch } from './display.ts'
 
 /** A value with subscribers. */
@@ -71,6 +71,28 @@ export interface SessionEntry {
   error?: string | null
 }
 
+/**
+ * Pending slider debounce timers, one per session.
+ *
+ * A slider drag must not fire one request per pixel, but a "clear everything"
+ * action must never be followed by a queued write that resurrects the state it
+ * just deleted — so every timer is tracked here and can be cancelled wholesale.
+ */
+const pendingWrites = new Map<string, number>()
+/** How long a slider drag is coalesced before it reaches the host. */
+export const WRITE_DEBOUNCE_MS = 150
+
+/**
+ * Cancel every queued slider write.
+ *
+ * The tracker lives here rather than inside the panel so the settings card can
+ * cancel writes queued by a panel it does not own.
+ */
+export function cancelPendingWrites(): void {
+  for (const timer of pendingWrites.values()) clearTimeout(timer)
+  pendingWrites.clear()
+}
+
 /** The statistics snapshot of `GET /stats`, as the slots read it. */
 export interface StatsEntry {
   status: 'idle' | 'ready' | 'error'
@@ -131,7 +153,9 @@ export const stateStore: Store<Record<string, SessionEntry>> & {
   set(sessionId: string, patch: Partial<SessionEntry>): void
   load(sessionId: string, options?: { force?: boolean }): Promise<StatePayload | undefined>
   patch(sessionId: string, patch: StatePatch): Promise<StatePayload | undefined>
+  patchDebounced(sessionId: string, patch: StatePatch): void
   setDefaults(patch: Record<string, unknown>): Promise<void>
+  clearStorage(): Promise<void>
 } = Object.assign(createStore<Record<string, SessionEntry>>({}), {
   /** The stored entry of one session. */
   of(sessionId: string): SessionEntry | undefined {
@@ -175,6 +199,26 @@ export const stateStore: Store<Record<string, SessionEntry>> & {
     }
   },
   /**
+   * Queue a patch behind a short debounce, so a slider drag sends one request.
+   *
+   * The optimistic preview is applied immediately, so the UI never lags the drag;
+   * only the round trip is coalesced. A later `cancelPendingWrites()` drops it.
+   * @param sessionId - the session being edited.
+   * @param patch - what the user just changed.
+   */
+  patchDebounced(sessionId: string, patch: StatePatch): void {
+    if (!sessionId) return
+    const known = stateStore.of(sessionId)?.data
+    if (known !== null && known !== undefined) stateStore.set(sessionId, { data: previewPatch(known, patch) })
+    const previous = pendingWrites.get(sessionId)
+    if (previous !== undefined) clearTimeout(previous)
+    const timer = setTimeout(() => {
+      pendingWrites.delete(sessionId)
+      void stateStore.patch(sessionId, patch)
+    }, WRITE_DEBOUNCE_MS) as unknown as number
+    pendingWrites.set(sessionId, timer)
+  },
+  /**
    * Change a plugin-wide default. The host answers with the payload of the
    * session that asked, so every other mounted session is refreshed afterwards.
    */
@@ -187,6 +231,30 @@ export const stateStore: Store<Record<string, SessionEntry>> & {
     for (const id of Object.keys(stateStore.snapshot())) {
       void stateStore.load(id, { force: true })
     }
+  },
+  /**
+   * Delete every saved model and conversation record.
+   *
+   * Order matters: the queued slider writes are cancelled FIRST (they would
+   * otherwise land after the delete and recreate what was just removed), then the
+   * local cache is emptied, then every mounted session is re-fetched with
+   * `force: true` so the panel, the trigger and the dock all show the initial
+   * state instead of a stale snapshot.
+   */
+  async clearStorage(): Promise<void> {
+    cancelPendingWrites()
+    try {
+      await fetch(RESET_PATH, { method: 'DELETE', headers: { accept: 'application/json' } })
+    } catch {
+      // The forced reload below is what actually tells the truth.
+    }
+    // Remember WHICH sessions were mounted before dropping the cache: emptying it
+    // first would leave nothing to re-fetch.
+    const mounted = Object.keys(stateStore.snapshot())
+    // Drop the cache so no consumer can render a pre-delete payload.
+    stateStore.emit({})
+    await Promise.all(mounted.map((id) => stateStore.load(id, { force: true })))
+    void refreshStats()
   },
 })
 

@@ -3,13 +3,13 @@
  * what a model with nothing stored starts from.
  *
  * Pure functions over plain data — no I/O, no clock, no store — so the read order
- * can be tested on its own and the store stays a thin holder of the two maps.
+ * can be tested on its own and the store stays a thin holder of the model nodes.
  */
 
 import { normalizeWeights } from '../shared/math.ts'
 import type {
   EffortWeights,
-  ModelProfile,
+  ModelNode,
   ProfileSource,
   TierId,
   WeightInitMode,
@@ -59,27 +59,18 @@ export interface ResolvedProfile {
  * The weight table a model with no stored profile starts from.
  *
  * `equal` — an empty table, which the sampler resolves as "every advertised tier
- * the same share"; `last-used` — the plugin defaults; `random` — a table over the
- * advertised tiers with independent weights, so a model's first conversation is
- * not biased toward one tier.
+ * the same share"; `random` — a table over the advertised tiers with independent
+ * weights, so a model's first conversation is not biased toward one tier.
  * @param defaults - the plugin defaults.
  * @param context - advertised tiers and a random source.
  * @returns the initial table.
  */
 export function initWeights(defaults: Required<StoreDefaults>, context: ResolveContext): EffortWeights {
   const offered = (context.offered ?? []).filter((tier): tier is TierId => isTier(tier))
-  switch (defaults.weightInitMode) {
-    case 'last-used':
-      return { ...defaults.weights }
-    case 'random': {
-      if (offered.length === 0) return {}
-      const random = context.random ?? Math.random
-      return Object.fromEntries(offered.map((tier) => [tier, 0.5 + random()]))
-    }
-    case 'equal':
-    default:
-      return {}
-  }
+  if (defaults.weightInitMode !== 'random') return {}
+  if (offered.length === 0) return {}
+  const random = context.random ?? Math.random
+  return Object.fromEntries(offered.map((tier) => [tier, 0.5 + random()]))
 }
 
 /**
@@ -89,19 +80,22 @@ export function initWeights(defaults: Required<StoreDefaults>, context: ResolveC
  * plugin defaults may be replaced by the dynamic initialization, which is never
  * stored — that is what lets an untouched conversation keep following the model
  * default as it changes.
- * @param layers - the session profile (most specific) and the model profile.
+ * @param layers - the model node and, inside it, this conversation's record.
  * @param defaults - the plugin defaults, read only when both layers are absent.
  * @param context - advertised tiers and a random source.
  * @returns the effective profile and where it came from.
  */
 export function resolveProfile(
-  layers: { session?: ModelProfile; model?: ModelProfile },
+  layers: { node?: ModelNode; sessionId?: string },
   defaults: Required<StoreDefaults>,
   context: ResolveContext = {},
 ): ResolvedProfile {
-  const { session, model } = layers
-  const source: ProfileSource = session !== undefined ? 'session' : model !== undefined ? 'model' : 'init'
-  const from = source === 'session' ? session : source === 'model' ? model : undefined
+  const node = layers.node
+  const session = node !== undefined && layers.sessionId !== undefined
+    ? node.sessions[layers.sessionId]
+    : undefined
+  const source: ProfileSource = session !== undefined ? 'session' : node !== undefined ? 'model' : 'init'
+  const from = session ?? node
   const storedWeights = from?.weights
   return {
     stochasticActive: typeof from?.stochasticActive === 'boolean'

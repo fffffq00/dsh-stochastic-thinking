@@ -8,31 +8,62 @@
 
 import Schema from '@deepseek-ai/schemastery'
 
-import type { WeightInitMode } from '../shared/types.ts'
+import { DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL, type WeightInitMode } from '../shared/types.ts'
 
 /** The plugin configuration after normalization. */
 export interface PluginConfig {
   enabled: boolean
   /** How a model with no stored profile initializes its weights. */
   weightInitMode: WeightInitMode
+  /** How many model records the state file keeps. */
+  maxModels: number
+  /** How many conversation overrides each model keeps. */
+  maxSessionsPerModel: number
   log: boolean
 }
+
+
+/** Values used when a key is absent from the config. */
+export { DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL }
 
 /** Values used when a key is absent from the config. */
 export const DEFAULT_CONFIG: Readonly<PluginConfig> = Object.freeze({
   enabled: true,
   weightInitMode: 'equal',
+  maxModels: DEFAULT_MAX_MODELS,
+  maxSessionsPerModel: DEFAULT_MAX_SESSIONS_PER_MODEL,
   log: true,
 })
+
+/**
+ * Coerce one capacity setting into a positive integer.
+ * @param value - a candidate from the config.
+ * @param fallback - the value used when it is not a usable number.
+ * @returns a positive integer.
+ */
+export function positiveInt(value: unknown, fallback: number): number {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return fallback
+  const rounded = Math.floor(number)
+  return rounded >= 1 ? rounded : fallback
+}
 
 /** Plugin configuration; also the settings-page form. */
 export const Config = Schema.object({
   enabled: Schema.boolean()
     .default(true)
     .description('插件总开关；关闭后不介入任何请求。'),
-  weightInitMode: Schema.union(['equal', 'last-used', 'random'])
+  weightInitMode: Schema.union(['equal', 'random'])
     .default('equal')
-    .description('某个模型还没有任何保存过的配置时，初始权重的算法：equal = 该模型支持的档位等权；last-used = 沿用上一次用过的权重；random = 该模型档位随机取权重。'),
+    .description('某个模型还没有任何保存过的配置时，初始权重的算法：equal = 该模型支持的档位等权；random = 在该模型的档位里随机取权重。'),
+  maxModels: Schema.number()
+    .default(DEFAULT_MAX_MODELS)
+    .min(1)
+    .description('最多保留多少个模型的配置。超出时在启动加载后按最近使用时间淘汰最旧的模型（连带其名下所有对话记录）。'),
+  maxSessionsPerModel: Schema.number()
+    .default(DEFAULT_MAX_SESSIONS_PER_MODEL)
+    .min(1)
+    .description('每个模型名下最多保留多少个对话的覆盖记录。超出时在启动加载后按时间淘汰最旧的对话。'),
   log: Schema.boolean()
     .default(true)
     .description('打印每次抽签结果，便于观察实际命中率。'),
@@ -56,9 +87,13 @@ export function normalizeConfig(raw: unknown): PluginConfig {
   return {
     enabled: flag('enabled'),
     log: flag('log'),
-    weightInitMode: mode === 'equal' || mode === 'last-used' || mode === 'random'
+    weightInitMode: mode === 'equal' || mode === 'random'
       ? mode
       : DEFAULT_CONFIG.weightInitMode,
+    // A capacity of 0 or a fraction would either disable storage or behave
+    // unpredictably, so anything below 1 falls back to the documented default.
+    maxModels: positiveInt(value.maxModels, DEFAULT_CONFIG.maxModels),
+    maxSessionsPerModel: positiveInt(value.maxSessionsPerModel, DEFAULT_CONFIG.maxSessionsPerModel),
   }
 }
 
@@ -83,7 +118,7 @@ export interface SettingsHost {
 export type ConfigWriter = (patch: Record<string, unknown>) => void
 
 /** The keys the panel may write through the form. */
-const WRITABLE = new Set(['enabled', 'weightInitMode', 'log'])
+const WRITABLE = new Set(['enabled', 'weightInitMode', 'maxModels', 'maxSessionsPerModel', 'log'])
 
 /**
  * Mount the settings-form bridge and return its writer.

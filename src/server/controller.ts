@@ -115,6 +115,10 @@ export function createController(deps: ControllerDeps): StepController {
 
     stats.record(decision)
     sessions.patch(sessionId, modelKey, { record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll } })
+    // "Use it or lose it": actually drawing on a model refreshes the recency of
+    // both the model node and this conversation's record, so the size limits
+    // evict what is genuinely idle. Memory only — the next config change writes it.
+    sessions.touch(sessionId, modelKey)
     sessions.remember({
       mode: 'stochastic',
       sessionId,
@@ -208,7 +212,6 @@ export function createController(deps: ControllerDeps): StepController {
         weight?: number
         firstTurnEffort?: unknown
         toolErrorEffort?: unknown
-        reset?: boolean
         modelKey?: unknown
       }
       const patch: SessionPatch = {}
@@ -219,8 +222,6 @@ export function createController(deps: ControllerDeps): StepController {
       // tiers the current model advertises.
       if (typeof input.firstTurnEffort === 'string') patch.firstTurnEffort = input.firstTurnEffort
       if (typeof input.toolErrorEffort === 'string') patch.toolErrorEffort = input.toolErrorEffort
-      // A reset drops the conversation's own record for this model, so the model
-      // default (or the dynamic initialization) applies again.
       const agent = deps.agentOf(sessionId)
       const modelKey = typeof input.modelKey === 'string' && input.modelKey !== ''
         ? input.modelKey
@@ -229,11 +230,7 @@ export function createController(deps: ControllerDeps): StepController {
         agent?.model?.current?.()?.provider,
         agent?.model?.current?.()?.model,
       )
-      if (input.reset === true) {
-        sessions.dropSessionModel(sessionId, modelKey)
-      } else {
-        sessions.patch(sessionId, modelKey, patch, { offered })
-      }
+      sessions.patch(sessionId, modelKey, patch, { offered })
       deps.persist?.(sessionId, modelKey)
       return statePayload(sessionId)
     },

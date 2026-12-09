@@ -1,19 +1,28 @@
 /**
- * Per-model, per-session state: the Stochastic switch, the tier weights, the two
- * forced tiers, the last draw and the per-session draw counter.
+ * Per-model, per-session state.
  *
- * State is stored in TWO layers, both keyed by `provider/model`:
- *   - **model defaults** — one profile per model, shared by every conversation;
- *   - **session overrides** — one profile per (conversation, model), created
- *     lazily the first time that conversation actually customizes the model.
+ * One map, keyed by `provider/model`. Each entry is a MODEL NODE: the global
+ * default every new conversation starts from, its own recency, and the
+ * per-conversation overrides created lazily under it.
  *
  * A read walks `session → model → dynamic init` (see `profile.ts`). A write
  * updates BOTH layers: the conversation keeps its own record, and the model
  * default becomes the value a future conversation starts from. Conversations that
  * already customized this model keep their own record untouched.
+ *
+ * Size limits are NOT enforced here: they are applied once, to the loaded
+ * document, by `state-file.ts#applyLimits`.
  */
 
-import type { DrawRecord, LastDecision, ModelProfile, SessionEntry, SessionMode, TierId } from '../shared/types.ts'
+import type {
+  DrawRecord,
+  LastDecision,
+  ModelNode,
+  ModelProfile,
+  SessionEntry,
+  SessionMode,
+  TierId,
+} from '../shared/types.ts'
 import {
   isTier,
   modelKeyOf,
@@ -26,9 +35,6 @@ import {
 export { isTier, modelKeyOf, resolveProfile }
 export type { ResolveContext, ResolvedProfile, StoreDefaults }
 
-/** How many conversations keep a per-model record before the least recent is dropped. */
-export const SESSION_LIMIT = 100
-
 /** One partial edit of a session's state, for one model. */
 export interface SessionPatch {
   stochasticActive?: boolean
@@ -39,12 +45,6 @@ export interface SessionPatch {
   toolErrorEffort?: TierId
   /** Count one draw and remember it as the session's last decision. */
   record?: DrawRecord
-}
-
-/** One conversation's records, as the storage layer hands them over. */
-export interface StoredSessionRecord {
-  updatedAt: number
-  models: Record<string, ModelProfile>
 }
 
 /** Untouched conversations remembered only for their draw counters. */
@@ -63,7 +63,7 @@ export interface SessionStore {
   mode(id: string, modelKey: string | undefined, context?: ResolveContext): SessionMode
   /** Merge a partial patch into one session's record, and into the model default. */
   patch(id: string, modelKey: string | undefined, patch: SessionPatch, context?: ResolveContext): SessionEntry
-  /** Forget every per-session override, keeping the model defaults. */
+  /** Forget every stored record, model defaults included. */
   clear(): void
   /** @returns every conversation holding its own record. */
   entries(): SessionEntry[]
@@ -73,18 +73,18 @@ export interface SessionStore {
   lastDecision(): LastDecision | null
   /** Remember the decision that was just applied. */
   remember(decision: LastDecision | null): void
-  /** Every model default, as stored. */
-  modelProfiles(): Record<string, ModelProfile>
-  /** Replace the stored model defaults (loading a file). */
-  loadModels(profiles: Record<string, ModelProfile>): void
-  /** Replace the stored session records (loading a file), keeping the counters. */
-  loadSessions(records: Record<string, StoredSessionRecord>): void
-  /** A snapshot of every conversation record, ready to be written. */
-  sessionRecords(): Record<string, StoredSessionRecord>
-  /** Drop a model everywhere: its default and every conversation's copy of it. */
-  dropModel(modelKey: string): void
-  /** Drop one conversation's own record for one model (the "restore" action). */
-  dropSessionModel(sessionId: string, modelKey: string): void
+  /** Every model node, as stored. */
+  modelNodes(): Record<string, ModelNode>
+  /** Replace every model node (loading a file, or clearing). */
+  loadModels(nodes: Record<string, ModelNode>): void
+
+  /**
+   * Record that a conversation actually used a model for a draw.
+   *
+   * Refreshes the recency of the model node and of that conversation's record
+   * when one exists. Memory only: the next configuration change writes it out.
+   */
+  touch(sessionId: string, modelKey: string): void
   /** @returns the `provider/model` key of a selection. */
   keyOf(provider: string | undefined, model: string | undefined): string
 }
@@ -95,10 +95,8 @@ export interface SessionStore {
  * @returns the store.
  */
 export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
-  /** Model defaults, shared by every conversation. */
-  let models: Record<string, ModelProfile> = {}
-  /** Per-conversation records. Insertion order IS the LRU order (oldest first). */
-  let sessions = new Map<string, StoredSessionRecord>()
+  /** Every model node, keyed by `provider/model`. */
+  let nodes: Record<string, ModelNode> = {}
   /** Per-conversation runtime counters, never persisted: a draw is not a preference. */
   const runtime = new Map<string, RuntimeState>()
   let last: LastDecision | null = null
@@ -115,10 +113,7 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
   }
 
   const resolve = (sessionId: string, modelKey: string, context?: ResolveContext): ResolvedProfile => resolveProfile(
-    {
-      session: modelKey === '' ? undefined : sessions.get(sessionId)?.models[modelKey],
-      model: modelKey === '' ? undefined : models[modelKey],
-    },
+    { node: modelKey === '' ? undefined : nodes[modelKey], sessionId },
     currentDefaults,
     context,
   )
@@ -139,28 +134,6 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       lastRoll: counters?.lastRoll ?? null,
       draws: counters?.draws ?? 0,
     }
-  }
-
-  /** Drop the least recently written conversations until the limit holds. */
-  const evict = (): void => {
-    while (sessions.size > SESSION_LIMIT) {
-      // Insertion order is the write order: the first key is the least recent.
-      const oldest = sessions.keys().next().value
-      if (oldest === undefined) return
-      sessions.delete(oldest)
-    }
-  }
-
-  /** Write one conversation's model record, refreshing its LRU position. */
-  const writeSession = (sessionId: string, modelKey: string, profile: ModelProfile): void => {
-    const existing = sessions.get(sessionId)
-    // Re-insert so Map order keeps matching recency.
-    sessions.delete(sessionId)
-    sessions.set(sessionId, {
-      updatedAt: Date.now(),
-      models: { ...(existing?.models ?? {}), [modelKey]: profile },
-    })
-    evict()
   }
 
   return {
@@ -212,23 +185,32 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       if (isTier(patch.firstTurnEffort)) next.firstTurnEffort = patch.firstTurnEffort
       if (isTier(patch.toolErrorEffort)) next.toolErrorEffort = patch.toolErrorEffort
 
-      // Double write: this conversation keeps its own record, and the model
-      // default becomes what a future conversation starts from.
+      // Double write: the conversation keeps its own record, and the model default
+      // becomes what a future conversation starts from.
       const stamp = Date.now()
-      writeSession(sessionId, key, { ...next, updatedAt: stamp })
-      models = { ...models, [key]: { ...next, updatedAt: stamp } }
+      const existing = nodes[key]
+      nodes = {
+        ...nodes,
+        [key]: {
+          ...next,
+          updatedAt: stamp,
+          sessions: { ...(existing?.sessions ?? {}), [sessionId]: { ...next, updatedAt: stamp } },
+        },
+      }
       return entryOf(sessionId, key, context)
     },
     clear() {
-      sessions = new Map()
-      models = {}
+      nodes = {}
       runtime.clear()
     },
     entries() {
-      const keys = new Set([...sessions.keys(), ...runtime.keys()])
-      return [...keys].map((sessionId) => {
-        const modelKey = Object.keys(sessions.get(sessionId)?.models ?? {})[0] ?? ''
-        return entryOf(sessionId, modelKey)
+      const ids = new Set(runtime.keys())
+      for (const node of Object.values(nodes)) {
+        for (const sessionId of Object.keys(node.sessions)) ids.add(sessionId)
+      }
+      return [...ids].map((sessionId) => {
+        const first = Object.entries(nodes).find(([, node]) => node.sessions[sessionId] !== undefined)
+        return entryOf(sessionId, first?.[0] ?? '')
       })
     },
     setDefaults(next) {
@@ -244,43 +226,30 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     remember(decision) {
       last = decision
     },
-    modelProfiles() {
-      return { ...models }
+    modelNodes() {
+      return { ...nodes }
     },
-    loadModels(profiles) {
-      models = { ...profiles }
+    loadModels(loaded) {
+      nodes = { ...loaded }
     },
-    loadSessions(records) {
-      sessions = new Map()
-      // Oldest first, so the Map order matches the file's recency order.
-      for (const [sessionId, record] of Object.entries(records).sort((a, b) => a[1].updatedAt - b[1].updatedAt)) {
-        sessions.set(sessionId, { updatedAt: record.updatedAt, models: { ...record.models } })
+
+    touch(sessionId, modelKey) {
+      const node = modelKey === '' ? undefined : nodes[modelKey]
+      if (node === undefined) return
+      const stamp = Date.now()
+      const session = node.sessions[sessionId]
+      nodes = {
+        ...nodes,
+        [modelKey]: {
+          ...node,
+          updatedAt: stamp,
+          // Only a record that already exists is refreshed: using a model must
+          // not create a conversation override out of thin air.
+          sessions: session === undefined
+            ? node.sessions
+            : { ...node.sessions, [sessionId]: { ...session, updatedAt: stamp } },
+        },
       }
-      evict()
-    },
-    sessionRecords() {
-      const out: Record<string, StoredSessionRecord> = {}
-      for (const [sessionId, record] of sessions) out[sessionId] = { updatedAt: record.updatedAt, models: { ...record.models } }
-      return out
-    },
-    dropModel(modelKey) {
-      if (!isTier(modelKey)) return
-      if (models[modelKey] !== undefined) {
-        const { [modelKey]: _dropped, ...rest } = models
-        models = rest
-      }
-      for (const [sessionId, record] of [...sessions]) {
-        if (record.models[modelKey] === undefined) continue
-        const { [modelKey]: _dropped, ...rest } = record.models
-        sessions.set(sessionId, { updatedAt: record.updatedAt, models: rest })
-      }
-    },
-    dropSessionModel(sessionId, modelKey) {
-      const record = sessions.get(sessionId)
-      if (record === undefined || !isTier(modelKey) || record.models[modelKey] === undefined) return
-      const { [modelKey]: _dropped, ...rest } = record.models
-      if (Object.keys(rest).length === 0) sessions.delete(sessionId)
-      else sessions.set(sessionId, { updatedAt: Date.now(), models: rest })
     },
   }
 }

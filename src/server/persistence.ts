@@ -1,43 +1,33 @@
 /**
  * Durable state in ONE json file under the DSH home.
  *
- * The file holds two maps, both keyed by `provider/model`:
- *   - `models`   — the global default of every model, what a new conversation
- *                  starts from;
- *   - `sessions` — per-conversation records, created lazily, capped to the most
- *                  recently active conversations.
- *
  * Layout: `<DSH_HOME>/dsh-stochastic-thinking.json`, where `DSH_HOME` is
  * `process.env.DSH_HOME` or `~/.dsh`. Writes are debounced (200 ms) and published
  * by writing a temporary file and renaming it over the target, so a crash never
  * leaves a half-written document. A corrupt file is moved aside and rebuilt —
  * losing state is bad, failing to start is worse.
+ *
+ * The size limits are applied ONCE, on the freshly loaded document, and never
+ * against the live model catalog: a flaky provider list must not delete state.
+ * This module never deletes the file — `clear()` publishes an empty document
+ * instead, so the plugin can be reconfigured without recreating the directory.
  */
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import type { ModelProfile } from '../shared/types.ts'
-import type { SessionStore, StoredSessionRecord } from './store.ts'
+import type { SessionStore } from './store.ts'
+import { applyLimits, emptyState, parseState, type StateFile, type StateLimits } from './state-file.ts'
+
+export { applyLimits, emptyState, parseState }
+export type { StateFile, StateLimits }
 
 /** File name of the state document. */
 export const FILE_NAME = 'dsh-stochastic-thinking.json'
 
 /** How long a burst of writes is collapsed into one file publication. */
 export const DEBOUNCE_MS = 200
-
-/** The document on disk. */
-export interface StateFile {
-  version: number
-  models: Record<string, ModelProfile>
-  sessions: Record<string, StoredSessionRecord>
-}
-
-/** An empty document, used when nothing was ever written. */
-export function emptyState(): StateFile {
-  return { version: 1, models: {}, sessions: {} }
-}
 
 /**
  * The DSH home directory.
@@ -57,65 +47,6 @@ export function statePath(home?: string): string {
   return join(home ?? dshHome(), FILE_NAME)
 }
 
-/** Whether a value is a plain object. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-/** Keep only the recognized fields of one profile, dropping everything else. */
-function sanitizeProfile(raw: unknown): ModelProfile | undefined {
-  if (!isRecord(raw)) return undefined
-  const profile: ModelProfile = {}
-  if (typeof raw.stochasticActive === 'boolean') profile.stochasticActive = raw.stochasticActive
-  if (isRecord(raw.weights)) {
-    const weights: Record<string, number> = {}
-    for (const [tier, weight] of Object.entries(raw.weights)) {
-      const number = Number(weight)
-      if (Number.isFinite(number) && number >= 0) weights[tier] = number
-    }
-    profile.weights = weights
-  }
-  if (typeof raw.firstTurnEffort === 'string' && raw.firstTurnEffort !== '') profile.firstTurnEffort = raw.firstTurnEffort
-  if (typeof raw.toolErrorEffort === 'string' && raw.toolErrorEffort !== '') profile.toolErrorEffort = raw.toolErrorEffort
-  if (typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)) profile.updatedAt = raw.updatedAt
-  return Object.keys(profile).length === 0 ? undefined : profile
-}
-
-/** Keep only the recognized fields of every entry of a map. */
-function sanitizeProfiles(raw: unknown): Record<string, ModelProfile> {
-  const out: Record<string, ModelProfile> = {}
-  if (!isRecord(raw)) return out
-  for (const [key, value] of Object.entries(raw)) {
-    const profile = sanitizeProfile(value)
-    if (profile !== undefined) out[key] = profile
-  }
-  return out
-}
-
-/** Keep only the recognized fields of every conversation record. */
-function sanitizeSessions(raw: unknown): Record<string, StoredSessionRecord> {
-  const out: Record<string, StoredSessionRecord> = {}
-  if (!isRecord(raw)) return out
-  for (const [sessionId, value] of Object.entries(raw)) {
-    if (!isRecord(value)) continue
-    const updatedAt = typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt) ? value.updatedAt : 0
-    out[sessionId] = { updatedAt, models: sanitizeProfiles(value.models) }
-  }
-  return out
-}
-
-/**
- * Parse one state document, tolerating anything a hand edit may have left.
- * @param text - the file contents.
- * @returns the sanitized document.
- * @throws when the text is not a JSON object at all (the caller backs it up).
- */
-export function parseState(text: string): StateFile {
-  const parsed: unknown = JSON.parse(text)
-  if (!isRecord(parsed)) throw new Error('state file is not a JSON object')
-  return { version: 1, models: sanitizeProfiles(parsed.models), sessions: sanitizeSessions(parsed.sessions) }
-}
-
 /** What a load found. */
 export interface LoadResult {
   state: StateFile
@@ -123,6 +54,10 @@ export interface LoadResult {
   created: boolean
   /** The path the corrupt file was moved to, when it had to be replaced. */
   backup?: string
+  /** Models dropped by the startup size limit. */
+  droppedModels: string[]
+  /** Conversation records dropped by the startup size limit. */
+  droppedSessions: number
 }
 
 /**
@@ -134,7 +69,7 @@ export interface LoadResult {
  * @param now - timestamp used in the backup name (injectable for tests).
  * @returns the loaded state and what happened to the file.
  */
-export function loadState(home?: string, now: number = Date.now()): LoadResult {
+export function loadState(home?: string, now: number = Date.now()): Omit<LoadResult, 'droppedModels' | 'droppedSessions'> {
   const path = statePath(home)
   let text: string
   try {
@@ -180,6 +115,8 @@ export interface Persistence {
   save(): void
   /** Flush immediately (shutdown, and tests). */
   flush(): void
+  /** Publish an empty document, in memory and on disk (the "clear" action). */
+  clear(): void
   /** Stop the pending timer without writing. */
   dispose(): void
 }
@@ -187,31 +124,49 @@ export interface Persistence {
 /**
  * Bind a store to its document.
  *
- * `flush` is serialized by the caller's own event loop: two saves never publish
- * concurrently, and a save that arrives while one is running simply replaces the
- * pending timer.
+ * The size limits are applied on EVERY publication, not at startup: the file is
+ * the bounded artifact, and trimming the moment it is written keeps it bounded
+ * without ever running a cleanup pass over a document the user did not touch.
  * @param store - the live session store.
- * @param options - home directory, debounce override and a log sink.
+ * @param options - home directory, debounce override, the configured caps and a log sink.
  * @returns the handle.
  */
 export function createPersistence(
   store: SessionStore,
-  options: { home?: string; debounceMs?: number; log?: (line: string) => void } = {},
+  options: { home?: string; debounceMs?: number; limits?: StateLimits; log?: (line: string) => void } = {},
 ): Persistence {
   const path = statePath(options.home)
   const debounceMs = options.debounceMs ?? DEBOUNCE_MS
+  const limits = options.limits ?? { maxModels: Number.POSITIVE_INFINITY, maxSessionsPerModel: Number.POSITIVE_INFINITY }
   let timer: ReturnType<typeof setTimeout> | undefined
 
+  const publish = (state: StateFile): void => {
+    try {
+      writeStateNow(path, state)
+    } catch (error) {
+      options.log?.(`could not write ${path}: ${String((error as Error)?.message ?? error)}`)
+    }
+  }
+
+  /**
+   * Snapshot the store, trim it to the caps, and publish it.
+   *
+   * When the trim actually dropped something, the store is reloaded from the
+   * trimmed document, so memory and disk agree instead of the next read
+   * resurrecting a record that was just written away.
+   */
   const flush = (): void => {
     if (timer !== undefined) {
       clearTimeout(timer)
       timer = undefined
     }
-    try {
-      writeStateNow(path, { version: 1, models: store.modelProfiles(), sessions: store.sessionRecords() })
-    } catch (error) {
-      options.log?.(`could not write ${path}: ${String((error as Error)?.message ?? error)}`)
+    const snapshot: StateFile = { version: 1, models: store.modelNodes() }
+    const { state, droppedModels, droppedSessions } = applyLimits(snapshot, limits)
+    if (droppedModels.length > 0 || droppedSessions > 0) {
+      store.loadModels(state.models)
+      options.log?.(`state trimmed to ${limits.maxModels} models / ${limits.maxSessionsPerModel} sessions each: dropped ${droppedModels.length} model(s), ${droppedSessions} session record(s)`)
     }
+    publish(state)
   }
 
   return {
@@ -224,6 +179,14 @@ export function createPersistence(
       timer = handle
     },
     flush,
+    clear() {
+      // The file is REPLACED by an empty document, never unlinked: this handle
+      // must stay able to save again, and a deleted directory would break it.
+      if (timer !== undefined) clearTimeout(timer)
+      timer = undefined
+      store.clear()
+      publish(emptyState())
+    },
     dispose() {
       if (timer !== undefined) clearTimeout(timer)
       timer = undefined
@@ -233,6 +196,9 @@ export function createPersistence(
 
 /**
  * Load the document into a store.
+ *
+ * Loading does NOT trim: the caps are enforced when the file is written, so a
+ * plugin start never rewrites (or shrinks) a document on its own.
  * @param store - the store to fill.
  * @param options - home directory and a log sink.
  * @returns what the load found.
@@ -241,11 +207,10 @@ export function restorePersistence(
   store: SessionStore,
   options: { home?: string; log?: (line: string) => void } = {},
 ): LoadResult {
-  const result = loadState(options.home)
-  store.loadModels(result.state.models)
-  store.loadSessions(result.state.sessions)
-  if (result.backup !== undefined) {
-    options.log?.(`state file was corrupt, moved to ${result.backup} and rebuilt`)
+  const loaded = loadState(options.home)
+  store.loadModels(loaded.state.models)
+  if (loaded.backup !== undefined) {
+    options.log?.(`state file was corrupt, moved to ${loaded.backup} and rebuilt`)
   }
-  return result
+  return { ...loaded, droppedModels: [], droppedSessions: 0 }
 }

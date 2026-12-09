@@ -16,7 +16,7 @@ import type { Context } from '@deepseek-ai/cordis'
 
 import type { StatePayload } from '../shared/types.ts'
 import { normalizeWeights, normalizeWeightsOver, leastTier, drawWeighted } from '../shared/math.ts'
-import { Config, DEFAULT_CONFIG, mountSettingsBridge, normalizeConfig, type PluginConfig, type SettingsHost } from './config.ts'
+import { Config, DEFAULT_CONFIG, DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL, mountSettingsBridge, normalizeConfig, positiveInt, type PluginConfig, type SettingsHost } from './config.ts'
 import { capabilityKey, createCapabilityTable, isThinkingOff, resolveEffort, syncThinkingExtension, type CapabilityTable, type LlmService } from './effort.ts'
 import { createLogger, createStats, formatDecision, pluginLogger, SILENT_LOGGER } from './log.ts'
 import type { PluginLogger, Sink } from './log.ts'
@@ -73,8 +73,12 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   const log: Sink = createLogger(config.log, pluginLogger(host, NS))
   // Load the state file once, before anything can read a profile. A corrupt file
   // is moved aside and rebuilt inside `restorePersistence`; this never throws.
+  // The caps are NOT applied here: they are applied whenever the file is written.
   const loaded = restorePersistence(sessions, { log: (line) => log(line) })
-  const durable = createPersistence(sessions, { log: (line) => log(line) })
+  const durable = createPersistence(sessions, {
+    limits: { maxModels: config.maxModels, maxSessionsPerModel: config.maxSessionsPerModel },
+    log: (line) => log(line),
+  })
   const stats = createStats()
   /** Services may be resolved lazily through ctx.get(name) instead of off the context. */
   const service = <T>(serviceName: string): T | undefined => {
@@ -98,6 +102,8 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     writeConfig({
       enabled: config.enabled,
       weightInitMode: config.weightInitMode,
+      maxModels: config.maxModels,
+      maxSessionsPerModel: config.maxSessionsPerModel,
       log: config.log,
     })
   }
@@ -143,12 +149,9 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
         store: sessions,
         controller,
         enabled: () => config.enabled,
-        reset: () => {
-          // Every conversation record is dropped in memory AND on disk, so a
-          // reset survives a reload instead of being undone by the file.
-          sessions.clear()
-          durable.flush()
-        },
+        // Clearing publishes an EMPTY document: memory and disk both forget every
+        // model and conversation, and the file itself is never unlinked.
+        reset: () => durable.clear(),
       })
       if (scope.effect === undefined) {
         mount()
@@ -163,27 +166,15 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   ctx.on('llm/models-updated', () => { void capabilities.refresh() })
   ctx.on('llm/adapters-updated', () => { void capabilities.refresh() })
 
-  // Model cleanup: once the catalog has loaded NON-EMPTY, drop the records of
-  // models that no longer exist. An empty or failed catalog must never delete.
-  const pruneRemovedModels = (): void => {
-    const known = capabilities.modelKeys()
-    if (known.length === 0) return
-    const alive = new Set(known)
-    for (const key of Object.keys(sessions.modelProfiles())) {
-      if (!alive.has(key)) sessions.dropModel(key)
-    }
-  }
-  void Promise.resolve().then(() => pruneRemovedModels())
-  ctx.on('llm/models-updated', () => { pruneRemovedModels() })
-
   // Write whatever is pending before the fiber goes away. A context without
   // `effect` (a test double, or an older host) simply has no teardown hook; the
-  // debounced write still lands on its own.
+  // debounced write still lands on its own. The state file is NEVER deleted here:
+  // unloading the plugin must not destroy the user's saved models.
   if (typeof (host as { effect?: unknown }).effect === 'function') {
     ctx.effect(() => () => durable.flush(), `${NS}: flush state`)
   }
 
-  log(`${LOG_PREFIX} loaded: init=${config.weightInitMode} log=${config.log} state=${durable.path}${loaded.created ? ' (new)' : ''}`)
+  log(`${LOG_PREFIX} loaded: init=${config.weightInitMode} max=${config.maxModels}/${config.maxSessionsPerModel} log=${config.log} state=${durable.path}${loaded.created ? ' (new)' : ''}`)
 
   return {
     sessions,
@@ -198,6 +189,7 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
 export default { name, inject, Config, apply }
 
 export { name, NS, Config, DEFAULT_CONFIG, normalizeConfig, DEFAULT_WEIGHTS, SKIP_EFFORTS, LOG_PREFIX }
+export { DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL, positiveInt }
 export type { PluginConfig }
 export { normalizeWeights, normalizeWeightsOver, leastTier, drawWeighted }
 export { decideWeighted, applySelection, SELECT_RETRIES }
@@ -211,7 +203,6 @@ export type { ChunkStream }
 export { STATE_KEY, stateOf, consumeSelfSelection, manualEffortOf, noteManualEffort, noteAppliedEffort }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
 export { createSessionStore, createController, sessionIdOf, registerRoutes, modelKeyOf, resolveProfile }
-export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS } from './persistence.ts'
-export { SESSION_LIMIT } from './store.ts'
-export type { StateFile, LoadResult, Persistence } from './persistence.ts'
+export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS, applyLimits } from './persistence.ts'
+export type { StateFile, StateLimits, LoadResult, Persistence } from './persistence.ts'
 export { createAgentLookup, registerAgentHooks, registerStreamHook }

@@ -167,8 +167,9 @@ test('normalizeConfig keeps only the model-independent settings', () => {
   assert.equal(normalizeConfig({}).weightInitMode, 'equal')
   assert.equal(normalizeConfig({ enabled: false }).enabled, false)
   assert.equal(normalizeConfig({ weightInitMode: 'random' }).weightInitMode, 'random')
-  assert.equal(normalizeConfig({ weightInitMode: 'last-used' }).weightInitMode, 'last-used')
-  // An unknown strategy falls back instead of reaching the sampler.
+  // An unknown strategy falls back instead of reaching the sampler. `last-used`
+  // was removed outright: it mapped one model's tier vocabulary onto another's.
+  assert.equal(normalizeConfig({ weightInitMode: 'last-used' }).weightInitMode, 'equal')
   assert.equal(normalizeConfig({ weightInitMode: 'nonsense' }).weightInitMode, 'equal')
   // A tier list left over from an older patch file is ignored, not half-honored:
   // tiers are per-model state now, never plugin config.
@@ -656,11 +657,13 @@ test('the state payload reports normalized percentages and switches the mode', a
   const percent = after.tiers.reduce((sum, row) => sum + row.percent, 0)
   assert.ok(Math.abs(percent - 100) < 0.5, `percentages should normalize to ~100, got ${percent}`)
 
-  // A reset drops this conversation's own record, so the model default applies
-  // again: the value the double write just stored for `p/m`.
-  const reset = plugin.applyStatePatch(agent.session.id, { reset: true })
-  assert.equal(reset.source, 'model')
-  assert.equal(reset.weights.max, 0.5, 'the model default survives the reset')
+  // The edit wrote through to the model default as well, so another conversation
+  // of the same model starts from it. There is no per-conversation "restore"
+  // action any more: the panel only offers the sliders.
+  const sibling = plugin.statePayload(agent.session.id)
+  assert.equal(sibling.modelKey, 'p/m')
+  assert.equal(plugin.sessions.read('other-session', 'p/m').source, 'model')
+  assert.equal(plugin.sessions.read('other-session', 'p/m').weights.max, 0.5)
 })
 
 test('the Stochastic log line names the tier and why it was chosen', () => {
