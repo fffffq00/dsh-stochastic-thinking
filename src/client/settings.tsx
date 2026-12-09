@@ -11,6 +11,29 @@ import { DEFAULT_WEIGHTS, type TierId } from '../shared/types.ts'
 /** The tiers the settings form offers a default weight for. */
 const WEIGHT_TIERS = Object.keys(DEFAULT_WEIGHTS) as ReadonlyArray<string>
 
+/**
+ * Equal weights for the given tiers.
+ *
+ * The default distribution is "every tier the same share", not a tuned table:
+ * a four-tier route then draws 25% each, a three-tier route 33% each.
+ * @param tiers - the tier ids to weigh equally.
+ * @returns a weight table with one equal weight per tier.
+ */
+export function evenWeights(tiers: ReadonlyArray<string>): Record<string, number> {
+  return Object.fromEntries(tiers.map((tier) => [tier, 1]))
+}
+
+/**
+ * One tier's share of the whole table, for the caption beside its slider.
+ * @param weights - the weight table.
+ * @param tier - the tier to read.
+ * @returns the 0..1 share, or 0 when the table is empty.
+ */
+export function shareOf(weights: Record<string, number>, tier: string): number {
+  const total = Object.values(weights).reduce((sum, weight) => sum + (Number(weight) || 0), 0)
+  return total <= 0 ? 0 : (Number(weights[tier]) || 0) / total
+}
+
 export const EFFORTS = ['low', 'high', 'max'] as const
 
 /** Card props given by the host's plugin settings page. */
@@ -125,7 +148,7 @@ export function StochasticCard(props: CardProps): React.ReactElement {
       <Row label={t('field.log')}>
         <input type="checkbox" checked={value.log !== false} onChange={() => set('log', value.log === false)} />
       </Row>
-      <div style={{ margin: '8px 0 4px' }}>
+      <div style={{ margin: '8px 0 4px', display: 'flex', gap: 8, alignItems: 'baseline' }}>
         <Label text={`${t('st.weights')} \u2014 ${t('st.normalized')}`} />
       </div>
       {WEIGHT_TIERS.map((tier) => (
@@ -138,8 +161,15 @@ export function StochasticCard(props: CardProps): React.ReactElement {
             value={Number(weights[tier] ?? 0)}
             onChange={(event) => set('weights', { ...weights, [tier]: Number(event.target.value) })}
           />
+          <Label text={pct(shareOf(weights, tier))} />
         </Row>
       ))}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
+        <button type="button" className="dsh-st-btn" onClick={() => set('weights', evenWeights(WEIGHT_TIERS))}>
+          {t('st.evenWeights')}
+        </button>
+        <Label text={t('st.evenWeights.hint')} />
+      </div>
     </div>
   )
 }

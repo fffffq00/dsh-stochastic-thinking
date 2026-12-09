@@ -32,6 +32,7 @@ import { createAgentLookup, registerAgentHooks, registerStreamHook } from './hoo
 import { forward, forwardProduced, isChunkStream } from './stream.ts'
 import type { ChunkStream } from './stream.ts'
 import { registerRoutes } from './routes.ts'
+import { mountPersistence } from './persistence.ts'
 import type { WebServer } from './routes.ts'
 import { DEFAULT_WEIGHTS, LOG_PREFIX, name, NS, SKIP_EFFORTS } from '../shared/types.ts'
 
@@ -103,12 +104,28 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   // Every line goes through the host's own logger, exactly like DSH's plugins:
   // nothing here writes to stdout.
   const log: Sink = createLogger(config.log, pluginLogger(host, NS))
-  const controller = createController({ config, sessions, stats, capabilities, log, agentOf: lookupAgent })
+  // Durability is optional and arrives asynchronously: the domain is opened
+  // through a deferred injection and every write is queued behind it, so the
+  // synchronous step path never waits for the medium.
+  const durable = mountPersistence(host, sessions, log)
+  const controller = createController({
+    config,
+    sessions,
+    stats,
+    capabilities,
+    log,
+    agentOf: lookupAgent,
+    persist: (sessionId, patch) => durable.after(sessionId, patch),
+  })
   const hooks = {
     lookupAgent,
     controller,
     extensionEnabled: (): boolean => config.enabled,
-    detachStochastic: (sessionId: string): void => void sessions.patch(sessionId, { stochasticActive: false }),
+    detachStochastic: (sessionId: string): void => {
+      const patch = { stochasticActive: false }
+      sessions.patch(sessionId, patch)
+      durable.after(sessionId, patch)
+    },
   }
 
   registerAgentHooks(host as never, hooks)
@@ -125,7 +142,12 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
         store: sessions,
         controller,
         enabled: () => config.enabled,
-        reset: () => sessions.clear(),
+        reset: () => {
+          // Every session is dropped in memory AND on disk, so a reset survives
+          // a reload instead of being undone by the stored records.
+          for (const entry of sessions.entries()) durable.forget(entry.id)
+          sessions.clear()
+        },
       })
       if (scope.effect === undefined) {
         mount()

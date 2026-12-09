@@ -114,6 +114,12 @@ export interface SelectableAgent {
 
 /**
  * Write one drawn tier into the durable model selection.
+ *
+ * `agent.model.select()` appends a `model/selection` event. Appending from inside
+ * the publication of another event (which is exactly what `step/end` is) can be
+ * refused as a reentrant write, so a failure is retried on a macrotask: by then
+ * the previous publication has finished and the append lands. The retry keeps the
+ * drawn tier, so a step still runs at the tier that was drawn.
  * @param agent - the live agent.
  * @param current - the route and effort the step currently runs with.
  * @param effort - the tier to apply; `undefined` leaves the selection alone.
@@ -136,7 +142,12 @@ export function applySelection(
     agent.model?.select?.({ provider: current.provider, model: current.model, reasoningEffort: effort })
   } catch (error) {
     if (attempt < SELECT_RETRIES) {
-      setTimeout(() => applySelection(agent, current, effort, onFailure, attempt + 1), 0)
+      // A fresh snapshot: the route may have been re-selected meanwhile.
+      const latest = (agent as { model?: { current?: () => CurrentSelection | undefined } }).model?.current?.()
+      setTimeout(
+        () => applySelection(agent, latest ?? current, effort, onFailure, attempt + 1),
+        0,
+      )
       return
     }
     stateOf(agent).selfSelection = null

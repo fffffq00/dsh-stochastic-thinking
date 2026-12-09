@@ -31,8 +31,16 @@ export type TierId = string
 /** A tier weight table: tier id → non-negative weight (unbounded scale). */
 export type EffortWeights = Record<TierId, number>
 
-/** Default per-tier weights of the Stochastic mode. */
-export const DEFAULT_WEIGHTS: Readonly<EffortWeights> = Object.freeze({ minimal: 0.7, low: 0.15, high: 0.1, max: 0.05 })
+/**
+ * Default per-tier weights of the Stochastic mode: every tier equally likely.
+ *
+ * The table is a starting point for a session that has never been configured —
+ * "each tier the same share" — not a tuning of the four DeepSeek tiers. A route
+ * that advertises a different set (`off/low/high/max`, or `minimal/low/high/max`)
+ * is normalized over its own tiers, so equal weights stay equal whatever the
+ * model offers.
+ */
+export const DEFAULT_WEIGHTS: Readonly<EffortWeights> = Object.freeze({ minimal: 1, low: 1, high: 1, max: 1 })
 
 /** Effort ids that mean "do not reason", most explicit first. */
 export const SKIP_EFFORTS: ReadonlyArray<TierId> = Object.freeze(['off', 'none', 'minimal', 'disabled'])

@@ -34,3 +34,40 @@ declare module '@deepseek-ai/cordis' {
     get(name: string): unknown
   }
 }
+
+declare module 'zod' {
+  /** The zod subset this plugin declares its storage records with. */
+  interface ZodType<T = unknown> {
+    readonly _type?: T
+    optional(): ZodType<T | undefined>
+  }
+  const z: {
+    object(shape: Record<string, unknown>): ZodType<Record<string, unknown>>
+    string(): ZodType<string>
+    number(): ZodType<number>
+    boolean(): ZodType<boolean>
+    record(key: ZodType<string>, value: ZodType<number>): ZodType<Record<string, number>>
+  }
+  export default z
+}
+
+declare module '@deepseek-ai/dsh-storage-domain' {
+  /** One declared table; only its schema matters to the type surface here. */
+  interface TableSpec {
+    valueSchema: unknown
+  }
+  /** A domain declaration, opaque to this plugin beyond `name`. */
+  interface DomainSpec {
+    name: string
+  }
+  /**
+   * Declare one storage domain.
+   * @param spec - name, version and table schemas.
+   * @returns the declaration handed to `storageDomain.open`.
+   */
+  export function defineDomain(spec: {
+    name: string
+    version: number
+    tables: Record<string, TableSpec>
+  }): DomainSpec
+}

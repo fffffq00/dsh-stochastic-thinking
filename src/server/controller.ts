@@ -46,6 +46,12 @@ export interface ControllerDeps {
   log: Sink
   /** Look up the live agent driving a session. */
   agentOf(sessionId: string): LiveAgent | undefined
+  /**
+   * Write-through hook: called with the patch that was just applied, so the
+   * session's choice reaches durable storage. Omitted by tests and by hosts
+   * without a storage backend, where state simply stays in memory.
+   */
+  persist?(sessionId: string, patch: SessionPatch): void
 }
 
 /** The step controller. */
@@ -116,6 +122,19 @@ export function createController(deps: ControllerDeps): StepController {
     applySelection(agent, current, applied, (message) => {
       deps.log(`${LOG_PREFIX} could not apply effort ${applied}: ${message}`)
     })
+    // Read the selection back so the log states what the NEXT step will really
+    // send: a write that did not land is visible here instead of only in the
+    // model's behaviour.
+    const confirmed = (() => {
+      try {
+        return agent.model?.current?.()?.reasoningEffort
+      } catch {
+        return undefined
+      }
+    })()
+    if (confirmed !== undefined && applied !== undefined && confirmed !== applied) {
+      deps.log(`${LOG_PREFIX} selection is ${confirmed}, not ${applied}: the draw did not stick`)
+    }
   }
 
   const statePayload = (sessionId: string): StatePayload => {
@@ -192,6 +211,7 @@ export function createController(deps: ControllerDeps): StepController {
       // A reset drops the session's clamped table, so the config ratios apply again.
       if (input.reset === true) patch.weights = { ...config.weights }
       sessions.patch(sessionId, patch)
+      deps.persist?.(sessionId, patch)
       return statePayload(sessionId)
     },
   }

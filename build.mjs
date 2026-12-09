@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Build dsh-stochastic-thinking.
  *
@@ -33,7 +33,7 @@ export const CLIENT_EXPORTS = '__st_exports'
 export const TEST_BRIDGE = '__st_test_exports'
 
 /** Host packages the server bundle never inlines. */
-const SERVER_EXTERNAL = ['@deepseek-ai/*', 'react', 'react-dom']
+const SERVER_EXTERNAL = ['@deepseek-ai/*', 'react', 'react-dom', 'zod']
 
 /** Packages the browser receives from the host factory. */
 const CLIENT_EXTERNAL = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client']
