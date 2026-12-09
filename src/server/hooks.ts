@@ -21,9 +21,7 @@ import { syncThinkingExtension } from './effort.ts'
 import { forward, forwardProduced } from './stream.ts'
 import { isHumanMessage } from './tool.ts'
 import { handleSessionEvent, sessionIdOf, type SessionEventDeps } from './session-state.ts'
-import { replayDraws } from './replay.ts'
 import type { LiveAgent, StepController } from './controller.ts'
-import type { SessionStore } from './store.ts'
 
 /** The event surface this module registers on. */
 export interface HostCtx {
@@ -45,8 +43,6 @@ export interface HookDeps {
   extensionEnabled(): boolean
   /** Turn Stochastic mode off for one session after a manual pick. */
   detachStochastic(sessionId: string): void
-  /** The store that receives a replayed session's draw records. */
-  store: SessionStore
   /**
    * The user switched models: the controller adopts it when the conversation is
    * sampling, and does nothing when it is on fixed tiers.
@@ -105,18 +101,6 @@ export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
       else controller.adoptModelSwitch(sessionId, modelKey)
     },
   }
-
-  // A session entering the store already carries its complete log, so its draw
-  // records can be folded back in once. This is what makes the hit breakdown
-  // survive a restart instead of resetting to "no draw yet".
-  ctx.on('session/created', (...args: unknown[]) => {
-    const payload = (args[0] as { event?: unknown })?.event ?? args[0]
-    const session = payload as { id?: unknown; session?: unknown } | undefined
-    const target = (session?.session ?? payload) as unknown
-    const id = sessionIdOf(target) || sessionIdOf(session)
-    if (id === '') return
-    replayDraws(deps.store, id, target)
-  })
 
   // Turn start: the message that just got claimed decides whether this step is
   // forced to think (a human prompt always is).

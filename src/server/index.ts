@@ -14,7 +14,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 
-import type { StatePayload } from '../shared/types.ts'
+import type { SessionTierHits, StatePayload } from '../shared/types.ts'
 import { normalizeWeights, normalizeWeightsOver, leastTier, drawWeighted } from '../shared/math.ts'
 import { Config, DEFAULT_CONFIG, DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL, mountSettingsBridge, normalizeConfig, positiveInt, type PluginConfig, type SettingsHost } from './config.ts'
 import { capabilityKey, createCapabilityTable, isThinkingOff, resolveEffort, syncThinkingExtension, type CapabilityTable, type LlmService } from './effort.ts'
@@ -30,6 +30,7 @@ import type { LiveAgent, StepController } from './controller.ts'
 import { STATE_KEY, consumeSelfSelection, handleSessionEvent, hasNonZeroExit, isHumanMessage, isToolFailure, manualEffortOf, noteAppliedEffort, noteManualEffort, noteSelection, stateOf } from './session-state.ts'
 import type { AgentState } from './session-state.ts'
 import { createAgentLookup, registerAgentHooks, registerStreamHook } from './hooks.ts'
+import { applyHitEvent, emptyHitState, hitStateSchema, hitsOf, PROJECTION_KEY, type HitProjectionState } from './hit-projection.ts'
 import { forward, forwardProduced, isChunkStream } from './stream.ts'
 import type { ChunkStream } from './stream.ts'
 import { registerRoutes } from './routes.ts'
@@ -107,12 +108,30 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
       log: config.log,
     })
   }
+  /**
+   * The registered hit projection, once the framework hands back a handle.
+   *
+   * Reading is synchronous through `stateOf(session)`, which is what the
+   * controller needs on the step hot path. Until registration resolves (and on
+   * hosts without the projection service) the breakdown simply reads as empty
+   * and the in-memory counters still serve the live turn.
+   */
+  let hitProjection: { stateOf(session: unknown): unknown } | undefined
+  const hitsOfSession = (sessionId: string, session: unknown): SessionTierHits | undefined => {
+    if (hitProjection === undefined || session === undefined || session === null) return undefined
+    try {
+      return hitsOf(sessionId, hitProjection.stateOf(session) as HitProjectionState)
+    } catch {
+      return undefined
+    }
+  }
   const controller = createController({
     config,
     sessions,
     stats,
     capabilities,
     log,
+    hitsOfSession,
     agentOf: lookupAgent,
     // Every user edit is written through to the state file, debounced.
     persist: () => durable.save(),
@@ -162,6 +181,26 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     })
   }
 
+  // Register the hit projection. The framework owns the subscription and the
+  // replay on resume, which is why the breakdown survives a restart without the
+  // plugin reading the log itself (those readers are deprecated).
+  void Promise.resolve().then(async () => {
+    const registry = service<{ register?: (definition: unknown) => unknown }>('sessionProjections')
+    if (registry === undefined || typeof registry.register !== 'function') return
+    try {
+      const handle = await registry.register({
+        key: PROJECTION_KEY,
+        stateSchema: hitStateSchema,
+        init: () => emptyHitState(),
+        apply: applyHitEvent,
+        stateVersion: 1,
+      })
+      hitProjection = handle as { stateOf(session: unknown): unknown }
+    } catch (error) {
+      log(`${LOG_PREFIX} could not register the hit projection: ${String((error as Error)?.message ?? error)}`)
+    }
+  })
+
   // Prime the capability table and keep it fresh; the hot path reads it synchronously.
   void Promise.resolve().then(() => capabilities.refresh())
   ctx.on('llm/models-updated', () => { void capabilities.refresh() })
@@ -204,8 +243,10 @@ export type { ChunkStream }
 export { STATE_KEY, stateOf, consumeSelfSelection, manualEffortOf, noteManualEffort, noteAppliedEffort, noteSelection }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
 export { createSessionStore, createController, sessionIdOf, registerRoutes, modelKeyOf, resolveProfile }
-export { appendDraw, drawOf, drawsOf, foldDraws, isDrawEvent, RECORD_TYPE } from './draw-log.ts'
-export { replayDraws, eventsOf } from './replay.ts'
+export { appendDraw, drawOf, drawsOf, foldDraws, isDrawEvent, RECORD_TYPE, RECORD_WRITER } from './draw-log.ts'
+export { PROJECTION_KEY, applyHitEvent, emptyHitState, hitStateSchema, hitsOf, parseHitState } from './hit-projection.ts'
+export type { HitProjectionState, ProjectionModelState } from './hit-projection.ts'
+export type { DrawEvent, RecordSession } from './draw-log.ts'
 export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS, applyLimits } from './persistence.ts'
 export type { StateFile, StateLimits, LoadResult, Persistence } from './persistence.ts'
 export { createAgentLookup, registerAgentHooks, registerStreamHook }

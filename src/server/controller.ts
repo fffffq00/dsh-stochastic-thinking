@@ -11,9 +11,10 @@
  */
 
 import { normalizeWeightsOver } from '../shared/math.ts'
-import { LOG_PREFIX, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
+import { LOG_PREFIX, type LastDecision, type SessionTierHits, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
 import { manualEffortOf, noteSelection, stateOf } from './session-state.ts'
 import { appendDraw } from './draw-log.ts'
+import type { RecordSession } from './draw-log.ts'
 import type { CapabilityTable } from './effort.ts'
 import { resolveEffort } from './effort.ts'
 import type { PluginConfig } from './config.ts'
@@ -25,7 +26,7 @@ import { modelKeyOf, type SessionPatch, type SessionStore } from './store.ts'
 export interface LiveAgent {
   id?: string
   sessionId?: string
-  session?: { id?: string }
+  session?: RecordSession & { id?: string }
   model?: {
     current?: () => { provider?: string; model?: string; reasoningEffort?: string } | undefined
     select?: (selection: { provider?: string; model?: string; reasoningEffort: TierId }) => void
@@ -53,6 +54,15 @@ export interface ControllerDeps {
    * simply stays in memory.
    */
   persist?(sessionId: string, modelKey: string): void
+  /**
+   * The hit breakdown for one session, read from the registered projection.
+   *
+   * A projection is the supported way to observe committed events: it folds the
+   * log on resume, so the breakdown survives a restart without the plugin
+   * touching the deprecated synchronous log readers. Returns undefined when the
+   * projection is not registered yet, in which case the in-memory counters serve.
+   */
+  hitsOfSession?(sessionId: string, session: unknown): SessionTierHits | undefined
 }
 
 /** The step controller. */
@@ -67,6 +77,23 @@ export interface StepController {
   statsPayload(sessionId: string): StatsSnapshot
   /** Apply one front-end patch to a session's state. */
   applyStatePatch(sessionId: string, body: unknown): StatePayload
+}
+
+/**
+ * Combine the projected history with the live counters.
+ *
+ * The projection already includes every draw committed since the session was
+ * loaded, so the in-memory counters are only needed while the projection is
+ * unregistered — merging them unconditionally would double-count. The rule is
+ * therefore: the projection wins when it has any history for this session;
+ * otherwise the live counters answer.
+ * @param projected - the breakdown folded from the session log, when available.
+ * @param live - the in-memory breakdown.
+ * @returns the breakdown the UI should render.
+ */
+function mergeHits(projected: SessionTierHits | undefined, live: SessionTierHits): SessionTierHits {
+  if (projected === undefined) return live
+  return projected.models.length > 0 ? projected : live
 }
 
 /**
@@ -271,7 +298,10 @@ export function createController(deps: ControllerDeps): StepController {
       draws: entry.draws,
       stats: stats.snapshot(),
       lastDecision: sessions.lastDecision(),
-      hits: sessions.hits(sessionId),
+      // The projection is the durable source (it replays the log on resume); the
+      // in-memory counters cover the window before it is registered and the
+      // draws made since the process started.
+      hits: mergeHits(deps.hitsOfSession?.(sessionId, agent?.session), sessions.hits(sessionId)),
     }
   }
 

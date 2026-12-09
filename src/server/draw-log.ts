@@ -40,40 +40,42 @@ export interface DrawEvent {
   at: number
 }
 
-/** The session shape this module needs. */
-/** The session shape this module needs. The third argument is the envelope. */
-export interface AppendableSession {
-  append?: (type: string, data: unknown, opts?: { ignorable?: true }) => unknown
+/**
+ * The session shape this module needs.
+ *
+ * `append` is deliberately NOT the writer. The host's `Session.append()` builds
+ * its envelope from `surfaceOp`/`sourceEventSeqs` only and silently drops
+ * everything else, so a record written through it lands WITHOUT the `ignorable`
+ * marker. The persistence reader then sees an unknown type with no marker and
+ * refuses to interpret the whole log — one plugin counter bricks a conversation.
+ * `appendPluginRecord` is the only writer that stamps `ignorable: true`.
+ */
+export interface RecordSession {
+  appendPluginRecord?: (type: string, data: unknown) => unknown
 }
+
+/** The only writer that marks the record ignorable. */
+export const RECORD_WRITER = 'appendPluginRecord'
 
 /**
  * Append one draw to the session log.
  *
  * Every failure is swallowed: a broken counter must never fail a model step, and
  * an unentered session (a unit test double, or a log that is being replaced)
- * simply keeps its in-memory record.
+ * simply keeps its in-memory record. There is no fallback to `append()`: a
+ * record that cannot be written as ignorable must not be written at all.
  * @param session - the session whose log receives the record.
  * @param event - the draw.
  * @returns true when the record was committed.
  */
 export function appendDraw(session: unknown, event: DrawEvent): boolean {
-  const append = (session as AppendableSession | undefined)?.append
-  if (typeof append !== 'function') return false
+  const write = (session as RecordSession | undefined)?.appendPluginRecord
+  if (typeof write !== 'function') return false
   try {
-    // `ignorable` rides on the event envelope, not the payload. The host's
-    // `append()` takes it as a third argument; passing it as part of the data
-    // would make it part of the payload instead.
-    append.call(session, RECORD_TYPE, event, { ignorable: true })
+    write.call(session, RECORD_TYPE, event)
     return true
   } catch {
-    try {
-      // Older/newer hosts may spell the envelope differently; the payload alone
-      // is still a valid record if the host accepts it.
-      append.call(session, RECORD_TYPE, event)
-      return true
-    } catch {
-      return false
-    }
+    return false
   }
 }
 
