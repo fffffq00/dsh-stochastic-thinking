@@ -98,13 +98,13 @@ export function normalizeConfig(raw: unknown): PluginConfig {
 }
 
 /** The settings-form surface this bridge writes through. */
-export interface ConfigForm {
+interface ConfigForm {
   value?: Record<string, unknown>
   set?: (key: string, value: unknown) => void
 }
 
 /** The `configForms` service, as far as this plugin reads it. */
-export interface ConfigForms {
+interface ConfigForms {
   get?: (name: string) => ConfigForm | undefined
 }
 
@@ -115,7 +115,7 @@ export interface SettingsHost {
 }
 
 /** A writer that mirrors plugin-wide defaults into the settings form. */
-export type ConfigWriter = (patch: Record<string, unknown>) => void
+type ConfigWriter = (patch: Record<string, unknown>) => void
 
 /** The keys the panel may write through the form. */
 const WRITABLE = new Set(['enabled', 'weightInitMode', 'maxModels', 'maxSessionsPerModel', 'log'])

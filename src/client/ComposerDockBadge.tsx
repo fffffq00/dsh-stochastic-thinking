@@ -17,14 +17,14 @@ import { dockText, identityText, tierHitRows, type Translate } from './display.t
 import { useSessionState, sessionIdOf, type SlotProps } from './hooks.ts'
 
 /** Props of the badge itself. */
-export interface BadgeProps extends SlotProps {
+interface BadgeProps extends SlotProps {
   /** Last host payload; when absent it is read from the session store. */
   data?: StatePayload | null
   t?: Translate
 }
 
 /** Props of the dock row. */
-export interface DockProps extends BadgeProps {
+interface DockProps extends BadgeProps {
   /** The host's child renderer for this slot, when it offers one. */
   renderSlot?: (name: string, owner?: Record<string, unknown>) => React.ReactNode
 }

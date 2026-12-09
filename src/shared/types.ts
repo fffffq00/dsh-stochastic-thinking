@@ -59,7 +59,7 @@ export const SKIP_EFFORTS: ReadonlyArray<TierId> = Object.freeze(['off', 'none',
 export type DecisionReason = 'sample' | 'first-step' | 'tool-error' | 'unsupported'
 
 /** The sampling mode a decision was taken in. */
-export type DecisionMode = 'fixed' | 'stochastic'
+type DecisionMode = 'fixed' | 'stochastic'
 
 /** Per-step facts feeding one decision. */
 export interface StepState {
@@ -127,7 +127,7 @@ export interface SessionMode {
 }
 
 /** The last draw recorded for one session. */
-export interface LastDraw {
+interface LastDraw {
   effort: TierId | null
   reason: DecisionReason | null
   roll: number | null
@@ -226,7 +226,7 @@ export interface LastDecision {
  * on one model means nothing on another, so a single merged histogram would
  * report tiers the current model cannot even offer.
  */
-export interface ModelTierHits {
+interface ModelTierHits {
   /** `provider/model`. */
   modelKey: string
   /** Tier id → how many times a step ran at exactly that tier. */

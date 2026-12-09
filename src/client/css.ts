@@ -7,7 +7,7 @@
  */
 
 /** Panel styles: trigger, badge, tier overlay, model-menu rows and the settings card. */
-export const CSS = `
+const CSS = `
 .dsh-st-pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--dsw-radius-sm,6px);border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);line-height:1;cursor:pointer;user-select:none;font-family:inherit;box-sizing:border-box;font-weight:inherit;text-align:left;-webkit-appearance:none;appearance:none;margin:0}
 .dsh-st-pill:hover{background:var(--dsw-alias-fill-secondary,rgba(127,127,127,.12))}
 .dsh-st-pill[data-think="true"]{color:var(--dsw-alias-label-primary,inherit)}
@@ -82,7 +82,7 @@ export const CSS = `
  * Page rules must be injected in one sheet, so the row rule above is
  * split off into a second `<style>` node with the same owner id.
  */
-export const DOCK_ROW_CSS = [
+const DOCK_ROW_CSS = [
   '.dsh-st-dockrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}',
   '.dsh-st-dockrow>.dsh-st-badgewrap{flex:0 0 auto}',
   // The pill is a <button> now; its own rule above already resets border,

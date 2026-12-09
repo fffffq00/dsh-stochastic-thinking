@@ -41,7 +41,7 @@ export function sessionIdOf(props: SlotProps | undefined): string {
  * @param store - the store.
  * @returns its current value, re-rendering on every emit.
  */
-export function useStoreValue<T>(store: Store<T>): T {
+function useStoreValue<T>(store: Store<T>): T {
   const [state, setState] = React.useState(store.snapshot())
   React.useEffect(() => store.subscribe(() => setState(store.snapshot())), [store])
   return state

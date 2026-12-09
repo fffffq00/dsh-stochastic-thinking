@@ -36,7 +36,7 @@ export interface CatalogModel {
 }
 
 /** Tier rows of one payload, ready for the panel. */
-export interface DisplayRow {
+interface DisplayRow {
   tier: TierId
   label: string
   weight: number
@@ -208,7 +208,7 @@ export function dockText(t: Translate, data: StatePayload | null | undefined): s
 }
 
 /** One model's block in the hit breakdown. */
-export interface TierHitGroup {
+interface TierHitGroup {
   modelKey: string
   /** The model id alone, without the provider prefix. */
   label: string

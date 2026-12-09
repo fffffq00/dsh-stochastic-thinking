@@ -43,7 +43,7 @@ export const REGISTERED_SLOTS = [
 export type SlotName = typeof SLOTS[number]
 
 /** Slot props plus the bound translate and the slot being routed. */
-export type MountProps = SeatProps & {
+type MountProps = SeatProps & {
   t?: Translate
   /** Router only: `renderSlot` when the host offers it. */
   renderSlot?: (name: string, owner?: Record<string, unknown>) => React.ReactNode

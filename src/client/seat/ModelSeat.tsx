@@ -35,7 +35,7 @@ import {
 type Pane = 'root' | 'model' | 'effort'
 
 /** Props the host hands this slot, plus the bound translate. */
-export interface ModelSeatProps extends SeatProps {
+interface ModelSeatProps extends SeatProps {
   /** Child slot renderer for `conversation.input.model.label` / `.options`. */
   renderSlot?: (name: string, owner?: Record<string, unknown>) => React.ReactNode
   t?: Translate

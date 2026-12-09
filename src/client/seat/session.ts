@@ -26,7 +26,7 @@ import { EMPTY_DIRECTORY } from './types.ts'
 import { createLazyDirectory, directoryFor, snapshotOf } from './face.ts'
 
 /** The client context shape this module reads. */
-export interface SeatContext {
+interface SeatContext {
   modelDirectories?: { directoryFor?: (sessionId: string) => ModelDirectory | undefined }
 }
 
@@ -66,7 +66,7 @@ export function sessionIdOf(props: SeatProps | undefined): string {
  * @param sessionId - the bound session.
  * @returns the directory to subscribe to.
  */
-export function useDirectoryHandle(props: SeatProps, sessionId: string): ModelDirectory {
+function useDirectoryHandle(props: SeatProps, sessionId: string): ModelDirectory {
   const injected = props.directory
   return React.useMemo(() => {
     if (injected !== undefined) return injected

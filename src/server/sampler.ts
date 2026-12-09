@@ -31,7 +31,7 @@ import { noteAppliedEffort, stateOf } from './session-state.ts'
 import type { Random } from '../shared/math.ts'
 
 /** The tier settings a forced step reads. */
-export interface WeightedMode {
+interface WeightedMode {
   weights?: unknown
   /** The tier a first step runs at. */
   firstTurnEffort?: TierId
@@ -107,7 +107,7 @@ export interface CurrentSelection {
 }
 
 /** The part of the live agent a write needs. */
-export interface SelectableAgent {
+interface SelectableAgent {
   model?: {
     select?: (selection: { provider?: string; model?: string; reasoningEffort: TierId }) => void
   }

@@ -16,7 +16,7 @@ import { modelNameOf, type CatalogModel, type Translate } from './display.ts'
 import type { SlotProps } from './hooks.ts'
 
 /** Owner props of `conversation.input.model.label`. */
-export interface LabelOwnerProps extends SlotProps {
+interface LabelOwnerProps extends SlotProps {
   provider?: { id?: string; name?: string }
   model?: CatalogModel
   placement?: 'trigger' | 'menu' | 'option'

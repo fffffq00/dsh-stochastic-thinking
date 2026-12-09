@@ -33,12 +33,12 @@ export const SILENT_LOGGER: PluginLogger = Object.freeze({
 })
 
 /** The shape of Cordis' `ctx.logger` that this plugin uses. */
-export interface LoggerServiceLike {
+interface LoggerServiceLike {
   (name?: string): PluginLogger | undefined
 }
 
 /** The parts of a plugin context {@link pluginLogger} reads. */
-export interface LoggerHost {
+interface LoggerHost {
   logger?: unknown
   get?: (service: string) => unknown
 }

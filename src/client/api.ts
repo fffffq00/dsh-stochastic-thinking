@@ -1,67 +1,33 @@
 /**
- * Browser-side HTTP access: the host's state/stats endpoints, plus the small
- * observable stores the slots subscribe to.
+ * The two observable stores the slots subscribe to — the per-session state and
+ * the shared draw statistics — plus the pollers that keep them fresh.
  *
- * Every store method closes over the store value itself (`statsStore`,
- * `stateStore`), so a detached helper reference keeps working and TypeScript
- * keeps the exact signature — `Object.assign` with `this` typing would drop it.
+ * The transport lives in `./http.ts` and the bare observable in `./store.ts`;
+ * this file only layers the state machine on top of them. Every store method
+ * closes over the store value itself (`statsStore`, `stateStore`), so a detached
+ * helper reference keeps working and TypeScript keeps the exact signature —
+ * `Object.assign` with `this` typing would drop it.
+ *
+ * The helpers that used to live here are re-exported unchanged, so importers
+ * keep reading everything from `./api.ts`.
  */
 
 import type { StatePayload, StatsPayload } from '../shared/types.ts'
 import { STATE_PATH, STATS_PATH, RESET_PATH } from '../shared/types.ts'
 import { previewPatch, type StatePatch } from './display.ts'
+import { createStore, type Store } from './store.ts'
+import {
+  cancelPendingWrites,
+  errorText,
+  getJson,
+  pendingWrites,
+  postJson,
+  withSession,
+  WRITE_DEBOUNCE_MS,
+} from './http.ts'
 
-/** A value with subscribers. */
-export interface Store<T> {
-  snapshot(): T
-  subscribe(listener: () => void): () => void
-  emit(next: T): void
-}
-
-/**
- * Create a store around one value.
- * @param initial - the starting value.
- * @returns the store.
- */
-export function createStore<T>(initial: T): Store<T> {
-  let state = initial
-  const listeners = new Set<() => void>()
-  return {
-    snapshot() {
-      return state
-    },
-    subscribe(listener: () => void) {
-      listeners.add(listener)
-      return () => {
-        listeners.delete(listener)
-      }
-    },
-    emit(next: T) {
-      state = next
-      for (const listener of listeners) listener()
-    },
-  }
-}
-
-/**
- * Query parameter the host routes read the session from.
- *
- * `src/server/routes.ts#sessionOf` resolves `?session=`, so the browser half
- * must send exactly that name — any other key reaches the host as `''` and the
- * state endpoint answers for a phantom session.
- */
-export const SESSION_QUERY = 'session'
-
-/**
- * Append the session to a plugin endpoint.
- * @param path - the endpoint path.
- * @param sessionId - the bound session (may be empty for plugin-wide calls).
- * @returns the URL the host reads the session from.
- */
-export function withSession(path: string, sessionId: string): string {
-  if (sessionId === '') return path
-  return `${path}?${SESSION_QUERY}=${encodeURIComponent(sessionId)}`
-}
+export type { Store } from './store.ts'
+export { SESSION_QUERY, WRITE_DEBOUNCE_MS, cancelPendingWrites, withSession } from './http.ts'
 
 /** One session's state, as the slots read it. */
 export interface SessionEntry {
@@ -71,65 +37,11 @@ export interface SessionEntry {
   error?: string | null
 }
 
-/**
- * Pending slider debounce timers, one per session.
- *
- * A slider drag must not fire one request per pixel, but a "clear everything"
- * action must never be followed by a queued write that resurrects the state it
- * just deleted — so every timer is tracked here and can be cancelled wholesale.
- */
-const pendingWrites = new Map<string, number>()
-/** How long a slider drag is coalesced before it reaches the host. */
-export const WRITE_DEBOUNCE_MS = 150
-
-/**
- * Cancel every queued slider write.
- *
- * The tracker lives here rather than inside the panel so the settings card can
- * cancel writes queued by a panel it does not own.
- */
-export function cancelPendingWrites(): void {
-  for (const timer of pendingWrites.values()) clearTimeout(timer)
-  pendingWrites.clear()
-}
-
 /** The statistics snapshot of `GET /stats`, as the slots read it. */
 export interface StatsEntry {
   status: 'idle' | 'ready' | 'error'
   data: StatsPayload | null
   error: string | null
-}
-
-/** An error as text, for the slots to print. */
-export function errorText(error: unknown): string {
-  return String((error as Error)?.message ?? error)
-}
-
-/**
- * GET one JSON document.
- * @param path - endpoint path.
- * @returns the parsed body.
- */
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, { headers: { accept: 'application/json' } })
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return await response.json() as T
-}
-
-/**
- * POST one JSON patch to the state endpoint.
- * @param body - request body.
- * @param sessionId - the session the patch belongs to ('' for plugin-wide).
- * @returns the payload the host answered with.
- */
-async function postJson(body: unknown, sessionId = ''): Promise<StatePayload | StatsPayload> {
-  const response = await fetch(withSession(STATE_PATH, sessionId), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return await response.json() as StatePayload | StatsPayload
 }
 
 /** The draw statistics of every session, refreshed by the shared poller. */
@@ -139,7 +51,7 @@ export const statsStore = createStore<StatsEntry>({ status: 'idle', data: null, 
  * Refresh the counters from the host.
  * @returns resolves once the store holds the answer (or the error).
  */
-export async function refreshStats(): Promise<void> {
+async function refreshStats(): Promise<void> {
   try {
     statsStore.emit({ status: 'ready', data: await getJson<StatsPayload>(STATS_PATH), error: null })
   } catch (error) {

@@ -10,6 +10,9 @@
  * default becomes the value a future conversation starts from. Conversations that
  * already customized this model keep their own record untouched.
  *
+ * The runtime counters behind `hits()` and `lastDecision` are a separate layer
+ * (see `runtime.ts`): a draw is not a preference, so it never reaches the nodes.
+ *
  * Size limits are NOT enforced here: they are applied once, to the loaded
  * document, by `state-file.ts#applyLimits`.
  */
@@ -32,6 +35,7 @@ import {
   type ResolvedProfile,
   type StoreDefaults,
 } from './profile.ts'
+import { countDraw, emptyCounters, hitsOf, type RuntimeState } from './runtime.ts'
 
 export { isTier, modelKeyOf, resolveProfile }
 export type { ResolveContext, ResolvedProfile, StoreDefaults }
@@ -46,23 +50,6 @@ export interface SessionPatch {
   toolErrorEffort?: TierId
   /** Count one draw and remember it as the session's last decision. */
   record?: DrawRecord
-}
-
-/** Untouched conversations remembered only for their draw counters. */
-interface RuntimeState {
-  lastEffort: TierId | null
-  lastReason: SessionEntry['lastReason']
-  lastRoll: number | null
-  draws: number
-  /**
-   * `modelKey → tier → hits`, plus the model order (most recently used first).
-   *
-   * Keyed by model because tier vocabularies differ between models: merging them
-   * would report tiers the current model cannot even offer.
-   */
-  hits: Map<string, Map<string, number>>
-  /** Model keys in the order they were last used, newest first. */
-  order: string[]
 }
 
 /** The plugin-owned session store. */
@@ -166,21 +153,7 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
   return {
     keyOf: modelKeyOf,
     hits(sessionId) {
-      const counters = runtime.get(String(sessionId ?? ''))
-      if (counters === undefined) return { sessionId: String(sessionId ?? ''), models: [] }
-      return {
-        sessionId: String(sessionId ?? ''),
-        // Most recently used first, so a popover can show the current model on
-        // top and stop there when the conversation only ever used one.
-        models: counters.order.map((modelKey) => {
-          const tiers = counters.hits.get(modelKey) ?? new Map<string, number>()
-          return {
-            modelKey,
-            tiers: Object.fromEntries(tiers),
-            draws: [...tiers.values()].reduce((sum, count) => sum + count, 0),
-          }
-        }),
-      }
+      return hitsOf(String(sessionId ?? ''), runtime.get(String(sessionId ?? '')))
     },
     read(id, modelKey, context) {
       return entryOf(String(id ?? ''), modelKey ?? '', context)
@@ -198,23 +171,11 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     patch(id, modelKey, patch, context) {
       const sessionId = String(id ?? '')
       const key = modelKey ?? ''
-      const previous = runtime.get(sessionId)
-      const counters: RuntimeState = previous === undefined
-        ? { lastEffort: null, lastReason: null, lastRoll: null, draws: 0, hits: new Map(), order: [] }
-        : { ...previous, hits: new Map(previous.hits), order: [...previous.order] }
+      // Only a draw touches the counters: a configuration patch must not copy
+      // them, and must not create an entry for a conversation that never drew.
       if (patch.record !== undefined) {
-        counters.draws += 1
-        counters.lastEffort = patch.record.effort ?? null
-        counters.lastReason = patch.record.reason ?? null
-        counters.lastRoll = typeof patch.record.roll === 'number' ? patch.record.roll : null
-        // Count which tier this step really ran at, under the model it ran on.
-        const tier = typeof patch.record.effort === 'string' ? patch.record.effort : null
-        if (tier !== null && key !== '') {
-          const perTier = new Map(counters.hits.get(key) ?? [])
-          perTier.set(tier, (perTier.get(tier) ?? 0) + 1)
-          counters.hits.set(key, perTier)
-          counters.order = [key, ...counters.order.filter((entry) => entry !== key)]
-        }
+        const counters = emptyCounters(runtime.get(sessionId))
+        countDraw(counters, key, patch.record)
         runtime.set(sessionId, counters)
       }
       // A draw is not a preference: it updates the counters and nothing else.

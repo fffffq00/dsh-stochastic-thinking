@@ -23,7 +23,7 @@ import { tierChoicesOf, choiceOf } from './tiers.ts'
 import { reasoningOf, selectionForEffort, type CatalogModel, type DirectoryState, type ModelSelection, type ProviderGroup } from './types.ts'
 
 /** Props of the thinking pane. */
-export interface EffortPaneProps {
+interface EffortPaneProps {
   sessionId: string
   t: Translate
   state: DirectoryState

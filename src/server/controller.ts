@@ -8,9 +8,12 @@
  * moments that precede that read are used instead (see `hooks.ts`), and this
  * controller is synchronous by design: the loop reads the selection immediately
  * after the event that triggers it.
+ *
+ * Only the draw and the assembly live here. The payloads the browser reads are
+ * projected in `payload.ts`, and a front-end body is parsed in `patch.ts`, so
+ * this file stays the one place that decides anything.
  */
 
-import { normalizeWeightsOver } from '../shared/math.ts'
 import { LOG_PREFIX, type LastDecision, type SessionTierHits, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
 import { manualEffortOf, noteSelection, stateOf } from './session-state.ts'
 import type { CapabilityTable } from './effort.ts'
@@ -18,7 +21,9 @@ import { resolveEffort } from './effort.ts'
 import type { PluginConfig } from './config.ts'
 import { formatDecision, type Sink, type StatsRecorder } from './log.ts'
 import { applySelection, decideWeighted } from './sampler.ts'
-import { modelKeyOf, type SessionPatch, type SessionStore } from './store.ts'
+import { modelKeyOf, type SessionStore } from './store.ts'
+import { buildStatePayload, buildStatsPayload } from './payload.ts'
+import { parseStatePatch } from './patch.ts'
 
 /** The fields of the live agent this controller touches. */
 export interface LiveAgent {
@@ -38,7 +43,7 @@ export function sessionIdOf(agent: LiveAgent | undefined): string {
 }
 
 /** Everything the controller needs from the mounted plugin fiber. */
-export interface ControllerDeps {
+interface ControllerDeps {
   config: PluginConfig
   sessions: SessionStore
   stats: StatsRecorder
@@ -214,88 +219,21 @@ export function createController(deps: ControllerDeps): StepController {
     })
   }
 
-  const statePayload = (sessionId: string): StatePayload => {
-    const agent = deps.agentOf(sessionId)
-    const current = (() => {
-      try {
-        return agent?.model?.current?.()
-      } catch {
-        return undefined
-      }
-    })()
-    // The picker lists exactly what the model advertises; an unknown or missing
-    // route therefore reports no tiers instead of inventing a fallback set.
-    const offered = capabilities.offered(current?.provider, current?.model)
-    const modelKey = modelKeyOf(current?.provider, current?.model)
-    const entry = sessions.read(sessionId, modelKey, { offered })
-    const normalized = offered === undefined ? undefined : normalizeWeightsOver(entry.weights, offered)
-    const tiers: TierId[] = Array.isArray(offered) ? offered : []
-    const rows = (normalized?.entries
-      ?? tiers.map(tier => ({ tier, weight: Number(entry.weights[tier]) || 0, probability: 0 })))
-      .map(row => ({
-        tier: row.tier,
-        weight: row.weight,
-        probability: row.probability,
-        percent: Math.round(row.probability * 1000) / 10,
-      }))
-    return {
-      enabled: config.enabled,
-      sessionId,
-      modelKey,
-      stochasticActive: entry.stochasticActive,
-      overridden: entry.overridden,
-      source: entry.source,
-      weights: entry.weights,
-      defaultWeights: {},
-      firstTurnEffort: entry.firstTurnEffort,
-      toolErrorEffort: entry.toolErrorEffort,
-      model: current?.model ?? null,
-      provider: current?.provider ?? null,
-      reasoningEffort: current?.reasoningEffort ?? null,
-      offered: tiers,
-      fallback: normalized?.fallback === true,
-      tiers: rows,
-      last: entry.lastEffort === null
-        ? null
-        : { effort: entry.lastEffort, reason: entry.lastReason, roll: entry.lastRoll },
-      draws: entry.draws,
-      stats: stats.snapshot(),
-      lastDecision: sessions.lastDecision(),
-      // The projection is the durable source (it replays the log on resume); the
-      // in-memory counters cover the window before it registers and a host with
-      // no projection service.
-      hits: deps.hitsOfSession?.(sessionId, agent?.session) ?? sessions.hits(sessionId),
-    }
-  }
-
   return {
     decideAndApply,
     adoptModelSwitch,
-    statePayload,
+    statePayload(sessionId) {
+      return buildStatePayload(deps, sessionId)
+    },
     statsPayload() {
-      return { ...stats.snapshot(), lastDecision: sessions.lastDecision() }
+      return buildStatsPayload(stats, sessions)
     },
     applyStatePatch(sessionId, body) {
-      const input = (body ?? {}) as {
-        stochasticActive?: unknown
-        weights?: Record<string, number>
-        tier?: string
-        weight?: number
-        firstTurnEffort?: unknown
-        toolErrorEffort?: unknown
-        modelKey?: unknown
-      }
-      const patch: SessionPatch = {}
-      if (typeof input.stochasticActive === 'boolean') patch.stochasticActive = input.stochasticActive
-      const weightPatch = input.weights ?? (typeof input.tier === 'string' ? { [input.tier]: input.weight as number } : undefined)
-      if (weightPatch !== undefined && weightPatch !== null && typeof weightPatch === 'object') patch.weights = weightPatch
-      // The two forced steps take a tier id; the client only ever offers the
-      // tiers the current model advertises.
-      if (typeof input.firstTurnEffort === 'string') patch.firstTurnEffort = input.firstTurnEffort
-      if (typeof input.toolErrorEffort === 'string') patch.toolErrorEffort = input.toolErrorEffort
+      const patch = parseStatePatch(body)
       const agent = deps.agentOf(sessionId)
-      const modelKey = typeof input.modelKey === 'string' && input.modelKey !== ''
-        ? input.modelKey
+      const requested = (body as { modelKey?: unknown } | null | undefined)?.modelKey
+      const modelKey = typeof requested === 'string' && requested !== ''
+        ? requested
         : modelKeyOfAgent(agent)
       const offered = capabilities.offered(
         agent?.model?.current?.()?.provider,
@@ -303,7 +241,7 @@ export function createController(deps: ControllerDeps): StepController {
       )
       sessions.patch(sessionId, modelKey, patch, { offered })
       deps.persist?.(sessionId, modelKey)
-      return statePayload(sessionId)
+      return buildStatePayload(deps, sessionId)
     },
   }
 }

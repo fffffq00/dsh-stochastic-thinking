@@ -42,7 +42,7 @@ import { DEFAULT_WEIGHTS, LOG_PREFIX, name, NS, SKIP_EFFORTS } from '../shared/t
 export const inject = ['llm', 'agents']
 
 /** The object `apply()` returns, so the pieces stay individually testable. */
-export interface PluginRuntime {
+interface PluginRuntime {
   sessions: SessionStore
   stats: ReturnType<typeof createStats>
   controller: StepController

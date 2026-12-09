@@ -16,7 +16,7 @@ import type { Translate } from '../display.ts'
 import { modelNameOf, providerNameOf, reasoningOf, selectionFor, type DirectoryState, type ModelSelection, type ProviderGroup } from './types.ts'
 
 /** Props of the model list. */
-export interface ModelPaneProps {
+interface ModelPaneProps {
   state: DirectoryState
   t: Translate
   /** Name the owner uses for the account provider. */
@@ -29,7 +29,7 @@ export interface ModelPaneProps {
 }
 
 /** Whether a snapshot says its load is still in flight. */
-export function isLoading(state: DirectoryState): boolean {
+function isLoading(state: DirectoryState): boolean {
   return state.status === 'loading' || state.status === 'idle' || state.status === undefined
 }
 

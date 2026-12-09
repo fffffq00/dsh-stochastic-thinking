@@ -183,7 +183,7 @@ export function createLazyDirectory(resolve: () => ModelDirectory | undefined): 
 }
 
 /** What every registration of this plugin receives through `inject`. */
-export interface SeatInjected {
+interface SeatInjected {
   /** The session this occurrence is bound to (echoed for convenience). */
   sessionId: string
   /** The session's shared model directory (lazy until the scope exists). */

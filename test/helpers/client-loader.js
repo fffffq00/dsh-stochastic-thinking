@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 
 const here = dirname(fileURLToPath(import.meta.url))
-export const CLIENT_PATH = join(here, '..', '..', 'dist', 'client.js')
+const CLIENT_PATH = join(here, '..', '..', 'dist', 'client.js')
 
 export const require = createRequire(import.meta.url)
 export const React = require('react')

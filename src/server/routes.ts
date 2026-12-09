@@ -17,7 +17,7 @@ export interface WebServer {
 }
 
 /** The minimal request shape the handler reads. */
-export interface HttpRequest {
+interface HttpRequest {
   method?: string
   url?: string
   headers?: Record<string, string | string[] | undefined>
@@ -25,7 +25,7 @@ export interface HttpRequest {
 }
 
 /** The minimal response shape the handler writes. */
-export interface HttpResponse {
+interface HttpResponse {
   statusCode?: number
   setHeader?: (name: string, value: string) => void
   end?: (body?: string) => void
@@ -33,13 +33,13 @@ export interface HttpResponse {
 }
 
 /** An endpoint: one path, one handler. */
-export interface Route {
+interface Route {
   path: string
   handler: (req: HttpRequest, res: HttpResponse) => unknown
 }
 
 /** Everything the routes need. */
-export interface RouteDeps {
+interface RouteDeps {
   store: SessionStore
   controller: StepController
   /** @returns the effective enabled flag. */
@@ -65,7 +65,7 @@ const SESSION_KEYS = ['session', 'sessionId', 'session_id'] as const
  * @param url - the request URL.
  * @returns the session id, or '' when absent.
  */
-export function sessionOf(url: string | undefined): string {
+function sessionOf(url: string | undefined): string {
   if (typeof url !== 'string') return ''
   const query = url.indexOf('?')
   if (query < 0) return ''
@@ -82,7 +82,7 @@ export function sessionOf(url: string | undefined): string {
  * @param req - the request.
  * @returns the raw body text.
  */
-export function readBody(req: HttpRequest): Promise<string> {
+function readBody(req: HttpRequest): Promise<string> {
   return new Promise((resolve, reject) => {
     const on = req.on
     if (typeof on !== 'function') {
@@ -109,7 +109,7 @@ export function readBody(req: HttpRequest): Promise<string> {
  * @param req - the request.
  * @returns the upper-case method.
  */
-export function methodOf(req: HttpRequest): string {
+function methodOf(req: HttpRequest): string {
   return String(req.method ?? 'GET').toUpperCase()
 }
 
@@ -119,7 +119,7 @@ export function methodOf(req: HttpRequest): string {
  * @param status - HTTP status.
  * @param payload - JSON body.
  */
-export function sendJson(res: HttpResponse, status: number, payload: unknown): void {
+function sendJson(res: HttpResponse, status: number, payload: unknown): void {
   if (typeof res.writeHead === 'function') {
     res.writeHead(status, JSON_HEADERS)
     res.end?.(JSON.stringify(payload))
@@ -137,7 +137,7 @@ export function sendJson(res: HttpResponse, status: number, payload: unknown): v
  * @param deps - store, controller and the switch.
  * @returns one {@link Route} per endpoint.
  */
-export function stateRoutes(deps: RouteDeps): Route[] {
+function stateRoutes(deps: RouteDeps): Route[] {
   const { store, controller } = deps
 
   /** A disabled plugin still answers, with the payload and a distinct status. */

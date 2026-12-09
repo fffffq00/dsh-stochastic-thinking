@@ -20,7 +20,7 @@ import type { StatePayload } from '../../shared/types.ts'
 import type { TierChoice } from './tiers.ts'
 
 /** Props of the panel. */
-export interface StochasticPanelProps {
+interface StochasticPanelProps {
   sessionId: string
   t: Translate
   /** Last payload of the session's state endpoint. */

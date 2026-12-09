@@ -15,10 +15,10 @@ import { DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL } from '../shared/ty
 import type { WeightInitMode } from '../shared/types.ts'
 
 /** The initialization strategies a model without stored state may use. */
-export const WEIGHT_INIT_MODES: ReadonlyArray<WeightInitMode> = Object.freeze(['equal', 'random'])
+const WEIGHT_INIT_MODES: ReadonlyArray<WeightInitMode> = Object.freeze(['equal', 'random'])
 
 /** Card props given by the host's plugin settings page. */
-export interface CardProps {
+interface CardProps {
   t: Translate
   /** Form scope of the namespace; undefined when the namespace is not served. */
   form?: FormScope
@@ -27,13 +27,13 @@ export interface CardProps {
 }
 
 /** Form scope of the plugin settings. */
-export interface FormScope {
+interface FormScope {
   state: { value: Record<string, unknown>; base: Record<string, unknown>; revision: number }
   mutate: (ops: Array<{ op: 'set'; path: string[]; value: unknown }>, revision: number) => Promise<unknown>
 }
 
 /** Plugin node metadata of the card. */
-export interface NodeScope { name?: string; description?: string; enabled?: boolean }
+interface NodeScope { name?: string; description?: string; enabled?: boolean }
 
 function nodeMeta(node: NodeScope | undefined): { name: string; description: string } {
   return { name: node?.name ?? 'dsh-stochastic-thinking', description: node?.description ?? '' }

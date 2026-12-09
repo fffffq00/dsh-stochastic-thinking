@@ -24,18 +24,18 @@ import { handleSessionEvent, sessionIdOf, type SessionEventDeps } from './sessio
 import type { LiveAgent, StepController } from './controller.ts'
 
 /** The event surface this module registers on. */
-export interface HostCtx {
+interface HostCtx {
   on(event: string, listener: (...args: unknown[]) => unknown): (() => void) | void
 }
 
 /** The live agent registry (`ctx.agents`). */
-export interface AgentRegistry {
+interface AgentRegistry {
   get?: (sessionId: string) => unknown
   list?: () => ReadonlyArray<unknown>
 }
 
 /** Everything the hooks need. */
-export interface HookDeps {
+interface HookDeps {
   /** Resolve a live agent by session id. */
   lookupAgent(sessionId: string): LiveAgent | undefined
   controller: StepController
@@ -53,7 +53,7 @@ export interface HookDeps {
 }
 
 /** A host that carries the live agent registry directly (`ctx.agents`). */
-export interface AgentHost {
+interface AgentHost {
   agents?: AgentRegistry
 }
 

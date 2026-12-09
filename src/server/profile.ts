@@ -65,7 +65,7 @@ export interface ResolvedProfile {
  * @param context - advertised tiers and a random source.
  * @returns the initial table.
  */
-export function initWeights(defaults: Required<StoreDefaults>, context: ResolveContext): EffortWeights {
+function initWeights(defaults: Required<StoreDefaults>, context: ResolveContext): EffortWeights {
   const offered = (context.offered ?? []).filter((tier): tier is TierId => isTier(tier))
   if (defaults.weightInitMode !== 'random') return {}
   if (offered.length === 0) return {}

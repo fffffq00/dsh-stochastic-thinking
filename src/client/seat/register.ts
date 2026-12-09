@@ -24,7 +24,7 @@ import { MODEL_SEAT_PRIORITY } from './ModelSeat.tsx'
 import { createSeatFace, installModelDirectories, type FaceHost, type ModelDirectories } from './face.ts'
 
 /** The minimal slot registry this module uses. */
-export interface SlotsService {
+interface SlotsService {
   inject(key: string, callback: () => unknown): unknown
   register(
     options: Record<string, unknown>,
@@ -33,7 +33,7 @@ export interface SlotsService {
 }
 
 /** What the seat registration needs from the mount. */
-export interface SeatMountDeps {
+interface SeatMountDeps {
   slots: SlotsService
   /** The client context, for `ctx.modelDirectories`. */
   host: FaceHost | undefined
