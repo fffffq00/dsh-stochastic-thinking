@@ -81,12 +81,20 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     log: (line) => log(line),
   })
   const stats = createStats()
-  /** Services may be resolved lazily through ctx.get(name) instead of off the context. */
+  /**
+   * Resolve an optional service WITHOUT touching the context property.
+   *
+   * Cordis installs a getter per injectable service that THROWS
+   * (`cannot get property "x" without inject`) when the plugin did not declare it
+   * in `inject`. Reading `ctx.x` to probe for it — even behind a truthiness check,
+   * because the getter throws before returning — is therefore fatal at startup.
+   * `ctx.get(name)` is the supported probe: it answers `undefined` for a service
+   * this fiber never declared.
+   */
   const service = <T>(serviceName: string): T | undefined => {
-    const direct = (host as Record<string, unknown>)[serviceName]
-    if (direct !== undefined && direct !== null) return direct as T
     try {
-      return host.get?.(serviceName) as T | undefined
+      const resolved = host.get?.(serviceName) as T | undefined
+      return resolved ?? undefined
     } catch {
       return undefined
     }

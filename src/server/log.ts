@@ -50,7 +50,16 @@ export interface LoggerHost {
  * @returns the named facade, or undefined when the host has no logger.
  */
 export function pluginLogger(host: LoggerHost, name: string): PluginLogger | undefined {
-  const direct = host.logger
+  // `ctx.logger` is a Cordis injectable getter: reading it on a fiber that did not
+  // declare `logger` in `inject` THROWS, so the probe itself must be guarded.
+  // `ctx.get('logger')` is the supported path and answers `undefined` instead.
+  const direct = (() => {
+    try {
+      return host.logger
+    } catch {
+      return undefined
+    }
+  })()
   const service = typeof direct === 'function'
     ? (direct as LoggerServiceLike)
     : (() => {
