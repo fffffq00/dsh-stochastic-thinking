@@ -97,6 +97,14 @@ export interface SessionStore {
 export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
   /** Every model node, keyed by `provider/model`. */
   let nodes: Record<string, ModelNode> = {}
+  /**
+   * Per-conversation sampling flag.
+   *
+   * The switch belongs to the CONVERSATION, not to one model's record: a user who
+   * turned sampling on keeps it when they change models, instead of having to
+   * re-enable it on every route they try.
+   */
+  const sessionFlags = new Map<string, boolean>()
   /** Per-conversation runtime counters, never persisted: a draw is not a preference. */
   const runtime = new Map<string, RuntimeState>()
   let last: LastDecision | null = null
@@ -113,7 +121,11 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
   }
 
   const resolve = (sessionId: string, modelKey: string, context?: ResolveContext): ResolvedProfile => resolveProfile(
-    { node: modelKey === '' ? undefined : nodes[modelKey], sessionId },
+    {
+      node: modelKey === '' ? undefined : nodes[modelKey],
+      sessionId,
+      stochasticActive: sessionFlags.get(sessionId),
+    },
     currentDefaults,
     context,
   )
@@ -167,6 +179,9 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
         || patch.weights !== undefined
         || isTier(patch.firstTurnEffort)
         || isTier(patch.toolErrorEffort)
+      // The sampling switch is remembered per conversation, even when the model
+      // key is unknown: switching models must not lose it.
+      if (typeof patch.stochasticActive === 'boolean') sessionFlags.set(sessionId, patch.stochasticActive)
       if (!configures || key === '') return entryOf(sessionId, key, context)
 
       // Start from what the conversation currently resolves to, then apply the
@@ -201,6 +216,7 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     },
     clear() {
       nodes = {}
+      sessionFlags.clear()
       runtime.clear()
     },
     entries() {
@@ -231,6 +247,14 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     },
     loadModels(loaded) {
       nodes = { ...loaded }
+      // Rebuild the per-conversation flags from whatever the file holds: a
+      // conversation that had sampling on for any model keeps it on.
+      sessionFlags.clear()
+      for (const node of Object.values(loaded)) {
+        for (const [sessionId, profile] of Object.entries(node.sessions)) {
+          if (typeof profile.stochasticActive === 'boolean') sessionFlags.set(sessionId, profile.stochasticActive)
+        }
+      }
     },
 
     touch(sessionId, modelKey) {

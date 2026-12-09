@@ -80,17 +80,19 @@ export function initWeights(defaults: Required<StoreDefaults>, context: ResolveC
  * plugin defaults may be replaced by the dynamic initialization, which is never
  * stored — that is what lets an untouched conversation keep following the model
  * default as it changes.
- * @param layers - the model node and, inside it, this conversation's record.
+ * @param layers - the model node, this conversation's record, and the
+ *   conversation's own sampling flag (which outlives any single model record).
  * @param defaults - the plugin defaults, read only when both layers are absent.
  * @param context - advertised tiers and a random source.
  * @returns the effective profile and where it came from.
  */
 export function resolveProfile(
-  layers: { node?: ModelNode; sessionId?: string },
+  layers: { node?: ModelNode; sessionId?: string; stochasticActive?: boolean },
   defaults: Required<StoreDefaults>,
   context: ResolveContext = {},
 ): ResolvedProfile {
   const node = layers.node
+  const sessionStochastic = layers.stochasticActive
   const session = node !== undefined && layers.sessionId !== undefined
     ? node.sessions[layers.sessionId]
     : undefined
@@ -98,9 +100,13 @@ export function resolveProfile(
   const from = session ?? node
   const storedWeights = from?.weights
   return {
-    stochasticActive: typeof from?.stochasticActive === 'boolean'
-      ? from.stochasticActive
-      : source === 'init' ? defaults.stochasticActive : false,
+    // A conversation that is sampling keeps sampling when the model changes: the
+    // mode is a property of the CONVERSATION, not of one model's stored record.
+    // Without this, switching models silently dropped the user back to manual
+    // tiers and the new model's entry only appeared after they re-enabled it.
+    stochasticActive: source === 'init'
+      ? sessionStochastic ?? defaults.stochasticActive
+      : typeof from?.stochasticActive === 'boolean' ? from.stochasticActive : sessionStochastic ?? false,
     weights: storedWeights === undefined
       ? source === 'init' ? initWeights(defaults, context) : { ...defaults.weights }
       : normalizeWeights(storedWeights),

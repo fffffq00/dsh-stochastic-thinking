@@ -99,6 +99,48 @@ test('the plugin does not detach Stochastic mode when it writes the selection it
   )
 })
 
+test('switching the MODEL keeps Stochastic mode on', async () => {
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
+  await env.ready()
+  const agent = env.makeAgent()
+  const sid = agent.session.id
+  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await settle()
+  assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true)
+
+  // The user only switches the model. The host keeps the effort, so the
+  // `model/selection` event carries the SAME tier on a DIFFERENT route — that is
+  // not a hand pick and must not turn sampling off.
+  env.emit('session/event', agent.session, {
+    type: 'model/selection',
+    data: { provider: 'p', model: 'm2', reasoningEffort: 'max' },
+  })
+  assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true, 'the session stays in Stochastic mode')
+  // The mode belongs to the CONVERSATION, so the new model is sampling too —
+  // the user does not have to switch it on again for every model they try.
+  assert.equal(plugin.sessions.read(sid, 'p/m2').stochasticActive, true, 'the new model inherits the mode')
+})
+
+test('switching the model AND the tier is still a hand pick', async () => {
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
+  await env.ready()
+  const agent = env.makeAgent()
+  const sid = agent.session.id
+  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await settle()
+
+  // Both halves changed in one event: the user really did pick a tier.
+  env.emit('session/event', agent.session, {
+    type: 'model/selection',
+    data: { provider: 'p', model: 'm2', reasoningEffort: 'low' },
+  })
+  assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, false)
+})
+
 test('a real manual pick still detaches Stochastic mode', async () => {
   const env = fakeContext()
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
@@ -111,7 +153,7 @@ test('a real manual pick still detaches Stochastic mode', async () => {
   assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true)
 
   // The user picks `low` in the stock selector: a `model/selection` event with
-  // no marker left by this plugin.
+  // no marker left by this plugin, on the same route, with a different tier.
   env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'low' } })
   assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, false)
 })

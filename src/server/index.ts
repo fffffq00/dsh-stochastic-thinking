@@ -27,7 +27,7 @@ import { resolveProfile } from './profile.ts'
 import type { SessionPatch, SessionStore } from './store.ts'
 import { createController, sessionIdOf } from './controller.ts'
 import type { LiveAgent, StepController } from './controller.ts'
-import { STATE_KEY, consumeSelfSelection, handleSessionEvent, hasNonZeroExit, isHumanMessage, isToolFailure, manualEffortOf, noteAppliedEffort, noteManualEffort, stateOf } from './session-state.ts'
+import { STATE_KEY, consumeSelfSelection, handleSessionEvent, hasNonZeroExit, isHumanMessage, isToolFailure, manualEffortOf, noteAppliedEffort, noteManualEffort, noteSelection, stateOf } from './session-state.ts'
 import type { AgentState } from './session-state.ts'
 import { createAgentLookup, registerAgentHooks, registerStreamHook } from './hooks.ts'
 import { forward, forwardProduced, isChunkStream } from './stream.ts'
@@ -200,7 +200,7 @@ export { resolveEffort, isThinkingOff, syncThinkingExtension, capabilityKey, cre
 export type { CapabilityTable, LlmService }
 export { forward, forwardProduced, isChunkStream }
 export type { ChunkStream }
-export { STATE_KEY, stateOf, consumeSelfSelection, manualEffortOf, noteManualEffort, noteAppliedEffort }
+export { STATE_KEY, stateOf, consumeSelfSelection, manualEffortOf, noteManualEffort, noteAppliedEffort, noteSelection }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
 export { createSessionStore, createController, sessionIdOf, registerRoutes, modelKeyOf, resolveProfile }
 export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS, applyLimits } from './persistence.ts'

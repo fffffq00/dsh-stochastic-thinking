@@ -12,7 +12,7 @@
 
 import { normalizeWeightsOver } from '../shared/math.ts'
 import { LOG_PREFIX, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
-import { manualEffortOf, stateOf } from './session-state.ts'
+import { manualEffortOf, noteSelection, stateOf } from './session-state.ts'
 import type { CapabilityTable } from './effort.ts'
 import { resolveEffort } from './effort.ts'
 import type { PluginConfig } from './config.ts'
@@ -87,6 +87,9 @@ export function createController(deps: ControllerDeps): StepController {
 
     const sessionId = sessionIdOf(agent)
     const modelKey = modelKeyOf(current.provider, current.model)
+    // Remember what the loop just read, so a later `model/selection` event can
+    // tell a route switch apart from a real hand-picked tier.
+    noteSelection(agent, current)
     // The draw may only use the efforts the adapter really advertises for this
     // exact route. `undefined` means "not resolved yet" and `[]` means "this
     // model exposes no selectable effort": in both cases the step runs with the

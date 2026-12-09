@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "root": "E:\\GitHub\\dsh-stochastic-thinking",
-  "generatedAt": 1796808154521,
+  "generatedAt": 1796808790502,
   "files": [
     {
       "path": "_dbg.mjs",
@@ -6994,7 +6994,7 @@
     {
       "path": "src/server/controller.ts",
       "lang": "typescript",
-      "mtimeMs": 1796808017402.1584,
+      "mtimeMs": 1796808685284.2468,
       "symbols": [
         {
           "name": "LiveAgent",
@@ -7048,7 +7048,7 @@
           "name": "createController",
           "kind": "function",
           "line": 74,
-          "endLine": 238,
+          "endLine": 241,
           "exported": true,
           "signature": "createController(deps: ControllerDeps)",
           "file": "src/server/controller.ts",
@@ -7059,8 +7059,8 @@
         {
           "name": "statsPayload",
           "kind": "method",
-          "line": 204,
-          "endLine": 206,
+          "line": 207,
+          "endLine": 209,
           "exported": false,
           "signature": "statsPayload()",
           "file": "src/server/controller.ts",
@@ -7077,8 +7077,8 @@
         {
           "name": "applyStatePatch",
           "kind": "method",
-          "line": 207,
-          "endLine": 236,
+          "line": 210,
+          "endLine": 239,
           "exported": false,
           "signature": "applyStatePatch(sessionId, body)",
           "file": "src/server/controller.ts",
@@ -7157,6 +7157,11 @@
             {
               "imported": "manualEffortOf",
               "local": "manualEffortOf",
+              "kind": "named"
+            },
+            {
+              "imported": "noteSelection",
+              "local": "noteSelection",
               "kind": "named"
             },
             {
@@ -7308,281 +7313,288 @@
           "qualifier": null
         },
         {
+          "name": "noteSelection",
+          "line": 92,
+          "from": "decideAndApply",
+          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
+          "qualifier": null
+        },
+        {
           "name": "offered",
-          "line": 94,
+          "line": 97,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "capabilities"
         },
         {
           "name": "mode",
-          "line": 95,
+          "line": 98,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "stateOf",
-          "line": 98,
+          "line": 101,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "log",
-          "line": 105,
+          "line": 108,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "decideWeighted",
-          "line": 109,
-          "from": "decideAndApply",
-          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
-          "qualifier": null
-        },
-        {
-          "name": "manualEffortOf",
           "line": 112,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
+          "name": "manualEffortOf",
+          "line": 115,
+          "from": "decideAndApply",
+          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
+          "qualifier": null
+        },
+        {
           "name": "resolveEffort",
-          "line": 114,
+          "line": 117,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "record",
-          "line": 116,
+          "line": 119,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "stats"
         },
         {
           "name": "patch",
-          "line": 117,
+          "line": 120,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "touch",
-          "line": 121,
+          "line": 124,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "remember",
-          "line": 122,
+          "line": 125,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "formatDecision",
-          "line": 132,
+          "line": 135,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "log",
-          "line": 132,
+          "line": 135,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "applySelection",
-          "line": 133,
+          "line": 136,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "log",
-          "line": 134,
+          "line": 137,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "current",
-          "line": 141,
+          "line": 144,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "agent.model"
         },
         {
           "name": "log",
-          "line": 147,
+          "line": 150,
           "from": "decideAndApply",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "agentOf",
-          "line": 152,
+          "line": 155,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "deps"
         },
         {
           "name": "current",
-          "line": 155,
+          "line": 158,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "agent?.model"
         },
         {
           "name": "offered",
-          "line": 162,
+          "line": 165,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "capabilities"
         },
         {
           "name": "modelKeyOf",
-          "line": 163,
+          "line": 166,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "read",
-          "line": 164,
+          "line": 167,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "normalizeWeightsOver",
-          "line": 165,
+          "line": 168,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "isArray",
-          "line": 166,
+          "line": 169,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "Array"
         },
         {
           "name": "map",
-          "line": 168,
+          "line": 171,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "tiers"
         },
         {
           "name": "Number",
-          "line": 168,
+          "line": 171,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "map",
-          "line": 169,
+          "line": 172,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "(normalized?.entries ?? tiers.map(tier => ({ tier, weight: Number(entry.weights[tier]) || 0, probability: 0 })))"
         },
         {
           "name": "round",
-          "line": 173,
+          "line": 176,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "Math"
         },
         {
           "name": "snapshot",
-          "line": 196,
+          "line": 199,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "stats"
         },
         {
           "name": "lastDecision",
-          "line": 197,
+          "line": 200,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "lastDecision",
-          "line": 205,
+          "line": 208,
           "from": "statsPayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:statsPayload@1",
           "qualifier": "sessions"
         },
         {
           "name": "snapshot",
-          "line": 205,
+          "line": 208,
           "from": "statsPayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:statsPayload@1",
           "qualifier": "stats"
         },
         {
           "name": "agentOf",
-          "line": 225,
+          "line": 228,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "deps"
         },
         {
           "name": "modelKeyOfAgent",
-          "line": 228,
+          "line": 231,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": null
         },
         {
           "name": "offered",
-          "line": 229,
+          "line": 232,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "capabilities"
         },
         {
           "name": "current",
-          "line": 230,
+          "line": 233,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "agent?.model"
         },
         {
           "name": "current",
-          "line": 231,
+          "line": 234,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "agent?.model"
         },
         {
           "name": "patch",
-          "line": 233,
+          "line": 236,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "sessions"
         },
         {
           "name": "persist",
-          "line": 234,
+          "line": 237,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "deps"
         },
         {
           "name": "statePayload",
-          "line": 235,
+          "line": 238,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": null
@@ -8521,7 +8533,7 @@
     {
       "path": "src/server/index.ts",
       "lang": "typescript",
-      "mtimeMs": 1796807857821.7407,
+      "mtimeMs": 1796808778551.5437,
       "symbols": [
         {
           "name": "inject",
@@ -8974,6 +8986,11 @@
             {
               "imported": "noteManualEffort",
               "local": "noteManualEffort",
+              "kind": "named"
+            },
+            {
+              "imported": "noteSelection",
+              "local": "noteSelection",
               "kind": "named"
             },
             {
@@ -10401,7 +10418,7 @@
     {
       "path": "src/server/profile.ts",
       "lang": "typescript",
-      "mtimeMs": 1796807704778.1248,
+      "mtimeMs": 1796808747540.2852,
       "symbols": [
         {
           "name": "isTier",
@@ -10478,10 +10495,10 @@
         {
           "name": "resolveProfile",
           "kind": "function",
-          "line": 88,
-          "endLine": 111,
+          "line": 89,
+          "endLine": 117,
           "exported": true,
-          "signature": "resolveProfile(layers: { node?: ModelNode; sessionId?: string }, defaults: Re...",
+          "signature": "resolveProfile(layers: { node?: ModelNode; sessionId?: string; stochasticActi...",
           "file": "src/server/profile.ts",
           "id": "sym:v1:src%2Fserver%2Fprofile.ts#function:resolveProfile@1",
           "scope": [],
@@ -10583,28 +10600,28 @@
         },
         {
           "name": "initWeights",
-          "line": 105,
+          "line": 111,
           "from": "resolveProfile",
           "fromId": "sym:v1:src%2Fserver%2Fprofile.ts#function:resolveProfile@1",
           "qualifier": null
         },
         {
           "name": "normalizeWeights",
-          "line": 106,
+          "line": 112,
           "from": "resolveProfile",
           "fromId": "sym:v1:src%2Fserver%2Fprofile.ts#function:resolveProfile@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 107,
+          "line": 113,
           "from": "resolveProfile",
           "fromId": "sym:v1:src%2Fserver%2Fprofile.ts#function:resolveProfile@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 108,
+          "line": 114,
           "from": "resolveProfile",
           "fromId": "sym:v1:src%2Fserver%2Fprofile.ts#function:resolveProfile@1",
           "qualifier": null
@@ -11575,13 +11592,13 @@
     {
       "path": "src/server/session-state.ts",
       "lang": "typescript",
-      "mtimeMs": 1796800609745.0142,
+      "mtimeMs": 1796808675493.1074,
       "symbols": [
         {
           "name": "AgentState",
           "kind": "interface",
           "line": 20,
-          "endLine": 29,
+          "endLine": 33,
           "exported": true,
           "signature": "AgentState",
           "file": "src/server/session-state.ts",
@@ -11592,8 +11609,8 @@
         {
           "name": "STATE_KEY",
           "kind": "variable",
-          "line": 32,
-          "endLine": 32,
+          "line": 36,
+          "endLine": 36,
           "exported": true,
           "signature": "STATE_KEY",
           "file": "src/server/session-state.ts",
@@ -11604,8 +11621,8 @@
         {
           "name": "stateOf",
           "kind": "function",
-          "line": 39,
-          "endLine": 53,
+          "line": 43,
+          "endLine": 57,
           "exported": true,
           "signature": "stateOf(agent: unknown)",
           "file": "src/server/session-state.ts",
@@ -11616,8 +11633,8 @@
         {
           "name": "consumeSelfSelection",
           "kind": "function",
-          "line": 61,
-          "endLine": 67,
+          "line": 65,
+          "endLine": 71,
           "exported": true,
           "signature": "consumeSelfSelection(agent: unknown, effort: unknown)",
           "file": "src/server/session-state.ts",
@@ -11628,8 +11645,8 @@
         {
           "name": "noteManualEffort",
           "kind": "function",
-          "line": 74,
-          "endLine": 77,
+          "line": 78,
+          "endLine": 81,
           "exported": true,
           "signature": "noteManualEffort(agent: unknown, effort: unknown)",
           "file": "src/server/session-state.ts",
@@ -11640,8 +11657,8 @@
         {
           "name": "manualEffortOf",
           "kind": "function",
-          "line": 84,
-          "endLine": 87,
+          "line": 88,
+          "endLine": 91,
           "exported": true,
           "signature": "manualEffortOf(agent: unknown)",
           "file": "src/server/session-state.ts",
@@ -11652,8 +11669,8 @@
         {
           "name": "noteAppliedEffort",
           "kind": "function",
-          "line": 94,
-          "endLine": 96,
+          "line": 98,
+          "endLine": 100,
           "exported": true,
           "signature": "noteAppliedEffort(agent: unknown, effort: unknown)",
           "file": "src/server/session-state.ts",
@@ -11662,10 +11679,22 @@
           "ordinal": 1
         },
         {
+          "name": "noteSelection",
+          "kind": "function",
+          "line": 108,
+          "endLine": 113,
+          "exported": true,
+          "signature": "noteSelection(agent: unknown, current: { provider?: string; model?: string; r...",
+          "file": "src/server/session-state.ts",
+          "id": "sym:v1:src%2Fserver%2Fsession-state.ts#function:noteSelection@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
           "name": "sessionIdOf",
           "kind": "function",
-          "line": 99,
-          "endLine": 103,
+          "line": 116,
+          "endLine": 120,
           "exported": true,
           "signature": "sessionIdOf(value: unknown)",
           "file": "src/server/session-state.ts",
@@ -11676,8 +11705,8 @@
         {
           "name": "asAgent",
           "kind": "function",
-          "line": 106,
-          "endLine": 108,
+          "line": 123,
+          "endLine": 125,
           "exported": false,
           "signature": "asAgent(candidate: unknown)",
           "file": "src/server/session-state.ts",
@@ -11688,8 +11717,8 @@
         {
           "name": "SessionEventDeps",
           "kind": "interface",
-          "line": 111,
-          "endLine": 118,
+          "line": 128,
+          "endLine": 135,
           "exported": true,
           "signature": "SessionEventDeps",
           "file": "src/server/session-state.ts",
@@ -11700,8 +11729,8 @@
         {
           "name": "handleSessionEvent",
           "kind": "function",
-          "line": 128,
-          "endLine": 168,
+          "line": 145,
+          "endLine": 198,
           "exported": true,
           "signature": "handleSessionEvent(args: unknown[], deps: SessionEventDeps, onStepEnd?: (sess...",
           "file": "src/server/session-state.ts",
@@ -11740,126 +11769,161 @@
       "calls": [
         {
           "name": "for",
-          "line": 32,
+          "line": 36,
           "from": "",
           "fromId": null,
           "qualifier": "Symbol"
         },
         {
           "name": "defineProperty",
-          "line": 46,
+          "line": 50,
           "from": "stateOf",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:stateOf@1",
           "qualifier": "Object"
         },
         {
           "name": "stateOf",
-          "line": 63,
+          "line": 67,
           "from": "consumeSelfSelection",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:consumeSelfSelection@1",
           "qualifier": null
         },
         {
           "name": "stateOf",
-          "line": 76,
+          "line": 80,
           "from": "noteManualEffort",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:noteManualEffort@1",
           "qualifier": null
         },
         {
           "name": "stateOf",
-          "line": 85,
+          "line": 89,
           "from": "manualEffortOf",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:manualEffortOf@1",
           "qualifier": null
         },
         {
           "name": "stateOf",
-          "line": 95,
+          "line": 99,
           "from": "noteAppliedEffort",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:noteAppliedEffort@1",
           "qualifier": null
         },
         {
+          "name": "stateOf",
+          "line": 110,
+          "from": "noteSelection",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:noteSelection@1",
+          "qualifier": null
+        },
+        {
           "name": "asAgent",
-          "line": 136,
-          "from": "handleSessionEvent",
-          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
-          "qualifier": null
-        },
-        {
-          "name": "lookupAgent",
-          "line": 139,
-          "from": "handleSessionEvent",
-          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
-          "qualifier": "deps"
-        },
-        {
-          "name": "sessionIdOf",
-          "line": 139,
-          "from": "handleSessionEvent",
-          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
-          "qualifier": null
-        },
-        {
-          "name": "isToolFailure",
-          "line": 144,
-          "from": "handleSessionEvent",
-          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
-          "qualifier": null
-        },
-        {
-          "name": "stateOf",
-          "line": 145,
-          "from": "handleSessionEvent",
-          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
-          "qualifier": null
-        },
-        {
-          "name": "stateOf",
-          "line": 146,
-          "from": "handleSessionEvent",
-          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
-          "qualifier": null
-        },
-        {
-          "name": "sessionIdOf",
           "line": 153,
           "from": "handleSessionEvent",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
           "qualifier": null
         },
         {
-          "name": "consumeSelfSelection",
+          "name": "lookupAgent",
+          "line": 156,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": "deps"
+        },
+        {
+          "name": "sessionIdOf",
           "line": 156,
           "from": "handleSessionEvent",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
           "qualifier": null
         },
         {
+          "name": "isToolFailure",
+          "line": 161,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
+          "name": "stateOf",
+          "line": 162,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
+          "name": "stateOf",
+          "line": 163,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
+          "name": "stateOf",
+          "line": 171,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
+          "name": "stateOf",
+          "line": 172,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
+          "name": "stateOf",
+          "line": 173,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
+          "name": "stateOf",
+          "line": 174,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
+          "name": "sessionIdOf",
+          "line": 175,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
+          "name": "consumeSelfSelection",
+          "line": 177,
+          "from": "handleSessionEvent",
+          "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
+          "qualifier": null
+        },
+        {
           "name": "noteAppliedEffort",
-          "line": 157,
+          "line": 178,
           "from": "handleSessionEvent",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
           "qualifier": null
         },
         {
           "name": "noteManualEffort",
-          "line": 160,
+          "line": 190,
           "from": "handleSessionEvent",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
           "qualifier": null
         },
         {
           "name": "detachStochastic",
-          "line": 161,
+          "line": 191,
           "from": "handleSessionEvent",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
           "qualifier": "deps"
         },
         {
           "name": "onStepEnd",
-          "line": 167,
+          "line": 197,
           "from": "handleSessionEvent",
           "fromId": "sym:v1:src%2Fserver%2Fsession-state.ts#function:handleSessionEvent@1",
           "qualifier": null
@@ -12242,7 +12306,7 @@
     {
       "path": "src/server/store.ts",
       "lang": "typescript",
-      "mtimeMs": 1796808022948.5586,
+      "mtimeMs": 1796808767397.5605,
       "symbols": [
         {
           "name": "SessionPatch",
@@ -12284,7 +12348,7 @@
           "name": "createSessionStore",
           "kind": "function",
           "line": 97,
-          "endLine": 255,
+          "endLine": 279,
           "exported": true,
           "signature": "createSessionStore(defaults: StoreDefaults = {})",
           "file": "src/server/store.ts",
@@ -12295,8 +12359,8 @@
         {
           "name": "read",
           "kind": "method",
-          "line": 141,
-          "endLine": 143,
+          "line": 153,
+          "endLine": 155,
           "exported": false,
           "signature": "read(id, modelKey, context)",
           "file": "src/server/store.ts",
@@ -12313,8 +12377,8 @@
         {
           "name": "mode",
           "kind": "method",
-          "line": 144,
-          "endLine": 153,
+          "line": 156,
+          "endLine": 165,
           "exported": false,
           "signature": "mode(id, modelKey, context)",
           "file": "src/server/store.ts",
@@ -12331,8 +12395,8 @@
         {
           "name": "patch",
           "kind": "method",
-          "line": 154,
-          "endLine": 201,
+          "line": 166,
+          "endLine": 216,
           "exported": false,
           "signature": "patch(id, modelKey, patch, context)",
           "file": "src/server/store.ts",
@@ -12349,8 +12413,8 @@
         {
           "name": "clear",
           "kind": "method",
-          "line": 202,
-          "endLine": 205,
+          "line": 217,
+          "endLine": 221,
           "exported": false,
           "signature": "clear()",
           "file": "src/server/store.ts",
@@ -12367,8 +12431,8 @@
         {
           "name": "entries",
           "kind": "method",
-          "line": 206,
-          "endLine": 215,
+          "line": 222,
+          "endLine": 231,
           "exported": false,
           "signature": "entries()",
           "file": "src/server/store.ts",
@@ -12385,8 +12449,8 @@
         {
           "name": "setDefaults",
           "kind": "method",
-          "line": 216,
-          "endLine": 222,
+          "line": 232,
+          "endLine": 238,
           "exported": false,
           "signature": "setDefaults(next)",
           "file": "src/server/store.ts",
@@ -12403,8 +12467,8 @@
         {
           "name": "lastDecision",
           "kind": "method",
-          "line": 223,
-          "endLine": 225,
+          "line": 239,
+          "endLine": 241,
           "exported": false,
           "signature": "lastDecision()",
           "file": "src/server/store.ts",
@@ -12421,8 +12485,8 @@
         {
           "name": "remember",
           "kind": "method",
-          "line": 226,
-          "endLine": 228,
+          "line": 242,
+          "endLine": 244,
           "exported": false,
           "signature": "remember(decision)",
           "file": "src/server/store.ts",
@@ -12439,8 +12503,8 @@
         {
           "name": "modelNodes",
           "kind": "method",
-          "line": 229,
-          "endLine": 231,
+          "line": 245,
+          "endLine": 247,
           "exported": false,
           "signature": "modelNodes()",
           "file": "src/server/store.ts",
@@ -12457,8 +12521,8 @@
         {
           "name": "loadModels",
           "kind": "method",
-          "line": 232,
-          "endLine": 234,
+          "line": 248,
+          "endLine": 258,
           "exported": false,
           "signature": "loadModels(loaded)",
           "file": "src/server/store.ts",
@@ -12475,8 +12539,8 @@
         {
           "name": "touch",
           "kind": "method",
-          "line": 236,
-          "endLine": 253,
+          "line": 260,
+          "endLine": 277,
           "exported": false,
           "signature": "touch(sessionId, modelKey)",
           "file": "src/server/store.ts",
@@ -12579,224 +12643,280 @@
       "calls": [
         {
           "name": "Map",
-          "line": 101,
+          "line": 107,
+          "from": "createSessionStore",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
+          "qualifier": null
+        },
+        {
+          "name": "Map",
+          "line": 109,
           "from": "createSessionStore",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "resolveProfile",
-          "line": 115,
+          "line": 123,
           "from": "resolve",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
+          "name": "get",
+          "line": 127,
+          "from": "resolve",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
+          "qualifier": "sessionFlags"
+        },
+        {
           "name": "resolve",
-          "line": 122,
+          "line": 134,
           "from": "entryOf",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 123,
+          "line": 135,
           "from": "entryOf",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": "runtime"
         },
         {
           "name": "entryOf",
-          "line": 142,
+          "line": 154,
           "from": "read",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 142,
+          "line": 154,
           "from": "read",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
           "qualifier": null
         },
         {
           "name": "resolve",
-          "line": 145,
+          "line": 157,
           "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 145,
+          "line": 157,
           "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 155,
+          "line": 167,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 157,
+          "line": 169,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "runtime"
         },
         {
           "name": "set",
-          "line": 163,
+          "line": 175,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "runtime"
         },
         {
           "name": "isTier",
-          "line": 168,
+          "line": 180,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 169,
+          "line": 181,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
+        },
+        {
+          "name": "set",
+          "line": 184,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "sessionFlags"
         },
         {
           "name": "entryOf",
-          "line": 170,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": null
-        },
-        {
-          "name": "resolve",
-          "line": 174,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": null
-        },
-        {
-          "name": "isTier",
           "line": 185,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
-          "name": "isTier",
-          "line": 186,
+          "name": "resolve",
+          "line": 189,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
-          "name": "now",
-          "line": 190,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": "Date"
-        },
-        {
-          "name": "entryOf",
+          "name": "isTier",
           "line": 200,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
+          "name": "isTier",
+          "line": 201,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "now",
+          "line": 205,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "Date"
+        },
+        {
+          "name": "entryOf",
+          "line": 215,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
           "name": "clear",
-          "line": 204,
+          "line": 219,
+          "from": "clear",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:clear@1",
+          "qualifier": "sessionFlags"
+        },
+        {
+          "name": "clear",
+          "line": 220,
           "from": "clear",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:clear@1",
           "qualifier": "runtime"
         },
         {
           "name": "keys",
-          "line": 207,
+          "line": 223,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "runtime"
         },
         {
           "name": "Set",
-          "line": 207,
+          "line": 223,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": null
         },
         {
           "name": "values",
-          "line": 208,
+          "line": 224,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "Object"
         },
         {
           "name": "add",
-          "line": 209,
+          "line": 225,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "ids"
         },
         {
           "name": "keys",
-          "line": 209,
+          "line": 225,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "Object"
         },
         {
           "name": "map",
-          "line": 211,
+          "line": 227,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "[...ids]"
         },
         {
           "name": "entries",
-          "line": 212,
+          "line": 228,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "Object"
         },
         {
           "name": "find",
-          "line": 212,
+          "line": 228,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "Object.entries(nodes)"
         },
         {
           "name": "entryOf",
-          "line": 213,
+          "line": 229,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 219,
+          "line": 235,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 220,
+          "line": 236,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
         },
         {
+          "name": "clear",
+          "line": 252,
+          "from": "loadModels",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
+          "qualifier": "sessionFlags"
+        },
+        {
+          "name": "values",
+          "line": 253,
+          "from": "loadModels",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
+          "qualifier": "Object"
+        },
+        {
+          "name": "entries",
+          "line": 254,
+          "from": "loadModels",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
+          "qualifier": "Object"
+        },
+        {
+          "name": "set",
+          "line": 255,
+          "from": "loadModels",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
+          "qualifier": "sessionFlags"
+        },
+        {
           "name": "now",
-          "line": 239,
+          "line": 263,
           "from": "touch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:touch@1",
           "qualifier": "Date"
@@ -21953,7 +22073,7 @@
     {
       "path": "test/regress.test.js",
       "lang": "javascript",
-      "mtimeMs": 1796806624712.7415,
+      "mtimeMs": 1796808790228.808,
       "symbols": [
         {
           "name": "fakeContext",
@@ -22345,175 +22465,357 @@
         },
         {
           "name": "emit",
-          "line": 115,
+          "line": 116,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "equal",
-          "line": 116,
+          "line": 120,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "read",
-          "line": 116,
+          "line": 120,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "equal",
+          "line": 123,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 123,
           "from": "",
           "fromId": null,
           "qualifier": "plugin.sessions"
         },
         {
           "name": "test",
-          "line": 119,
+          "line": 126,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 120,
+          "line": 127,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 121,
+          "line": 128,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 122,
+          "line": 129,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 123,
+          "line": 130,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "patch",
-          "line": 124,
+          "line": 132,
           "from": "",
           "fromId": null,
           "qualifier": "plugin.sessions"
         },
         {
           "name": "emit",
-          "line": 127,
+          "line": 133,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 134,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "emit",
+          "line": 137,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "equal",
+          "line": 141,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 141,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "test",
+          "line": 144,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "fakeContext",
+          "line": 145,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "apply",
+          "line": 146,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "ready",
+          "line": 147,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "makeAgent",
+          "line": 148,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "patch",
+          "line": 150,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 151,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 152,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 153,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 153,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 157,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "equal",
+          "line": 158,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 158,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "test",
+          "line": 161,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "fakeContext",
+          "line": 162,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "apply",
+          "line": 163,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "ready",
+          "line": 164,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "makeAgent",
+          "line": 165,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "patch",
+          "line": 166,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 169,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "current",
-          "line": 128,
+          "line": 170,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 128,
+          "line": 170,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "settle",
-          "line": 132,
+          "line": 174,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "current",
-          "line": 133,
+          "line": 175,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 133,
+          "line": 175,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 136,
+          "line": 178,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "stateOf",
-          "line": 138,
+          "line": 180,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "consumeSelfSelection",
-          "line": 139,
+          "line": 181,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 139,
+          "line": 181,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "consumeSelfSelection",
-          "line": 140,
+          "line": 182,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 140,
+          "line": 182,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "consumeSelfSelection",
-          "line": 141,
+          "line": 183,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 141,
+          "line": 183,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "consumeSelfSelection",
-          "line": 142,
+          "line": 184,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 142,
+          "line": 184,
           "from": "",
           "fromId": null,
           "qualifier": "assert"

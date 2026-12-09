@@ -26,6 +26,10 @@ export interface AgentState {
   manualEffort?: string | null
   /** The tier this plugin last applied, so a later change can be told apart. */
   appliedEffort?: string | null
+  /** The `provider/model` the selection had when it was last recorded. */
+  lastRoute?: string | null
+  /** The effort the selection had when it was last recorded. */
+  lastEffort?: string | null
 }
 
 /** Key under which per-agent bookkeeping is cached on the live agent object. */
@@ -95,6 +99,19 @@ export function noteAppliedEffort(agent: unknown, effort: unknown): void {
   stateOf(agent).appliedEffort = typeof effort === 'string' ? effort : null
 }
 
+/**
+ * Remember the selection the step is running with, so the next `model/selection`
+ * event can tell "the route changed" apart from "the effort changed".
+ * @param agent - the live agent.
+ * @param current - the selection the loop just read.
+ */
+export function noteSelection(agent: unknown, current: { provider?: string; model?: string; reasoningEffort?: string } | undefined): void {
+  if (agent === undefined || agent === null || current === undefined) return
+  const state = stateOf(agent)
+  state.lastRoute = `${current.provider ?? ''}\u0000${current.model ?? ''}`
+  state.lastEffort = typeof current.reasoningEffort === 'string' ? current.reasoningEffort : null
+}
+
 /** Session id of any object that carries one. */
 export function sessionIdOf(value: unknown): string {
   const candidate = value as { id?: unknown; sessionId?: unknown; session?: { id?: unknown } } | undefined
@@ -148,15 +165,28 @@ export function handleSessionEvent(
   }
 
   if (event.type === 'model/selection') {
-    const effort = (event.data as { reasoningEffort?: unknown } | undefined)?.reasoningEffort
-    if (typeof effort !== 'string') return
+    const data = (event.data ?? {}) as { reasoningEffort?: unknown; provider?: unknown; model?: unknown }
+    const effort = data.reasoningEffort
+    const route = `${typeof data.provider === 'string' ? data.provider : ''}\u0000${typeof data.model === 'string' ? data.model : ''}`
+    const previousRoute = stateOf(agent).lastRoute
+    const previousEffort = stateOf(agent).lastEffort
+    stateOf(agent).lastRoute = route
+    stateOf(agent).lastEffort = typeof effort === 'string' ? effort : null
     const id = sessionIdOf(agent)
-    // A hand pick is the ceiling the sampler must respect from now on; the
-    // plugin's own writes only record what they applied.
-    if (consumeSelfSelection(agent, effort)) {
+    // The plugin's own writes only record what they applied.
+    if (typeof effort === 'string' && consumeSelfSelection(agent, effort)) {
       noteAppliedEffort(agent, effort)
       return
     }
+    // Switching the MODEL is not picking a tier. The host keeps the current
+    // effort when only the route changes, so that selection event carries a tier
+    // the user never chose — treating it as a hand pick silently turned sampling
+    // off on every model switch. Only a changed EFFORT counts.
+    const routeChanged = previousRoute !== undefined && previousRoute !== null && previousRoute !== route
+    const effortChanged = previousEffort !== undefined && previousEffort !== null
+      && typeof effort === 'string' && previousEffort !== effort
+    if (routeChanged && !effortChanged) return
+    if (typeof effort !== 'string') return
     noteManualEffort(agent, effort)
     if (id !== '') deps.detachStochastic(id)
     return
