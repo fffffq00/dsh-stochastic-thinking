@@ -97,7 +97,10 @@ function isTier(value: unknown): value is TierId {
 export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
   const overrides = new Map<string, Override>()
   const currentDefaults: Required<StoreDefaults> = {
-    stochasticActive: false,
+    // A session nobody configured is NOT sampling: it follows the config, and
+    // the config starts at `false`, so an untouched conversation keeps the tier
+    // the user picked. Only an explicit per-session switch turns sampling on.
+    stochasticActive: defaults.stochasticActive ?? false,
     weights: { ...DEFAULT_WEIGHTS },
     firstTurnEffort: defaults.firstTurnEffort ?? 'max',
     toolErrorEffort: defaults.toolErrorEffort ?? 'high',

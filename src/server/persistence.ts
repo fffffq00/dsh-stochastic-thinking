@@ -17,8 +17,17 @@
 import type { EffortWeights } from '../shared/types.ts'
 import type { SessionPatch, SessionStore } from './store.ts'
 
-/** Name of the storage domain holding this plugin's per-session records. */
-export const DOMAIN_NAME = 'dsh-stochastic-thinking'
+/**
+ * Name of the storage domain holding this plugin's per-session records.
+ *
+ * Backends accept `^[a-z][a-z0-9_]*$` as a unit name (it doubles as a file name
+ * and a SQL identifier segment), so the plugin's hyphenated name cannot be used
+ * verbatim — `open()` would reject it before anything is stored.
+ */
+export const DOMAIN_NAME = 'dsh_stochastic_thinking'
+
+/** Prefix of the persistence log lines, matching the plugin's own. */
+const LOG_PREFIX_PERSIST = '[stochastic-thinking]'
 
 /** One stored session record: only what the user chose, never a derived value. */
 export interface StoredSession {
@@ -29,37 +38,51 @@ export interface StoredSession {
 }
 
 /**
- * The domain declaration, built without a top-level import.
+ * The domain declaration, built here rather than through `defineDomain`.
  *
- * `@deepseek-ai/dsh-storage-domain` is provided by the HOST at runtime; a plugin
- * bundle that imported it eagerly would fail to load in any process that does
- * not ship it (the test runner, for one). The declaration is therefore built
- * once, on the first mount, from the host's own copy.
- * @param api - the host's `defineDomain`.
- * @returns the declaration handed to `storageDomain.open`.
+ * `@deepseek-ai/dsh-storage-domain` belongs to the HOST, not to this bundle, and
+ * the host does not install it next to a linked plugin — an `import` of it from
+ * this package fails to resolve at runtime and the whole persistence layer used
+ * to be skipped silently. `defineDomain` only validates the spec and returns it
+ * unchanged (`src/spec.ts`), and `open()` reads exactly one member of a table
+ * spec: `valueSchema.parse(raw)`. A plain object with a `parse` method is
+ * therefore a complete, honest declaration, and no host package is imported.
  */
-export function buildDomain(api: { defineDomain: (spec: unknown) => unknown }): unknown {
-  return api.defineDomain({
-    name: DOMAIN_NAME,
-    version: 1,
-    tables: {
-      sessions: {
-        // Record schemas are zod in the domain layer; the host supplies it.
-        valueSchema: {
-          safeParse: (value: unknown): { success: boolean } => {
-            if (value === null || typeof value !== 'object') return { success: false }
-            const record = value as Record<string, unknown>
-            const ok = (record.stochasticActive === undefined || typeof record.stochasticActive === 'boolean')
-              && (record.weights === undefined || (typeof record.weights === 'object' && record.weights !== null))
-              && (record.firstTurnEffort === undefined || typeof record.firstTurnEffort === 'string')
-              && (record.toolErrorEffort === undefined || typeof record.toolErrorEffort === 'string')
-            return { success: ok }
-          },
+export const SESSIONS_DOMAIN = Object.freeze({
+  name: DOMAIN_NAME,
+  version: 1,
+  tables: {
+    sessions: {
+      valueSchema: {
+        /**
+         * Validate one stored record.
+         * @param raw - the record as the medium holds it.
+         * @returns the record itself (the shape is already the stored shape).
+         */
+        parse(raw: unknown): StoredSession {
+          if (raw === null || typeof raw !== 'object') {
+            throw new Error(`${DOMAIN_NAME}: stored session record is not an object`)
+          }
+          const record = raw as Record<string, unknown>
+          const optional = (key: string, ok: (value: unknown) => boolean): void => {
+            if (record[key] !== undefined && !ok(record[key])) {
+              throw new Error(`${DOMAIN_NAME}: stored session field "${key}" is invalid`)
+            }
+          }
+          optional('stochasticActive', (value) => typeof value === 'boolean')
+          optional('firstTurnEffort', (value) => typeof value === 'string' && value !== '')
+          optional('toolErrorEffort', (value) => typeof value === 'string' && value !== '')
+          optional('weights', (value) => {
+            if (value === null || typeof value !== 'object') return false
+            return Object.values(value as Record<string, unknown>)
+              .every((weight) => typeof weight === 'number' && Number.isFinite(weight) && weight >= 0)
+          })
+          return record as StoredSession
         },
       },
     },
-  })
-}
+  },
+})
 
 /** The part of an opened domain this module uses. */
 export interface SessionsTable {
@@ -218,14 +241,18 @@ export function mountPersistence(host: PersistenceHost, store: SessionStore, log
   const pending = new Set<string>()
 
   const open = async (scoped: PersistenceHost): Promise<void> => {
-    // Loaded on demand: the module belongs to the host, not to this bundle.
-    const api = await import('@deepseek-ai/dsh-storage-domain') as unknown as { defineDomain: (spec: unknown) => unknown }
     const domain = scoped.storageDomain
     if (domain?.open === undefined) return
-    const handle = await domain.open(buildDomain(api))
+    const handle = await domain.open(SESSIONS_DOMAIN)
     opened = handle as { close?: () => Promise<void> }
-    const table = (handle as { tables?: { sessions?: SessionsTable } } | undefined)?.tables?.sessions
-    if (table === undefined) return
+    // The handle exposes tables through `table(name)`, not a `tables` map: an
+    // earlier version read `handle.tables.sessions` and silently got
+    // `undefined`, so nothing was ever stored.
+    const table = (handle as { table?: (name: string) => SessionsTable | undefined }).table?.('sessions')
+    if (table === undefined) {
+      log(`${LOG_PREFIX_PERSIST} storage domain opened without a "sessions" table`)
+      return
+    }
     const bridge = createPersistence(table, { store, log })
     bridge.restore()
     persistence = bridge

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "root": "E:\\GitHub\\dsh-stochastic-thinking",
-  "generatedAt": 1796802876387,
+  "generatedAt": 1796803956626,
   "files": [
     {
       "path": "_dbg.mjs",
@@ -6327,7 +6327,7 @@
     {
       "path": "src/server/config.ts",
       "lang": "typescript",
-      "mtimeMs": 1796801058644.252,
+      "mtimeMs": 1796803716738.682,
       "symbols": [
         {
           "name": "PluginConfig",
@@ -6345,7 +6345,7 @@
           "name": "DEFAULT_CONFIG",
           "kind": "variable",
           "line": 27,
-          "endLine": 34,
+          "endLine": 37,
           "exported": true,
           "signature": "DEFAULT_CONFIG",
           "file": "src/server/config.ts",
@@ -6356,8 +6356,8 @@
         {
           "name": "Config",
           "kind": "variable",
-          "line": 37,
-          "endLine": 56,
+          "line": 40,
+          "endLine": 59,
           "exported": true,
           "signature": "Config",
           "file": "src/server/config.ts",
@@ -6368,8 +6368,8 @@
         {
           "name": "normalizeConfig",
           "kind": "function",
-          "line": 67,
-          "endLine": 88,
+          "line": 70,
+          "endLine": 91,
           "exported": true,
           "signature": "normalizeConfig(raw: unknown)",
           "file": "src/server/config.ts",
@@ -6380,8 +6380,8 @@
         {
           "name": "ConfigForm",
           "kind": "interface",
-          "line": 91,
-          "endLine": 94,
+          "line": 94,
+          "endLine": 97,
           "exported": true,
           "signature": "ConfigForm",
           "file": "src/server/config.ts",
@@ -6392,8 +6392,8 @@
         {
           "name": "ConfigForms",
           "kind": "interface",
-          "line": 97,
-          "endLine": 99,
+          "line": 100,
+          "endLine": 102,
           "exported": true,
           "signature": "ConfigForms",
           "file": "src/server/config.ts",
@@ -6404,8 +6404,8 @@
         {
           "name": "SettingsHost",
           "kind": "interface",
-          "line": 102,
-          "endLine": 105,
+          "line": 105,
+          "endLine": 108,
           "exported": true,
           "signature": "SettingsHost",
           "file": "src/server/config.ts",
@@ -6416,8 +6416,8 @@
         {
           "name": "ConfigWriter",
           "kind": "type",
-          "line": 108,
-          "endLine": 108,
+          "line": 111,
+          "endLine": 111,
           "exported": true,
           "signature": "ConfigWriter",
           "file": "src/server/config.ts",
@@ -6428,8 +6428,8 @@
         {
           "name": "WRITABLE",
           "kind": "variable",
-          "line": 111,
-          "endLine": 111,
+          "line": 114,
+          "endLine": 114,
           "exported": false,
           "signature": "WRITABLE",
           "file": "src/server/config.ts",
@@ -6440,8 +6440,8 @@
         {
           "name": "mountSettingsBridge",
           "kind": "function",
-          "line": 123,
-          "endLine": 138,
+          "line": 126,
+          "endLine": 141,
           "exported": true,
           "signature": "mountSettingsBridge(host: SettingsHost, config: PluginConfig)",
           "file": "src/server/config.ts",
@@ -6513,34 +6513,13 @@
         },
         {
           "name": "object",
-          "line": 37,
+          "line": 40,
           "from": "",
           "fromId": null,
           "qualifier": "Schema"
         },
         {
           "name": "boolean",
-          "line": 38,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema"
-        },
-        {
-          "name": "default",
-          "line": 39,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema.boolean()"
-        },
-        {
-          "name": "description",
-          "line": 40,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema.boolean() .default(true)"
-        },
-        {
-          "name": "string",
           "line": 41,
           "from": "",
           "fromId": null,
@@ -6551,14 +6530,14 @@
           "line": 42,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.string()"
+          "qualifier": "Schema.boolean()"
         },
         {
           "name": "description",
           "line": 43,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.string() .default('max')"
+          "qualifier": "Schema.boolean() .default(true)"
         },
         {
           "name": "string",
@@ -6579,10 +6558,10 @@
           "line": 46,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.string() .default('high')"
+          "qualifier": "Schema.string() .default('max')"
         },
         {
-          "name": "boolean",
+          "name": "string",
           "line": 47,
           "from": "",
           "fromId": null,
@@ -6593,14 +6572,14 @@
           "line": 48,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.boolean()"
+          "qualifier": "Schema.string()"
         },
         {
           "name": "description",
           "line": 49,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.boolean() .default(true)"
+          "qualifier": "Schema.string() .default('high')"
         },
         {
           "name": "boolean",
@@ -6621,84 +6600,84 @@
           "line": 52,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.boolean() .default(false)"
+          "qualifier": "Schema.boolean() .default(true)"
         },
         {
-          "name": "dict",
+          "name": "boolean",
           "line": 53,
           "from": "",
           "fromId": null,
           "qualifier": "Schema"
-        },
-        {
-          "name": "max",
-          "line": 53,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema.number().min(0)"
-        },
-        {
-          "name": "min",
-          "line": 53,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema.number()"
-        },
-        {
-          "name": "number",
-          "line": 53,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema"
-        },
-        {
-          "name": "step",
-          "line": 53,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema.number().min(0).max(1)"
         },
         {
           "name": "default",
           "line": 54,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.dict(Schema.number().min(0).max(1).step(0.05))"
+          "qualifier": "Schema.boolean()"
         },
         {
           "name": "description",
           "line": 55,
           "from": "",
           "fromId": null,
+          "qualifier": "Schema.boolean() .default(false)"
+        },
+        {
+          "name": "dict",
+          "line": 56,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Schema"
+        },
+        {
+          "name": "max",
+          "line": 56,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Schema.number().min(0)"
+        },
+        {
+          "name": "min",
+          "line": 56,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Schema.number()"
+        },
+        {
+          "name": "number",
+          "line": 56,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Schema"
+        },
+        {
+          "name": "step",
+          "line": 56,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Schema.number().min(0).max(1)"
+        },
+        {
+          "name": "default",
+          "line": 57,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Schema.dict(Schema.number().min(0).max(1).step(0.05))"
+        },
+        {
+          "name": "description",
+          "line": 58,
+          "from": "",
+          "fromId": null,
           "qualifier": "Schema.dict(Schema.number().min(0).max(1).step(0.05)) .default({ ...DEFAULT_WEIGHTS })"
         },
         {
           "name": "description",
-          "line": 56,
+          "line": 59,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.object({ enabled: Schema.boolean() .default(true) .description('插件总开关；关闭后不介入任何请求。'), firstTurnEffort: Schema.string() .default('max') .description('用户新消息的第 1 步使用的推理档位（定方向、拆解任务）。'), toolErrorEffort: Schema.string() .default('high') .description('上一条工具调用报错或返回非 0 退出码时，下一步使用的推理档位。'), log: Schema.boolean() .default(true) .description('打印每次抽签结果，便于观察实际命中率。'), stochasticActive: Schema.boolean() .default(false) .description('默认开启 Stochastic 多档位采样（各会话可单独开关）。'), weights: Schema.dict(Schema.number().min(0).max(1).step(0.05)) .default({ ...DEFAULT_WEIGHTS }) .description('Stochastic 模式下各推理档位的权重，采样时按模型支持的档位自动归一化。'), })"
-        },
-        {
-          "name": "flag",
-          "line": 76,
-          "from": "normalizeConfig",
-          "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
-          "qualifier": null
-        },
-        {
-          "name": "tier",
-          "line": 77,
-          "from": "normalizeConfig",
-          "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
-          "qualifier": null
-        },
-        {
-          "name": "tier",
-          "line": 78,
-          "from": "normalizeConfig",
-          "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
-          "qualifier": null
+          "qualifier": "Schema.object({ enabled: Schema.boolean() .default(true) .description('插件总开关；关闭后不介入任何请求。'), firstTurnEffort: Schema.string() .default('max') .description('用户新消息的第 1 步使用的推理档位（定方向、拆解任务）。'), toolErrorEffort: Schema.string() .default('high') .description('上一条工具调用报错或返回非 0 退出码时，下一步使用的推理档位。'), log: Schema.boolean() .default(true) .description('打印每次抽签结果，便于观察实际命中率。'), stochasticActive: Schema.boolean() .default(false) .description('新建会话是否默认进入 Stochastic 多档位采样（各会话可单独开关）。'), weights: Schema.dict(Schema.number().min(0).max(1).step(0.05)) .default({ ...DEFAULT_WEIGHTS }) .description('Stochastic 模式下各推理档位的权重，采样时按模型支持的档位自动归一化。'), })"
         },
         {
           "name": "flag",
@@ -6708,71 +6687,92 @@
           "qualifier": null
         },
         {
-          "name": "flag",
+          "name": "tier",
           "line": 80,
           "from": "normalizeConfig",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
           "qualifier": null
         },
         {
+          "name": "tier",
+          "line": 81,
+          "from": "normalizeConfig",
+          "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
+          "qualifier": null
+        },
+        {
+          "name": "flag",
+          "line": 82,
+          "from": "normalizeConfig",
+          "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
+          "qualifier": null
+        },
+        {
+          "name": "flag",
+          "line": 83,
+          "from": "normalizeConfig",
+          "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
+          "qualifier": null
+        },
+        {
           "name": "keys",
-          "line": 84,
+          "line": 87,
           "from": "normalizeConfig",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
           "qualifier": "Object"
         },
         {
           "name": "normalizeWeights",
-          "line": 84,
+          "line": 87,
           "from": "normalizeConfig",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
           "qualifier": null
         },
         {
           "name": "normalizeWeights",
-          "line": 85,
+          "line": 88,
           "from": "normalizeConfig",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
           "qualifier": null
         },
         {
           "name": "Set",
-          "line": 111,
+          "line": 114,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 126,
+          "line": 129,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:mountSettingsBridge@1",
           "qualifier": "host"
         },
         {
           "name": "normalizeConfig",
-          "line": 128,
+          "line": 131,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:mountSettingsBridge@1",
           "qualifier": null
         },
         {
           "name": "keys",
-          "line": 129,
+          "line": 132,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:mountSettingsBridge@1",
           "qualifier": "Object"
         },
         {
           "name": "has",
-          "line": 130,
+          "line": 133,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:mountSettingsBridge@1",
           "qualifier": "WRITABLE"
         },
         {
           "name": "set",
-          "line": 132,
+          "line": 135,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:mountSettingsBridge@1",
           "qualifier": "form"
@@ -8212,7 +8212,7 @@
     {
       "path": "src/server/index.ts",
       "lang": "typescript",
-      "mtimeMs": 1796802754521.9333,
+      "mtimeMs": 1796803462395.5132,
       "symbols": [
         {
           "name": "inject",
@@ -8725,8 +8725,18 @@
           "kind": "import",
           "bindings": [
             {
+              "imported": "createPersistence",
+              "local": "createPersistence",
+              "kind": "named"
+            },
+            {
               "imported": "mountPersistence",
               "local": "mountPersistence",
+              "kind": "named"
+            },
+            {
+              "imported": "SESSIONS_DOMAIN",
+              "local": "SESSIONS_DOMAIN",
               "kind": "named"
             }
           ]
@@ -9357,13 +9367,13 @@
     {
       "path": "src/server/persistence.ts",
       "lang": "typescript",
-      "mtimeMs": 1796802869849.2778,
+      "mtimeMs": 1796803927950.3743,
       "symbols": [
         {
           "name": "DOMAIN_NAME",
           "kind": "variable",
-          "line": 21,
-          "endLine": 21,
+          "line": 27,
+          "endLine": 27,
           "exported": true,
           "signature": "DOMAIN_NAME",
           "file": "src/server/persistence.ts",
@@ -9372,10 +9382,22 @@
           "ordinal": 1
         },
         {
+          "name": "LOG_PREFIX_PERSIST",
+          "kind": "variable",
+          "line": 30,
+          "endLine": 30,
+          "exported": false,
+          "signature": "LOG_PREFIX_PERSIST",
+          "file": "src/server/persistence.ts",
+          "id": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:LOG_PREFIX_PERSIST@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
           "name": "StoredSession",
           "kind": "interface",
-          "line": 24,
-          "endLine": 29,
+          "line": 33,
+          "endLine": 38,
           "exported": true,
           "signature": "StoredSession",
           "file": "src/server/persistence.ts",
@@ -9384,22 +9406,40 @@
           "ordinal": 1
         },
         {
-          "name": "buildDomain",
-          "kind": "function",
-          "line": 41,
-          "endLine": 62,
+          "name": "SESSIONS_DOMAIN",
+          "kind": "variable",
+          "line": 51,
+          "endLine": 85,
           "exported": true,
-          "signature": "buildDomain(api: { defineDomain: (spec: unknown) => unknown })",
+          "signature": "SESSIONS_DOMAIN",
           "file": "src/server/persistence.ts",
-          "id": "sym:v1:src%2Fserver%2Fpersistence.ts#function:buildDomain@1",
+          "id": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1",
           "scope": [],
+          "ordinal": 1
+        },
+        {
+          "name": "parse",
+          "kind": "method",
+          "line": 62,
+          "endLine": 81,
+          "exported": true,
+          "signature": "parse(raw: unknown)",
+          "file": "src/server/persistence.ts",
+          "id": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "scope": [
+            {
+              "kind": "owner",
+              "name": "SESSIONS_DOMAIN",
+              "ordinal": 1
+            }
+          ],
           "ordinal": 1
         },
         {
           "name": "SessionsTable",
           "kind": "interface",
-          "line": 65,
-          "endLine": 70,
+          "line": 88,
+          "endLine": 93,
           "exported": true,
           "signature": "SessionsTable",
           "file": "src/server/persistence.ts",
@@ -9410,8 +9450,8 @@
         {
           "name": "PersistenceDeps",
           "kind": "interface",
-          "line": 73,
-          "endLine": 78,
+          "line": 96,
+          "endLine": 101,
           "exported": true,
           "signature": "PersistenceDeps",
           "file": "src/server/persistence.ts",
@@ -9422,8 +9462,8 @@
         {
           "name": "SessionPersistence",
           "kind": "interface",
-          "line": 81,
-          "endLine": 88,
+          "line": 104,
+          "endLine": 111,
           "exported": true,
           "signature": "SessionPersistence",
           "file": "src/server/persistence.ts",
@@ -9434,8 +9474,8 @@
         {
           "name": "recordOf",
           "kind": "function",
-          "line": 91,
-          "endLine": 98,
+          "line": 114,
+          "endLine": 121,
           "exported": false,
           "signature": "recordOf(patch: SessionPatch)",
           "file": "src/server/persistence.ts",
@@ -9446,8 +9486,8 @@
         {
           "name": "createPersistence",
           "kind": "function",
-          "line": 109,
-          "endLine": 158,
+          "line": 132,
+          "endLine": 181,
           "exported": true,
           "signature": "createPersistence(table: SessionsTable, deps: PersistenceDeps)",
           "file": "src/server/persistence.ts",
@@ -9458,8 +9498,8 @@
         {
           "name": "restore",
           "kind": "method",
-          "line": 133,
-          "endLine": 149,
+          "line": 156,
+          "endLine": 172,
           "exported": false,
           "signature": "restore()",
           "file": "src/server/persistence.ts",
@@ -9476,8 +9516,8 @@
         {
           "name": "forget",
           "kind": "method",
-          "line": 151,
-          "endLine": 156,
+          "line": 174,
+          "endLine": 179,
           "exported": false,
           "signature": "forget(sessionId)",
           "file": "src/server/persistence.ts",
@@ -9494,8 +9534,8 @@
         {
           "name": "SessionWriter",
           "kind": "interface",
-          "line": 161,
-          "endLine": 168,
+          "line": 184,
+          "endLine": 191,
           "exported": true,
           "signature": "SessionWriter",
           "file": "src/server/persistence.ts",
@@ -9506,8 +9546,8 @@
         {
           "name": "createWriter",
           "kind": "function",
-          "line": 179,
-          "endLine": 193,
+          "line": 202,
+          "endLine": 216,
           "exported": true,
           "signature": "createWriter(persistence: SessionPersistence | undefined)",
           "file": "src/server/persistence.ts",
@@ -9518,8 +9558,8 @@
         {
           "name": "after",
           "kind": "method",
-          "line": 181,
-          "endLine": 185,
+          "line": 204,
+          "endLine": 208,
           "exported": false,
           "signature": "after(sessionId, patch)",
           "file": "src/server/persistence.ts",
@@ -9536,8 +9576,8 @@
         {
           "name": "now",
           "kind": "method",
-          "line": 186,
-          "endLine": 188,
+          "line": 209,
+          "endLine": 211,
           "exported": false,
           "signature": "now(sessionId)",
           "file": "src/server/persistence.ts",
@@ -9554,8 +9594,8 @@
         {
           "name": "forget",
           "kind": "method",
-          "line": 189,
-          "endLine": 191,
+          "line": 212,
+          "endLine": 214,
           "exported": false,
           "signature": "forget(sessionId)",
           "file": "src/server/persistence.ts",
@@ -9572,8 +9612,8 @@
         {
           "name": "PersistenceHost",
           "kind": "interface",
-          "line": 196,
-          "endLine": 200,
+          "line": 219,
+          "endLine": 223,
           "exported": true,
           "signature": "PersistenceHost",
           "file": "src/server/persistence.ts",
@@ -9584,8 +9624,8 @@
         {
           "name": "mountPersistence",
           "kind": "function",
-          "line": 213,
-          "endLine": 273,
+          "line": 236,
+          "endLine": 300,
           "exported": true,
           "signature": "mountPersistence(host: PersistenceHost, store: SessionStore, log: (line: stri...",
           "file": "src/server/persistence.ts",
@@ -9596,8 +9636,8 @@
         {
           "name": "after",
           "kind": "method",
-          "line": 260,
-          "endLine": 263,
+          "line": 287,
+          "endLine": 290,
           "exported": false,
           "signature": "after(sessionId, patch)",
           "file": "src/server/persistence.ts",
@@ -9614,8 +9654,8 @@
         {
           "name": "now",
           "kind": "method",
-          "line": 264,
-          "endLine": 267,
+          "line": 291,
+          "endLine": 294,
           "exported": false,
           "signature": "now(sessionId)",
           "file": "src/server/persistence.ts",
@@ -9632,8 +9672,8 @@
         {
           "name": "forget",
           "kind": "method",
-          "line": 268,
-          "endLine": 271,
+          "line": 295,
+          "endLine": 298,
           "exported": false,
           "signature": "forget(sessionId)",
           "file": "src/server/persistence.ts",
@@ -9685,323 +9725,400 @@
       ],
       "calls": [
         {
-          "name": "defineDomain",
-          "line": 42,
-          "from": "buildDomain",
-          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:buildDomain@1",
-          "qualifier": "api"
+          "name": "freeze",
+          "line": 51,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Object"
+        },
+        {
+          "name": "Error",
+          "line": 64,
+          "from": "parse",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": null
+        },
+        {
+          "name": "ok",
+          "line": 68,
+          "from": "optional",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": null
+        },
+        {
+          "name": "Error",
+          "line": 69,
+          "from": "optional",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": null
+        },
+        {
+          "name": "optional",
+          "line": 72,
+          "from": "parse",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": null
+        },
+        {
+          "name": "optional",
+          "line": 73,
+          "from": "parse",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": null
+        },
+        {
+          "name": "optional",
+          "line": 74,
+          "from": "parse",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": null
+        },
+        {
+          "name": "optional",
+          "line": 75,
+          "from": "parse",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": null
+        },
+        {
+          "name": "values",
+          "line": 77,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": "Object"
+        },
+        {
+          "name": "every",
+          "line": 78,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": "Object.values(value as Record<string, unknown>)"
+        },
+        {
+          "name": "isFinite",
+          "line": 78,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#owner:SESSIONS_DOMAIN@1/method:parse@1",
+          "qualifier": "Number"
         },
         {
           "name": "keys",
-          "line": 97,
+          "line": 120,
           "from": "recordOf",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:recordOf@1",
           "qualifier": "Object"
         },
         {
           "name": "Set",
-          "line": 112,
+          "line": 135,
           "from": "createPersistence",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1",
           "qualifier": null
         },
         {
           "name": "read",
-          "line": 116,
+          "line": 139,
           "from": "save",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1",
           "qualifier": "store"
         },
         {
           "name": "add",
-          "line": 126,
+          "line": 149,
           "from": "save",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1",
           "qualifier": "known"
         },
         {
           "name": "catch",
-          "line": 127,
+          "line": 150,
           "from": "save",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1",
           "qualifier": "table.put(sessionId, record)"
         },
         {
           "name": "put",
-          "line": 127,
+          "line": 150,
           "from": "save",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1",
           "qualifier": "table"
         },
         {
           "name": "log",
-          "line": 128,
+          "line": 151,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 128,
+          "line": 151,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1",
           "qualifier": null
         },
         {
           "name": "entries",
-          "line": 135,
+          "line": 158,
           "from": "restore",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:restore@1",
           "qualifier": "table"
         },
         {
           "name": "add",
-          "line": 136,
+          "line": 159,
           "from": "restore",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:restore@1",
           "qualifier": "known"
         },
         {
           "name": "patch",
-          "line": 139,
+          "line": 162,
           "from": "restore",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:restore@1",
           "qualifier": "store"
         },
         {
           "name": "log",
-          "line": 147,
+          "line": 170,
           "from": "restore",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:restore@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 147,
+          "line": 170,
           "from": "restore",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:restore@1",
           "qualifier": null
         },
         {
           "name": "delete",
-          "line": 152,
+          "line": 175,
           "from": "forget",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:forget@1",
           "qualifier": "known"
         },
         {
           "name": "catch",
-          "line": 153,
+          "line": 176,
           "from": "forget",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:forget@1",
           "qualifier": "table.delete(sessionId)"
         },
         {
           "name": "delete",
-          "line": 153,
+          "line": 176,
           "from": "forget",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:forget@1",
           "qualifier": "table"
         },
         {
           "name": "log",
-          "line": 154,
+          "line": 177,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:forget@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 154,
+          "line": 177,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createPersistence@1/method:forget@1",
           "qualifier": null
         },
         {
           "name": "recordOf",
-          "line": 183,
+          "line": 206,
           "from": "after",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createWriter@1/method:after@1",
           "qualifier": null
         },
         {
           "name": "save",
-          "line": 184,
+          "line": 207,
           "from": "after",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createWriter@1/method:after@1",
           "qualifier": "persistence"
         },
         {
           "name": "save",
-          "line": 187,
+          "line": 210,
           "from": "now",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createWriter@1/method:now@1",
           "qualifier": "persistence"
         },
         {
           "name": "forget",
-          "line": 190,
+          "line": 213,
           "from": "forget",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:createWriter@1/method:forget@1",
           "qualifier": "persistence"
         },
         {
           "name": "Set",
-          "line": 218,
+          "line": 241,
           "from": "mountPersistence",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": null
         },
         {
-          "name": "buildDomain",
-          "line": 225,
-          "from": "open",
-          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
-          "qualifier": null
-        },
-        {
           "name": "open",
-          "line": 225,
+          "line": 246,
           "from": "open",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": "domain"
         },
         {
+          "name": "table",
+          "line": 251,
+          "from": "open",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
+          "qualifier": "(handle as { table?: (name: string) => SessionsTable | undefined })"
+        },
+        {
+          "name": "log",
+          "line": 253,
+          "from": "open",
+          "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
+          "qualifier": null
+        },
+        {
           "name": "createPersistence",
-          "line": 229,
+          "line": 256,
           "from": "open",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": null
         },
         {
           "name": "restore",
-          "line": 230,
+          "line": 257,
           "from": "open",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": "bridge"
         },
         {
           "name": "save",
-          "line": 233,
+          "line": 260,
           "from": "open",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": "bridge"
         },
         {
           "name": "clear",
-          "line": 234,
+          "line": 261,
           "from": "open",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": "pending"
         },
         {
           "name": "catch",
-          "line": 239,
+          "line": 266,
           "from": "mount",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": "open(scoped)"
         },
         {
           "name": "open",
-          "line": 239,
+          "line": 266,
           "from": "mount",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": null
         },
         {
           "name": "log",
-          "line": 240,
+          "line": 267,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 240,
+          "line": 267,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": null
         },
         {
           "name": "catch",
-          "line": 245,
+          "line": 272,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": "opened?.close?.()"
         },
         {
           "name": "close",
-          "line": 245,
+          "line": 272,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": "opened"
         },
         {
           "name": "inject",
-          "line": 251,
+          "line": 278,
           "from": "mountPersistence",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": "host"
         },
         {
           "name": "mount",
-          "line": 252,
+          "line": 279,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": null
         },
         {
           "name": "effect",
-          "line": 255,
+          "line": 282,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1",
           "qualifier": null
         },
         {
           "name": "save",
-          "line": 261,
+          "line": 288,
           "from": "after",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1/method:after@1",
           "qualifier": "persistence"
         },
         {
           "name": "add",
-          "line": 262,
+          "line": 289,
           "from": "after",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1/method:after@1",
           "qualifier": "pending"
         },
         {
           "name": "recordOf",
-          "line": 262,
+          "line": 289,
           "from": "after",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1/method:after@1",
           "qualifier": null
         },
         {
           "name": "save",
-          "line": 265,
+          "line": 292,
           "from": "now",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1/method:now@1",
           "qualifier": "persistence"
         },
         {
           "name": "add",
-          "line": 266,
+          "line": 293,
           "from": "now",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1/method:now@1",
           "qualifier": "pending"
         },
         {
           "name": "delete",
-          "line": 269,
+          "line": 296,
           "from": "forget",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1/method:forget@1",
           "qualifier": "pending"
         },
         {
           "name": "forget",
-          "line": 270,
+          "line": 297,
           "from": "forget",
           "fromId": "sym:v1:src%2Fserver%2Fpersistence.ts#function:mountPersistence@1/method:forget@1",
           "qualifier": "persistence"
@@ -11260,7 +11377,7 @@
     {
       "path": "src/server/store.ts",
       "lang": "typescript",
-      "mtimeMs": 1796800860341.369,
+      "mtimeMs": 1796803722256.6577,
       "symbols": [
         {
           "name": "StoreDefaults",
@@ -11338,7 +11455,7 @@
           "name": "createSessionStore",
           "kind": "function",
           "line": 97,
-          "endLine": 179,
+          "endLine": 182,
           "exported": true,
           "signature": "createSessionStore(defaults: StoreDefaults = {})",
           "file": "src/server/store.ts",
@@ -11349,8 +11466,8 @@
         {
           "name": "read",
           "kind": "method",
-          "line": 125,
-          "endLine": 127,
+          "line": 128,
+          "endLine": 130,
           "exported": false,
           "signature": "read(id)",
           "file": "src/server/store.ts",
@@ -11367,8 +11484,8 @@
         {
           "name": "mode",
           "kind": "method",
-          "line": 128,
-          "endLine": 140,
+          "line": 131,
+          "endLine": 143,
           "exported": false,
           "signature": "mode(id, config)",
           "file": "src/server/store.ts",
@@ -11385,8 +11502,8 @@
         {
           "name": "patch",
           "kind": "method",
-          "line": 141,
-          "endLine": 159,
+          "line": 144,
+          "endLine": 162,
           "exported": false,
           "signature": "patch(id, patch)",
           "file": "src/server/store.ts",
@@ -11403,8 +11520,8 @@
         {
           "name": "clear",
           "kind": "method",
-          "line": 160,
-          "endLine": 162,
+          "line": 163,
+          "endLine": 165,
           "exported": false,
           "signature": "clear()",
           "file": "src/server/store.ts",
@@ -11421,8 +11538,8 @@
         {
           "name": "entries",
           "kind": "method",
-          "line": 163,
-          "endLine": 165,
+          "line": 166,
+          "endLine": 168,
           "exported": false,
           "signature": "entries()",
           "file": "src/server/store.ts",
@@ -11439,8 +11556,8 @@
         {
           "name": "setDefaults",
           "kind": "method",
-          "line": 166,
-          "endLine": 171,
+          "line": 169,
+          "endLine": 174,
           "exported": false,
           "signature": "setDefaults(next)",
           "file": "src/server/store.ts",
@@ -11457,8 +11574,8 @@
         {
           "name": "lastDecision",
           "kind": "method",
-          "line": 172,
-          "endLine": 174,
+          "line": 175,
+          "endLine": 177,
           "exported": false,
           "signature": "lastDecision()",
           "file": "src/server/store.ts",
@@ -11475,8 +11592,8 @@
         {
           "name": "remember",
           "kind": "method",
-          "line": 175,
-          "endLine": 177,
+          "line": 178,
+          "endLine": 180,
           "exported": false,
           "signature": "remember(decision)",
           "file": "src/server/store.ts",
@@ -11561,161 +11678,161 @@
         },
         {
           "name": "get",
-          "line": 109,
+          "line": 112,
           "from": "entryOf",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": "overrides"
         },
         {
           "name": "entryOf",
-          "line": 126,
+          "line": 129,
           "from": "read",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 126,
+          "line": 129,
           "from": "read",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
           "qualifier": null
         },
         {
           "name": "entryOf",
-          "line": 129,
+          "line": 132,
           "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 129,
+          "line": 132,
           "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
           "name": "Number",
-          "line": 131,
+          "line": 134,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
           "name": "reduce",
-          "line": 131,
+          "line": 134,
           "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": "Object.values(weights)"
         },
         {
           "name": "values",
-          "line": 131,
+          "line": 134,
           "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": "Object"
         },
         {
           "name": "String",
-          "line": 142,
+          "line": 145,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "entryOf",
-          "line": 143,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": null
-        },
-        {
-          "name": "get",
-          "line": 143,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": "overrides"
-        },
-        {
-          "name": "normalizeWeights",
           "line": 146,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
-          "name": "keys",
-          "line": 147,
+          "name": "get",
+          "line": 146,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": "Object"
+          "qualifier": "overrides"
         },
         {
-          "name": "isTier",
+          "name": "normalizeWeights",
           "line": 149,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
-          "name": "isTier",
+          "name": "keys",
           "line": 150,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "Object"
+        },
+        {
+          "name": "isTier",
+          "line": 152,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "isTier",
+          "line": 153,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "set",
-          "line": 157,
+          "line": 160,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "overrides"
         },
         {
           "name": "entryOf",
-          "line": 158,
+          "line": 161,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "clear",
-          "line": 161,
+          "line": 164,
           "from": "clear",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:clear@1",
           "qualifier": "overrides"
         },
         {
           "name": "keys",
-          "line": 164,
+          "line": 167,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "overrides"
         },
         {
           "name": "map",
-          "line": 164,
+          "line": 167,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "[...overrides.keys()]"
         },
         {
           "name": "normalizeWeights",
-          "line": 168,
+          "line": 171,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 169,
+          "line": 172,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 170,
+          "line": 173,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
@@ -21938,7 +22055,7 @@
     {
       "path": "types/shims.d.ts",
       "lang": "typescript",
-      "mtimeMs": 1796802876126.15,
+      "mtimeMs": 1796803379884.9214,
       "symbols": [
         {
           "name": "Schema",

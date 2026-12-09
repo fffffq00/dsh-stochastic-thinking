@@ -29,6 +29,9 @@ export const DEFAULT_CONFIG: Readonly<PluginConfig> = Object.freeze({
   firstTurnEffort: 'max',
   toolErrorEffort: 'high',
   log: true,
+  // OFF by default: the mode belongs to a SESSION, and a session that never
+  // asked for sampling must keep the user's own tier. Defaulting this to `true`
+  // turned every pre-existing conversation into a sampling one.
   stochasticActive: false,
   weights: DEFAULT_WEIGHTS,
 })
@@ -49,7 +52,7 @@ export const Config = Schema.object({
     .description('打印每次抽签结果，便于观察实际命中率。'),
   stochasticActive: Schema.boolean()
     .default(false)
-    .description('默认开启 Stochastic 多档位采样（各会话可单独开关）。'),
+    .description('新建会话是否默认进入 Stochastic 多档位采样（各会话可单独开关）。'),
   weights: Schema.dict(Schema.number().min(0).max(1).step(0.05))
     .default({ ...DEFAULT_WEIGHTS })
     .description('Stochastic 模式下各推理档位的权重，采样时按模型支持的档位自动归一化。'),

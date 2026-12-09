@@ -32,7 +32,7 @@ import { createAgentLookup, registerAgentHooks, registerStreamHook } from './hoo
 import { forward, forwardProduced, isChunkStream } from './stream.ts'
 import type { ChunkStream } from './stream.ts'
 import { registerRoutes } from './routes.ts'
-import { mountPersistence } from './persistence.ts'
+import { createPersistence, mountPersistence, SESSIONS_DOMAIN } from './persistence.ts'
 import type { WebServer } from './routes.ts'
 import { DEFAULT_WEIGHTS, LOG_PREFIX, name, NS, SKIP_EFFORTS } from '../shared/types.ts'
 
@@ -190,4 +190,5 @@ export type { ChunkStream }
 export { STATE_KEY, stateOf, consumeSelfSelection, manualEffortOf, noteManualEffort, noteAppliedEffort }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
 export { createSessionStore, createController, sessionIdOf, registerRoutes }
+export { mountPersistence, createPersistence, SESSIONS_DOMAIN }
 export { createAgentLookup, registerAgentHooks, registerStreamHook }
