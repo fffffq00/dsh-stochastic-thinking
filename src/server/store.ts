@@ -11,7 +11,7 @@
  * picked, chosen from what the current model advertises.
  */
 
-import { normalizeWeights } from '../shared/math.ts'
+import { effectiveWeights, normalizeWeights } from '../shared/math.ts'
 import {
   DEFAULT_WEIGHTS,
   type DrawRecord,
@@ -130,13 +130,12 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     },
     mode(id, config) {
       const entry = entryOf(String(id ?? ''))
-      const weights = entry.weights
-      const total = Object.values(weights).reduce((sum, weight) => sum + Number(weight ?? 0), 0)
       return {
         stochasticActive: entry.stochasticActive,
-        // An empty table would silently make every draw fall back to the least
-        // tier, so a session without weights samples the configured defaults.
-        weights: total > 0 ? weights : { ...currentDefaults.weights, ...config.weights },
+        // A session with no table of its own samples the configured defaults; an
+        // empty table is "no opinion", resolved per model at draw time, so it is
+        // never replaced by invented tier names here.
+        weights: effectiveWeights(entry.weights, currentDefaults.weights),
         firstTurnEffort: config.firstTurnEffort,
         toolErrorEffort: config.toolErrorEffort,
       }
@@ -146,8 +145,10 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       const existing: Override = { ...(overrides.get(key) ?? entryOf(key)) }
       if (typeof patch.stochasticActive === 'boolean') existing.stochasticActive = patch.stochasticActive
       if (patch.weights !== undefined) {
-        const merged = normalizeWeights({ ...existing.weights, ...patch.weights })
-        existing.weights = Object.keys(merged).length > 0 ? merged : { ...DEFAULT_WEIGHTS }
+        // A patch REPLACES the table: the panel sends the model's complete tier
+        // list on every drag, and merging would keep stale keys from a previous
+        // model alive forever.
+        existing.weights = normalizeWeights(patch.weights)
       }
       if (isTier(patch.firstTurnEffort)) existing.firstTurnEffort = patch.firstTurnEffort
       if (isTier(patch.toolErrorEffort)) existing.toolErrorEffort = patch.toolErrorEffort

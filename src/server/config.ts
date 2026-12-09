@@ -53,9 +53,9 @@ export const Config = Schema.object({
   stochasticActive: Schema.boolean()
     .default(false)
     .description('新建会话是否默认进入 Stochastic 多档位采样（各会话可单独开关）。'),
-  weights: Schema.dict(Schema.number().min(0).max(1).step(0.05))
+  weights: Schema.dict(Schema.number().min(0))
     .default({ ...DEFAULT_WEIGHTS })
-    .description('Stochastic 模式下各推理档位的权重，采样时按模型支持的档位自动归一化。'),
+    .description('各档位权重，键名即模型声明的档位 ID（如 none / medium / high）。留空时对当前模型声明的全部档位自动等权；填写时按所填档位归一化，显式 0 表示该档位不参与抽签。'),
 }).description('基于概率采样的动态思考控制器：每步按权重抽签决定推理档位。')
 
 /**
@@ -81,12 +81,12 @@ export function normalizeConfig(raw: unknown): PluginConfig {
     toolErrorEffort: tier('toolErrorEffort'),
     log: flag('log'),
     stochasticActive: flag('stochasticActive'),
-    // A weight table is a WHOLE distribution: merging it into the defaults would
-    // silently dilute `<tier>: 1` into `<tier>: 1 of 1.95`. Only an absent or
-    // entirely empty table falls back to the defaults.
-    weights: Object.keys(normalizeWeights(value.weights)).length > 0
-      ? normalizeWeights(value.weights)
-      : { ...DEFAULT_WEIGHTS },
+    // A weight table is a WHOLE distribution: merging it into anything would
+    // silently dilute `<tier>: 1` into `<tier>: 1 of 1.95`. Keys are kept verbatim
+    // because a tier vocabulary belongs to the model, not to this plugin; an empty
+    // table is meaningful ("no opinion" → equal weights over whatever the current
+    // model advertises), so it is NOT replaced by invented tier names.
+    weights: normalizeWeights(value.weights),
   }
 }
 

@@ -7,7 +7,7 @@
  * renders as something meaningful instead of throwing inside a slot.
  */
 
-import { normalizeWeightsOver } from '../shared/math.ts'
+import { effectiveWeights, normalizeWeightsOver } from '../shared/math.ts'
 import { DEFAULT_WEIGHTS, type EffortWeights, type StatePayload, type TierId, type TierRow } from '../shared/types.ts'
 
 /** A locale lookup bound to the plugin namespace. */
@@ -100,7 +100,7 @@ export function tiersOf(data: StatePayload | null | undefined, efforts: Readonly
     ? efforts
     : Array.isArray(data?.tiers) ? data.tiers.map((row: TierRow) => row.tier) : []
   if (ids.length === 0) return []
-  return normalizeWeightsOver(data?.weights ?? DEFAULT_WEIGHTS, ids).entries.map((entry) => ({
+  return normalizeWeightsOver(effectiveWeights(data?.weights, data?.defaultWeights), ids).entries.map((entry) => ({
     tier: entry.tier,
     label: entry.tier,
     weight: entry.weight,
@@ -133,7 +133,7 @@ export function previewPatch(data: StatePayload, patch: StatePatch): StatePayloa
   const weights = patch.reset === true
     ? { ...DEFAULT_WEIGHTS }
     : patch.weights !== undefined
-      ? { ...(data.weights ?? {}), ...patch.weights }
+      ? { ...patch.weights }
       : undefined
   if (weights === undefined) return next
   next.weights = weights

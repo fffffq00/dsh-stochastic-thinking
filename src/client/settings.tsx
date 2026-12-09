@@ -6,10 +6,7 @@
 import * as React from 'react'
 import { pct, reasonLabel, type Translate } from './display.ts'
 import { useStats } from './hooks.ts'
-import { DEFAULT_WEIGHTS, type TierId } from '../shared/types.ts'
-
-/** The tiers the settings form offers a default weight for. */
-const WEIGHT_TIERS = Object.keys(DEFAULT_WEIGHTS) as ReadonlyArray<string>
+import type { TierId } from '../shared/types.ts'
 
 /**
  * Equal weights for the given tiers.
@@ -21,6 +18,29 @@ const WEIGHT_TIERS = Object.keys(DEFAULT_WEIGHTS) as ReadonlyArray<string>
  */
 export function evenWeights(tiers: ReadonlyArray<string>): Record<string, number> {
   return Object.fromEntries(tiers.map((tier) => [tier, 1]))
+}
+
+/**
+ * The tier ids the settings form offers a slider for.
+ *
+ * A weight table is keyed by whatever tier vocabulary the model declares, and
+ * that vocabulary is not known here — this form has no session, so it cannot ask
+ * the catalog. The list is therefore the union of the keys already configured and
+ * whatever the live state payload reports as advertised, which covers both "the
+ * user configured these" and "the current model offers these". An empty result
+ * means the plugin has no opinion yet and samples every tier equally.
+ * @param configured - the keys of the current weight table.
+ * @param offered - tiers reported by the live state payload, when there is one.
+ * @returns the tier ids to render, in a stable order.
+ */
+export function settingTiers(
+  configured: Record<string, number>,
+  offered: ReadonlyArray<string> | undefined,
+): string[] {
+  const seen = new Set<string>()
+  for (const tier of Object.keys(configured)) seen.add(tier)
+  for (const tier of Array.isArray(offered) ? offered : []) seen.add(tier)
+  return [...seen]
 }
 
 /**
@@ -125,6 +145,17 @@ export function StochasticCard(props: CardProps): React.ReactElement {
     void form.mutate([{ op: 'set', path: [key], value: next }], form.state.revision)
   }
   const weights = (value.weights ?? {}) as Record<string, number>
+  // The settings card has no session, so it cannot ask the catalog which tiers the
+  // active model advertises. It renders the configured keys verbatim and lets the
+  // user add a tier by name: the vocabulary belongs to the model, not to this form.
+  const tiers = settingTiers(weights, undefined)
+  const [draft, setDraft] = React.useState('')
+  const addTier = (): void => {
+    const tier = draft.trim()
+    if (tier === '' || Object.prototype.hasOwnProperty.call(weights, tier)) return
+    set('weights', { ...weights, [tier]: 1 })
+    setDraft('')
+  }
   /** One tier dropdown; the three effort fields differ only in key and default. */
   const effortRow = (key: string, fallback: TierId, label: string, hint: string): React.ReactElement => (
     <Row label={label} hint={hint}>
@@ -151,7 +182,8 @@ export function StochasticCard(props: CardProps): React.ReactElement {
       <div style={{ margin: '8px 0 4px', display: 'flex', gap: 8, alignItems: 'baseline' }}>
         <Label text={`${t('st.weights')} \u2014 ${t('st.normalized')}`} />
       </div>
-      {WEIGHT_TIERS.map((tier) => (
+      {tiers.length === 0 ? <div className="dsh-st-sub">{t('st.weightsEmpty')}</div> : null}
+      {tiers.map((tier) => (
         <Row key={tier} label={tier}>
           <input
             type="range"
@@ -165,7 +197,18 @@ export function StochasticCard(props: CardProps): React.ReactElement {
         </Row>
       ))}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
-        <button type="button" className="dsh-st-btn" onClick={() => set('weights', evenWeights(WEIGHT_TIERS))}>
+        <input
+          className="dsh-st-input"
+          style={{ width: 120 }}
+          value={draft}
+          placeholder={t('st.tierPlaceholder')}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') addTier()
+          }}
+        />
+        <button type="button" className="dsh-st-btn" onClick={addTier}>{t('st.addTier')}</button>
+        <button type="button" className="dsh-st-btn" onClick={() => set('weights', evenWeights(tiers))}>
           {t('st.evenWeights')}
         </button>
         <Label text={t('st.evenWeights.hint')} />

@@ -10,7 +10,7 @@
  * after the event that triggers it.
  */
 
-import { normalizeWeightsOver } from '../shared/math.ts'
+import { effectiveWeights, normalizeWeightsOver } from '../shared/math.ts'
 import { LOG_PREFIX, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
 import { manualEffortOf, stateOf } from './session-state.ts'
 import type { CapabilityTable } from './effort.ts'
@@ -150,7 +150,9 @@ export function createController(deps: ControllerDeps): StepController {
     // The picker lists exactly what the model advertises; an unknown or missing
     // route therefore reports no tiers instead of inventing a fallback set.
     const offered = capabilities.offered(current?.provider, current?.model)
-    const normalized = offered === undefined ? undefined : normalizeWeightsOver(entry.weights, offered)
+    const normalized = offered === undefined
+      ? undefined
+      : normalizeWeightsOver(effectiveWeights(entry.weights, config.weights), offered)
     const tiers: TierId[] = Array.isArray(offered) ? offered : []
     const rows = (normalized?.entries
       ?? tiers.map(tier => ({ tier, weight: Number(entry.weights[tier]) || 0, probability: 0 })))
@@ -208,7 +210,8 @@ export function createController(deps: ControllerDeps): StepController {
       // tiers the current model advertises.
       if (typeof input.firstTurnEffort === 'string') patch.firstTurnEffort = input.firstTurnEffort
       if (typeof input.toolErrorEffort === 'string') patch.toolErrorEffort = input.toolErrorEffort
-      // A reset drops the session's clamped table, so the config ratios apply again.
+      // A reset drops the session's own table, so the configured defaults (or the
+      // per-model equal split, when those are empty) apply again.
       if (input.reset === true) patch.weights = { ...config.weights }
       sessions.patch(sessionId, patch)
       deps.persist?.(sessionId, patch)

@@ -32,15 +32,19 @@ export type TierId = string
 export type EffortWeights = Record<TierId, number>
 
 /**
- * Default per-tier weights of the Stochastic mode: every tier equally likely.
+ * Default per-tier weights of the Stochastic mode: an EMPTY table.
  *
- * The table is a starting point for a session that has never been configured —
- * "each tier the same share" — not a tuning of the four DeepSeek tiers. A route
- * that advertises a different set (`off/low/high/max`, or `minimal/low/high/max`)
- * is normalized over its own tiers, so equal weights stay equal whatever the
- * model offers.
+ * An empty table means "no opinion", and it is resolved per model: the tiers the
+ * current route actually advertises are weighted equally (three tiers → 33.3%
+ * each, four → 25% each). Writing fixed keys here would be wrong, because
+ * adapters do not share a tier vocabulary (`none/medium/high`,
+ * `none/low/high/max`, `minimal/low/high/max`, …): a model whose tiers were
+ * absent from the table would get weight 0 for every tier.
+ *
+ * A non-empty table is a real configuration and is honored as written, including
+ * an explicit `0` for a tier the user wants never to draw.
  */
-export const DEFAULT_WEIGHTS: Readonly<EffortWeights> = Object.freeze({ minimal: 1, low: 1, high: 1, max: 1 })
+export const DEFAULT_WEIGHTS: Readonly<EffortWeights> = Object.freeze({})
 
 /** Effort ids that mean "do not reason", most explicit first. */
 export const SKIP_EFFORTS: ReadonlyArray<TierId> = Object.freeze(['off', 'none', 'minimal', 'disabled'])
@@ -78,6 +82,8 @@ export interface NormalizedWeights {
   total: number
   /** Every relevant weight was 0, so the least tier holds 100%. */
   fallback: boolean
+  /** The table named none of this model's tiers, so every tier was weighted equally. */
+  even: boolean
 }
 
 /** One step's decision. */

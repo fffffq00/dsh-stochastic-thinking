@@ -178,8 +178,12 @@ test('normalizeConfig keeps tier ids verbatim and sanitizes the rest', () => {
 test('the exported Schema validates and defaults every setting', () => {
   assert.deepEqual({ ...Config() }, DEFAULT_CONFIG)
   assert.equal(Config({ firstTurnEffort: 'low' }).firstTurnEffort, 'low')
+  // The weight schema is a free-form dictionary: tier ids are the model's
+  // vocabulary, so the only constraint is a non-negative number per key.
+  assert.equal(Config({ weights: { medium: 2, high: 0 } }).weights.medium, 2)
+  assert.equal(Config({ weights: { medium: 2, high: 0 } }).weights.high, 0)
   const meta = Config.dict.weights.inner.meta
-  assert.deepEqual([meta.min, meta.max], [0, 1])
+  assert.equal(meta.min, 0)
 })
 
 // ---------------------------------------------------------------------------
@@ -350,12 +354,14 @@ test('apply() does nothing at all when disabled', async () => {
 
 test('apply() does not treat injected context as a new human turn', async () => {
   const env = fakeContext()
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { minimal: 1 } })
+  // A table naming an advertised tier is honored verbatim, so this draw is
+  // deterministic: only `low` carries weight, and `max` can never be selected.
+  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { low: 1 } })
   await env.ready()
   const agent = env.makeAgent()
   env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
   env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
-  assert.notEqual(agent.model.current().reasoningEffort, 'max', 'injected context is not a human first step')
+  assert.equal(agent.model.current().reasoningEffort, 'low', 'injected context is not a human first step')
 })
 
 test('apply() sends one line per decision to ctx.logger and writes nothing to stdout', async () => {
@@ -427,7 +433,7 @@ function tally(entries, rounds = 40_000, seed = 7) {
 }
 
 test('weighted sampling reproduces the configured tier distribution', () => {
-  const entries = normalizeWeightsOver(DEFAULT_WEIGHTS, ['minimal', 'low', 'high', 'max']).entries
+  const entries = normalizeWeightsOver({ minimal: 0.7, low: 0.15, high: 0.1, max: 0.05 }, ['minimal', 'low', 'high', 'max']).entries
   const counts = tally(entries)
   const total = [...counts.values()].reduce((sum, value) => sum + value, 0)
   assert.equal(total, 40_000)
@@ -446,21 +452,71 @@ test('normalizeWeightsOver re-normalizes onto the tiers the model actually offer
   assert.ok(Math.abs(sum - 1) < 1e-9)
   assert.ok(Math.abs(subset.entries[0].probability - 0.15 / 0.3) < 1e-9)
   assert.ok(Math.abs(subset.entries[2].probability - 0.05 / 0.3) < 1e-9)
-
-  // An unknown tier in the table never reaches a model that does not offer it.
-  const narrow = normalizeWeightsOver({ minimal: 1 }, ['low', 'high'])
-  assert.equal(narrow.total, 0)
-  assert.equal(narrow.fallback, true)
-  assert.deepEqual(narrow.entries.map(entry => entry.probability), [1, 0])
 })
 
-test('an all-zero weight table falls back to the least tier at 100%', () => {
-  const zeroed = normalizeWeightsOver({}, ['low', 'high', 'max'])
+test('an empty table splits the tiers this model advertises equally', () => {
+  // The tier vocabulary belongs to the model: adapters do not share one, so the
+  // default table is empty and every advertised tier must be equally likely.
+  const three = normalizeWeightsOver(DEFAULT_WEIGHTS, ['none', 'medium', 'high'])
+  assert.equal(three.even, true)
+  assert.equal(three.fallback, false)
+  assert.deepEqual(three.entries.map(entry => entry.tier), ['none', 'medium', 'high'])
+  for (const entry of three.entries) {
+    assert.ok(Math.abs(entry.probability - 1 / 3) < 1e-9, `${entry.tier}: ${entry.probability}`)
+  }
+
+  const four = normalizeWeightsOver(DEFAULT_WEIGHTS, ['minimal', 'low', 'high', 'max'])
+  assert.equal(four.even, true)
+  for (const entry of four.entries) {
+    assert.ok(Math.abs(entry.probability - 0.25) < 1e-9, `${entry.tier}: ${entry.probability}`)
+  }
+})
+
+test('sampling with an empty table is uniform on both tier vocabularies', () => {
+  const vocabularies = [
+    ['none', 'medium', 'high'],
+    ['minimal', 'low', 'high', 'max'],
+  ]
+  for (const offered of vocabularies) {
+    const entries = normalizeWeightsOver(DEFAULT_WEIGHTS, offered).entries
+    const counts = tally(entries)
+    const total = [...counts.values()].reduce((sum, value) => sum + value, 0)
+    assert.equal(total, 40_000)
+    const expected = 1 / offered.length
+    for (const entry of entries) {
+      const share = (counts.get(entry.tier) ?? 0) / total
+      assert.ok(Math.abs(share - expected) < 0.02, `${offered.join('/')} ${entry.tier}: ${share} vs ${expected}`)
+    }
+  }
+})
+
+test('a table written for another vocabulary does not zero this model out', () => {
+  // A `minimal/low` table against a `none/medium/high` model names no advertised
+  // tier, so it is "no opinion" — equal weights, not all-zero.
+  const cross = normalizeWeightsOver({ minimal: 1, low: 1 }, ['none', 'medium', 'high'])
+  assert.equal(cross.even, true)
+  assert.equal(cross.fallback, false)
+  for (const entry of cross.entries) assert.ok(Math.abs(entry.probability - 1 / 3) < 1e-9)
+})
+
+test('a configured table is honored verbatim, including an explicit zero', () => {
+  const weighted = normalizeWeightsOver({ none: 0, medium: 3, high: 1 }, ['none', 'medium', 'high'])
+  assert.equal(weighted.even, false)
+  assert.equal(weighted.fallback, false)
+  assert.deepEqual(weighted.entries.map(entry => entry.weight), [0, 3, 1])
+  assert.deepEqual(weighted.entries.map(entry => entry.probability), [0, 0.75, 0.25])
+  // A tier never drawn is never drawn: the roll always lands on a weighted one.
+  const decision = decideWeighted({ weights: { none: 0, medium: 3, high: 1 } }, ['none', 'medium', 'high'], {}, () => 0.01)
+  assert.equal(decision.effort, 'medium')
+})
+
+test('a table that disables every tier falls back to the least tier at 100%', () => {
+  const zeroed = normalizeWeightsOver({ low: 0, high: 0, max: 0 }, ['low', 'high', 'max'])
   assert.equal(zeroed.fallback, true)
   assert.equal(zeroed.entries[0].tier, 'low')
   assert.equal(zeroed.entries[0].probability, 1)
   assert.equal(leastTier(['max', 'high', 'minimal']), 'max', 'the list is ordered, not ranked')
-  const decision = decideWeighted({ weights: {} }, ['low', 'high', 'max'], {}, () => 0.99)
+  const decision = decideWeighted({ weights: { low: 0, high: 0, max: 0 } }, ['low', 'high', 'max'], {}, () => 0.99)
   assert.equal(decision.effort, 'low')
   // `low` is a real reasoning tier ?only off/none/minimal/disabled count as off.
   assert.equal(decision.think, true, 'the fallback tier is a genuine reasoning level')

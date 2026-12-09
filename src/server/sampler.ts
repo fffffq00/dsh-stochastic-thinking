@@ -18,7 +18,7 @@
  *    a one-shot marker is left on the agent; see `consumeSelfSelection`.
  */
 
-import { drawWeighted, normalizeWeightsOver } from '../shared/math.ts'
+import { drawWeighted, effectiveWeights, normalizeWeightsOver } from '../shared/math.ts'
 import {
   DEFAULT_WEIGHTS,
   type DecisionReason,
@@ -57,7 +57,7 @@ export function decideWeighted(
   state: StepState | undefined,
   random: Random = Math.random,
 ): WeightedDecision {
-  const normalized = normalizeWeightsOver(mode?.weights ?? DEFAULT_WEIGHTS, offered)
+  const normalized = normalizeWeightsOver(effectiveWeights(mode?.weights, DEFAULT_WEIGHTS), offered)
   const draw = drawWeighted(normalized.entries, random)
   const forced = (reason: DecisionReason, tier: TierId): WeightedDecision => ({
     think: true,

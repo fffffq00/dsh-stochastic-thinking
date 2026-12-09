@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "root": "E:\\GitHub\\dsh-stochastic-thinking",
-  "generatedAt": 1796804111865,
+  "generatedAt": 1796804711241,
   "files": [
     {
       "path": "_dbg.mjs",
@@ -1749,7 +1749,7 @@
     {
       "path": "src/client/display.ts",
       "lang": "typescript",
-      "mtimeMs": 1796799904998.9727,
+      "mtimeMs": 1796804573310.356,
       "symbols": [
         {
           "name": "Translate",
@@ -1955,6 +1955,11 @@
           "kind": "import",
           "bindings": [
             {
+              "imported": "effectiveWeights",
+              "local": "effectiveWeights",
+              "kind": "named"
+            },
+            {
               "imported": "normalizeWeightsOver",
               "local": "normalizeWeightsOver",
               "kind": "named"
@@ -2073,11 +2078,18 @@
           "qualifier": "data.tiers"
         },
         {
+          "name": "effectiveWeights",
+          "line": 103,
+          "from": "tiersOf",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tiersOf@1",
+          "qualifier": null
+        },
+        {
           "name": "map",
           "line": 103,
           "from": "tiersOf",
           "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tiersOf@1",
-          "qualifier": "normalizeWeightsOver(data?.weights ?? DEFAULT_WEIGHTS, ids).entries"
+          "qualifier": "normalizeWeightsOver(effectiveWeights(data?.weights, data?.defaultWeights), ids).entries"
         },
         {
           "name": "normalizeWeightsOver",
@@ -3134,13 +3146,13 @@
     {
       "path": "src/client/locale.ts",
       "lang": "typescript",
-      "mtimeMs": 1796802818422.8215,
+      "mtimeMs": 1796804618402.2578,
       "symbols": [
         {
           "name": "zh",
           "kind": "variable",
           "line": 9,
-          "endLine": 76,
+          "endLine": 79,
           "exported": true,
           "signature": "zh",
           "file": "src/client/locale.ts",
@@ -3151,8 +3163,8 @@
         {
           "name": "en",
           "kind": "variable",
-          "line": 77,
-          "endLine": 144,
+          "line": 80,
+          "endLine": 150,
           "exported": true,
           "signature": "en",
           "file": "src/client/locale.ts",
@@ -5200,7 +5212,7 @@
     {
       "path": "src/client/seat/StochasticPanel.tsx",
       "lang": "typescript",
-      "mtimeMs": 1796799956610.9658,
+      "mtimeMs": 1796804557110.9688,
       "symbols": [
         {
           "name": "StochasticPanelProps",
@@ -5271,6 +5283,11 @@
           "kind": "import",
           "bindings": [
             {
+              "imported": "effectiveWeights",
+              "local": "effectiveWeights",
+              "kind": "named"
+            },
+            {
               "imported": "normalizeWeightsOver",
               "local": "normalizeWeightsOver",
               "kind": "named"
@@ -5282,11 +5299,6 @@
           "line": 19,
           "kind": "import",
           "bindings": [
-            {
-              "imported": "DEFAULT_WEIGHTS",
-              "local": "DEFAULT_WEIGHTS",
-              "kind": "named"
-            },
             {
               "imported": "StatePayload",
               "local": "StatePayload",
@@ -5309,27 +5321,13 @@
       ],
       "calls": [
         {
-          "name": "map",
-          "line": 44,
-          "from": "",
-          "fromId": null,
-          "qualifier": "efforts"
-        },
-        {
-          "name": "normalizeWeightsOver",
+          "name": "effectiveWeights",
           "line": 45,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "fromEntries",
-          "line": 46,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Object"
-        },
-        {
           "name": "map",
           "line": 46,
           "from": "",
@@ -5337,92 +5335,120 @@
           "qualifier": "efforts"
         },
         {
+          "name": "normalizeWeightsOver",
+          "line": 47,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "fromEntries",
+          "line": 48,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Object"
+        },
+        {
           "name": "map",
           "line": 48,
+          "from": "",
+          "fromId": null,
+          "qualifier": "efforts"
+        },
+        {
+          "name": "map",
+          "line": 50,
           "from": "",
           "fromId": null,
           "qualifier": "(data?.tiers ?? [])"
         },
         {
           "name": "Map",
-          "line": 48,
+          "line": 50,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "map",
-          "line": 49,
+          "line": 51,
           "from": "",
           "fromId": null,
           "qualifier": "normalized.entries"
         },
         {
           "name": "get",
-          "line": 53,
+          "line": 55,
           "from": "",
           "fromId": null,
           "qualifier": "hosted"
         },
         {
           "name": "round",
-          "line": 53,
+          "line": 55,
           "from": "",
           "fromId": null,
           "qualifier": "Math"
         },
         {
+          "name": "patch",
+          "line": 68,
+          "from": "writeWeights",
+          "fromId": null,
+          "qualifier": "stateStore"
+        },
+        {
           "name": "t",
-          "line": 57,
+          "line": 72,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "Number",
-          "line": 86,
+          "line": 101,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "writeWeights",
+          "line": 101,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "patch",
-          "line": 86,
+          "line": 115,
           "from": "",
           "fromId": null,
           "qualifier": "stateStore"
         },
         {
           "name": "patch",
-          "line": 100,
-          "from": "",
-          "fromId": null,
-          "qualifier": "stateStore"
-        },
-        {
-          "name": "patch",
-          "line": 114,
+          "line": 129,
           "from": "",
           "fromId": null,
           "qualifier": "stateStore"
         },
         {
           "name": "map",
-          "line": 116,
+          "line": 131,
           "from": "",
           "fromId": null,
           "qualifier": "void stateStore.patch(sessionId, { toolErrorEffort: event.target.value })"
         },
         {
           "name": "t",
-          "line": 122,
+          "line": 137,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "patch",
-          "line": 123,
+          "line": 138,
           "from": "",
           "fromId": null,
           "qualifier": "stateStore"
@@ -5439,11 +5465,11 @@
           },
           {
             "kind": "MISSING",
-            "line": 65
+            "line": 80
           },
           {
             "kind": "ERROR",
-            "line": 65
+            "line": 80
           }
         ]
       }
@@ -5906,13 +5932,13 @@
     {
       "path": "src/client/settings.tsx",
       "lang": "typescript",
-      "mtimeMs": 1796802812513.4658,
+      "mtimeMs": 1796804613488.1033,
       "symbols": [
         {
           "name": "evenWeights",
           "kind": "function",
-          "line": 22,
-          "endLine": 24,
+          "line": 19,
+          "endLine": 21,
           "exported": true,
           "signature": "evenWeights(tiers: ReadonlyArray<string>)",
           "file": "src/client/settings.tsx",
@@ -5921,10 +5947,22 @@
           "ordinal": 1
         },
         {
+          "name": "settingTiers",
+          "kind": "function",
+          "line": 36,
+          "endLine": 44,
+          "exported": true,
+          "signature": "settingTiers(configured: Record<string, number>, offered: ReadonlyArray<strin...",
+          "file": "src/client/settings.tsx",
+          "id": "sym:v1:src%2Fclient%2Fsettings.tsx#function:settingTiers@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
           "name": "shareOf",
           "kind": "function",
-          "line": 32,
-          "endLine": 35,
+          "line": 52,
+          "endLine": 55,
           "exported": true,
           "signature": "shareOf(weights: Record<string, number>, tier: string)",
           "file": "src/client/settings.tsx",
@@ -5935,8 +5973,8 @@
         {
           "name": "EFFORTS",
           "kind": "variable",
-          "line": 37,
-          "endLine": 37,
+          "line": 57,
+          "endLine": 57,
           "exported": true,
           "signature": "EFFORTS",
           "file": "src/client/settings.tsx",
@@ -5947,8 +5985,8 @@
         {
           "name": "CardProps",
           "kind": "interface",
-          "line": 40,
-          "endLine": 46,
+          "line": 60,
+          "endLine": 66,
           "exported": true,
           "signature": "CardProps",
           "file": "src/client/settings.tsx",
@@ -5959,8 +5997,8 @@
         {
           "name": "FormScope",
           "kind": "interface",
-          "line": 49,
-          "endLine": 52,
+          "line": 69,
+          "endLine": 72,
           "exported": true,
           "signature": "FormScope",
           "file": "src/client/settings.tsx",
@@ -5971,8 +6009,8 @@
         {
           "name": "NodeScope",
           "kind": "interface",
-          "line": 55,
-          "endLine": 55,
+          "line": 75,
+          "endLine": 75,
           "exported": true,
           "signature": "NodeScope",
           "file": "src/client/settings.tsx",
@@ -5983,8 +6021,8 @@
         {
           "name": "nodeMeta",
           "kind": "function",
-          "line": 57,
-          "endLine": 59,
+          "line": 77,
+          "endLine": 79,
           "exported": false,
           "signature": "nodeMeta(node: NodeScope | undefined)",
           "file": "src/client/settings.tsx",
@@ -6052,11 +6090,6 @@
           "kind": "import",
           "bindings": [
             {
-              "imported": "DEFAULT_WEIGHTS",
-              "local": "DEFAULT_WEIGHTS",
-              "kind": "named"
-            },
-            {
               "imported": "TierId",
               "local": "TierId",
               "kind": "named"
@@ -6066,239 +6099,323 @@
       ],
       "calls": [
         {
-          "name": "keys",
-          "line": 12,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Object"
-        },
-        {
           "name": "fromEntries",
-          "line": 23,
+          "line": 20,
           "from": "evenWeights",
           "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:evenWeights@1",
           "qualifier": "Object"
         },
         {
           "name": "map",
-          "line": 23,
+          "line": 20,
           "from": "evenWeights",
           "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:evenWeights@1",
           "qualifier": "tiers"
         },
         {
+          "name": "Set",
+          "line": 40,
+          "from": "settingTiers",
+          "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:settingTiers@1",
+          "qualifier": null
+        },
+        {
+          "name": "add",
+          "line": 41,
+          "from": "settingTiers",
+          "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:settingTiers@1",
+          "qualifier": "seen"
+        },
+        {
+          "name": "keys",
+          "line": 41,
+          "from": "settingTiers",
+          "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:settingTiers@1",
+          "qualifier": "Object"
+        },
+        {
+          "name": "add",
+          "line": 42,
+          "from": "settingTiers",
+          "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:settingTiers@1",
+          "qualifier": "seen"
+        },
+        {
+          "name": "isArray",
+          "line": 42,
+          "from": "settingTiers",
+          "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:settingTiers@1",
+          "qualifier": "Array"
+        },
+        {
           "name": "Number",
-          "line": 33,
+          "line": 53,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:shareOf@1",
           "qualifier": null
         },
         {
           "name": "reduce",
-          "line": 33,
+          "line": 53,
           "from": "shareOf",
           "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:shareOf@1",
           "qualifier": "Object.values(weights)"
         },
         {
           "name": "values",
-          "line": 33,
+          "line": 53,
           "from": "shareOf",
           "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:shareOf@1",
           "qualifier": "Object"
         },
         {
           "name": "Number",
-          "line": 34,
+          "line": 54,
           "from": "shareOf",
           "fromId": "sym:v1:src%2Fclient%2Fsettings.tsx#function:shareOf@1",
           "qualifier": null
         },
         {
           "name": "useStats",
-          "line": 84,
+          "line": 104,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "entries",
-          "line": 89,
+          "line": 109,
           "from": "",
           "fromId": null,
           "qualifier": "Object"
         },
         {
           "name": "join",
-          "line": 89,
+          "line": 109,
           "from": "",
           "fromId": null,
           "qualifier": "Object.entries(stats.tiers ?? {}).map(([tier, count]) => `${tier} ${count}`)"
         },
         {
           "name": "map",
-          "line": 89,
+          "line": 109,
           "from": "",
           "fromId": null,
           "qualifier": "Object.entries(stats.tiers ?? {})"
         },
         {
           "name": "t",
-          "line": 94,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "t",
-          "line": 95,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "t",
-          "line": 96,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "pct",
-          "line": 97,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "t",
-          "line": 97,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "t",
-          "line": 98,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "Number",
-          "line": 101,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "reasonLabel",
-          "line": 101,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "t",
-          "line": 101,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "toFixed",
-          "line": 101,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Number(last.roll)"
-        },
-        {
-          "name": "nodeMeta",
           "line": 114,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "mutate",
-          "line": 125,
-          "from": "",
-          "fromId": null,
-          "qualifier": "form"
-        },
-        {
           "name": "t",
-          "line": 132,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "set",
-          "line": 142,
+          "line": 115,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "t",
-          "line": 146,
+          "line": 116,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "effortRow",
-          "line": 147,
+          "name": "pct",
+          "line": 117,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "t",
-          "line": 147,
+          "line": 117,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "set",
-          "line": 149,
+          "name": "t",
+          "line": 118,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "Number",
-          "line": 162,
+          "line": 121,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "reasonLabel",
+          "line": 121,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "t",
+          "line": 121,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "toFixed",
+          "line": 121,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Number(last.roll)"
+        },
+        {
+          "name": "nodeMeta",
+          "line": 134,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "mutate",
+          "line": 145,
+          "from": "",
+          "fromId": null,
+          "qualifier": "form"
+        },
+        {
+          "name": "settingTiers",
+          "line": 151,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "useState",
+          "line": 152,
+          "from": "",
+          "fromId": null,
+          "qualifier": "React"
+        },
+        {
+          "name": "trim",
+          "line": 154,
+          "from": "addTier",
+          "fromId": null,
+          "qualifier": "draft"
+        },
+        {
+          "name": "call",
+          "line": 155,
+          "from": "addTier",
+          "fromId": null,
+          "qualifier": "Object.prototype.hasOwnProperty"
+        },
+        {
+          "name": "set",
+          "line": 156,
+          "from": "addTier",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "setDraft",
+          "line": 157,
+          "from": "addTier",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "t",
+          "line": 163,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "set",
-          "line": 162,
+          "line": 173,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "t",
+          "line": 177,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "effortRow",
+          "line": 178,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "t",
+          "line": 178,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "set",
+          "line": 180,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "Number",
+          "line": 194,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "set",
+          "line": 194,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "shareOf",
-          "line": 164,
+          "line": 196,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "setDraft",
+          "line": 205,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "addTier",
+          "line": 207,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "evenWeights",
-          "line": 168,
+          "line": 211,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "set",
-          "line": 168,
+          "line": 211,
           "from": "",
           "fromId": null,
           "qualifier": null
@@ -6306,8 +6423,8 @@
       ],
       "diagnostic": {
         "status": "partial",
-        "errorCount": 112,
-        "missingCount": 50,
+        "errorCount": 121,
+        "missingCount": 57,
         "issues": [
           {
             "kind": "ERROR",
@@ -6315,11 +6432,11 @@
           },
           {
             "kind": "MISSING",
-            "line": 62
+            "line": 82
           },
           {
             "kind": "ERROR",
-            "line": 62
+            "line": 82
           }
         ]
       }
@@ -6327,7 +6444,7 @@
     {
       "path": "src/server/config.ts",
       "lang": "typescript",
-      "mtimeMs": 1796803716738.682,
+      "mtimeMs": 1796804477578.43,
       "symbols": [
         {
           "name": "PluginConfig",
@@ -6631,13 +6748,6 @@
           "qualifier": "Schema"
         },
         {
-          "name": "max",
-          "line": 56,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema.number().min(0)"
-        },
-        {
           "name": "min",
           "line": 56,
           "from": "",
@@ -6652,32 +6762,25 @@
           "qualifier": "Schema"
         },
         {
-          "name": "step",
-          "line": 56,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Schema.number().min(0).max(1)"
-        },
-        {
           "name": "default",
           "line": 57,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.dict(Schema.number().min(0).max(1).step(0.05))"
+          "qualifier": "Schema.dict(Schema.number().min(0))"
         },
         {
           "name": "description",
           "line": 58,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.dict(Schema.number().min(0).max(1).step(0.05)) .default({ ...DEFAULT_WEIGHTS })"
+          "qualifier": "Schema.dict(Schema.number().min(0)) .default({ ...DEFAULT_WEIGHTS })"
         },
         {
           "name": "description",
           "line": 59,
           "from": "",
           "fromId": null,
-          "qualifier": "Schema.object({ enabled: Schema.boolean() .default(true) .description('插件总开关；关闭后不介入任何请求。'), firstTurnEffort: Schema.string() .default('max') .description('用户新消息的第 1 步使用的推理档位（定方向、拆解任务）。'), toolErrorEffort: Schema.string() .default('high') .description('上一条工具调用报错或返回非 0 退出码时，下一步使用的推理档位。'), log: Schema.boolean() .default(true) .description('打印每次抽签结果，便于观察实际命中率。'), stochasticActive: Schema.boolean() .default(false) .description('新建会话是否默认进入 Stochastic 多档位采样（各会话可单独开关）。'), weights: Schema.dict(Schema.number().min(0).max(1).step(0.05)) .default({ ...DEFAULT_WEIGHTS }) .description('Stochastic 模式下各推理档位的权重，采样时按模型支持的档位自动归一化。'), })"
+          "qualifier": "Schema.object({ enabled: Schema.boolean() .default(true) .description('插件总开关；关闭后不介入任何请求。'), firstTurnEffort: Schema.string() .default('max') .description('用户新消息的第 1 步使用的推理档位（定方向、拆解任务）。'), toolErrorEffort: Schema.string() .default('high') .description('上一条工具调用报错或返回非 0 退出码时，下一步使用的推理档位。'), log: Schema.boolean() .default(true) .description('打印每次抽签结果，便于观察实际命中率。'), stochasticActive: Schema.boolean() .default(false) .description('新建会话是否默认进入 Stochastic 多档位采样（各会话可单独开关）。'), weights: Schema.dict(Schema.number().min(0)) .default({ ...DEFAULT_WEIGHTS }) .description('各档位权重，键名即模型声明的档位 ID（如 none / medium / high）。留空时对当前模型声明的全部档位自动等权；填写时按所填档位归一化，显式 0 表示该档位不参与抽签。'), })"
         },
         {
           "name": "flag",
@@ -6715,22 +6818,8 @@
           "qualifier": null
         },
         {
-          "name": "keys",
-          "line": 87,
-          "from": "normalizeConfig",
-          "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
-          "qualifier": "Object"
-        },
-        {
           "name": "normalizeWeights",
-          "line": 87,
-          "from": "normalizeConfig",
-          "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
-          "qualifier": null
-        },
-        {
-          "name": "normalizeWeights",
-          "line": 88,
+          "line": 89,
           "from": "normalizeConfig",
           "fromId": "sym:v1:src%2Fserver%2Fconfig.ts#function:normalizeConfig@1",
           "qualifier": null
@@ -6788,7 +6877,7 @@
     {
       "path": "src/server/controller.ts",
       "lang": "typescript",
-      "mtimeMs": 1796802841494.1592,
+      "mtimeMs": 1796804541067.55,
       "symbols": [
         {
           "name": "LiveAgent",
@@ -6842,7 +6931,7 @@
           "name": "createController",
           "kind": "function",
           "line": 74,
-          "endLine": 218,
+          "endLine": 221,
           "exported": true,
           "signature": "createController(deps: ControllerDeps)",
           "file": "src/server/controller.ts",
@@ -6853,8 +6942,8 @@
         {
           "name": "statsPayload",
           "kind": "method",
-          "line": 190,
-          "endLine": 192,
+          "line": 192,
+          "endLine": 194,
           "exported": false,
           "signature": "statsPayload()",
           "file": "src/server/controller.ts",
@@ -6871,8 +6960,8 @@
         {
           "name": "applyStatePatch",
           "kind": "method",
-          "line": 193,
-          "endLine": 216,
+          "line": 195,
+          "endLine": 219,
           "exported": false,
           "signature": "applyStatePatch(sessionId, body)",
           "file": "src/server/controller.ts",
@@ -6904,6 +6993,11 @@
           "line": 13,
           "kind": "import",
           "bindings": [
+            {
+              "imported": "effectiveWeights",
+              "local": "effectiveWeights",
+              "kind": "named"
+            },
             {
               "imported": "normalizeWeightsOver",
               "local": "normalizeWeightsOver",
@@ -7209,92 +7303,99 @@
           "qualifier": "capabilities"
         },
         {
+          "name": "effectiveWeights",
+          "line": 155,
+          "from": "statePayload",
+          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
+          "qualifier": null
+        },
+        {
           "name": "normalizeWeightsOver",
-          "line": 153,
+          "line": 155,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "isArray",
-          "line": 154,
+          "line": 156,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "Array"
         },
         {
           "name": "map",
-          "line": 156,
+          "line": 158,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "tiers"
         },
         {
           "name": "Number",
-          "line": 156,
+          "line": 158,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": null
         },
         {
           "name": "map",
-          "line": 157,
+          "line": 159,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "(normalized?.entries ?? tiers.map(tier => ({ tier, weight: Number(entry.weights[tier]) || 0, probability: 0 })))"
         },
         {
           "name": "round",
-          "line": 161,
+          "line": 163,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "Math"
         },
         {
           "name": "snapshot",
-          "line": 182,
+          "line": 184,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "stats"
         },
         {
           "name": "lastDecision",
-          "line": 183,
+          "line": 185,
           "from": "statePayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
           "qualifier": "sessions"
         },
         {
           "name": "lastDecision",
-          "line": 191,
+          "line": 193,
           "from": "statsPayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:statsPayload@1",
           "qualifier": "sessions"
         },
         {
           "name": "snapshot",
-          "line": 191,
+          "line": 193,
           "from": "statsPayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:statsPayload@1",
           "qualifier": "stats"
         },
         {
           "name": "patch",
-          "line": 213,
+          "line": 216,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "sessions"
         },
         {
           "name": "persist",
-          "line": 214,
+          "line": 217,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "deps"
         },
         {
           "name": "statePayload",
-          "line": 215,
+          "line": 218,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": null
@@ -10800,7 +10901,7 @@
     {
       "path": "src/server/sampler.ts",
       "lang": "typescript",
-      "mtimeMs": 1796802836506.6902,
+      "mtimeMs": 1796804510051.1829,
       "symbols": [
         {
           "name": "WeightedMode",
@@ -10894,6 +10995,11 @@
               "kind": "named"
             },
             {
+              "imported": "effectiveWeights",
+              "local": "effectiveWeights",
+              "kind": "named"
+            },
+            {
               "imported": "normalizeWeightsOver",
               "local": "normalizeWeightsOver",
               "kind": "named"
@@ -10975,6 +11081,13 @@
         }
       ],
       "calls": [
+        {
+          "name": "effectiveWeights",
+          "line": 60,
+          "from": "decideWeighted",
+          "fromId": "sym:v1:src%2Fserver%2Fsampler.ts#function:decideWeighted@1",
+          "qualifier": null
+        },
         {
           "name": "normalizeWeightsOver",
           "line": 60,
@@ -11377,7 +11490,7 @@
     {
       "path": "src/server/store.ts",
       "lang": "typescript",
-      "mtimeMs": 1796803722256.6577,
+      "mtimeMs": 1796804492699.289,
       "symbols": [
         {
           "name": "StoreDefaults",
@@ -11455,7 +11568,7 @@
           "name": "createSessionStore",
           "kind": "function",
           "line": 97,
-          "endLine": 182,
+          "endLine": 183,
           "exported": true,
           "signature": "createSessionStore(defaults: StoreDefaults = {})",
           "file": "src/server/store.ts",
@@ -11485,7 +11598,7 @@
           "name": "mode",
           "kind": "method",
           "line": 131,
-          "endLine": 143,
+          "endLine": 142,
           "exported": false,
           "signature": "mode(id, config)",
           "file": "src/server/store.ts",
@@ -11502,8 +11615,8 @@
         {
           "name": "patch",
           "kind": "method",
-          "line": 144,
-          "endLine": 162,
+          "line": 143,
+          "endLine": 163,
           "exported": false,
           "signature": "patch(id, patch)",
           "file": "src/server/store.ts",
@@ -11520,8 +11633,8 @@
         {
           "name": "clear",
           "kind": "method",
-          "line": 163,
-          "endLine": 165,
+          "line": 164,
+          "endLine": 166,
           "exported": false,
           "signature": "clear()",
           "file": "src/server/store.ts",
@@ -11538,8 +11651,8 @@
         {
           "name": "entries",
           "kind": "method",
-          "line": 166,
-          "endLine": 168,
+          "line": 167,
+          "endLine": 169,
           "exported": false,
           "signature": "entries()",
           "file": "src/server/store.ts",
@@ -11556,8 +11669,8 @@
         {
           "name": "setDefaults",
           "kind": "method",
-          "line": 169,
-          "endLine": 174,
+          "line": 170,
+          "endLine": 175,
           "exported": false,
           "signature": "setDefaults(next)",
           "file": "src/server/store.ts",
@@ -11574,8 +11687,8 @@
         {
           "name": "lastDecision",
           "kind": "method",
-          "line": 175,
-          "endLine": 177,
+          "line": 176,
+          "endLine": 178,
           "exported": false,
           "signature": "lastDecision()",
           "file": "src/server/store.ts",
@@ -11592,8 +11705,8 @@
         {
           "name": "remember",
           "kind": "method",
-          "line": 178,
-          "endLine": 180,
+          "line": 179,
+          "endLine": 181,
           "exported": false,
           "signature": "remember(decision)",
           "file": "src/server/store.ts",
@@ -11618,6 +11731,11 @@
           "line": 14,
           "kind": "import",
           "bindings": [
+            {
+              "imported": "effectiveWeights",
+              "local": "effectiveWeights",
+              "kind": "named"
+            },
             {
               "imported": "normalizeWeights",
               "local": "normalizeWeights",
@@ -11712,64 +11830,36 @@
           "qualifier": null
         },
         {
-          "name": "Number",
-          "line": 134,
-          "from": "",
+          "name": "effectiveWeights",
+          "line": 138,
+          "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
-          "name": "reduce",
-          "line": 134,
-          "from": "mode",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
-          "qualifier": "Object.values(weights)"
-        },
-        {
-          "name": "values",
-          "line": 134,
-          "from": "mode",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
-          "qualifier": "Object"
-        },
-        {
           "name": "String",
-          "line": 145,
+          "line": 144,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "entryOf",
-          "line": 146,
+          "line": 145,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 146,
+          "line": 145,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "overrides"
         },
         {
           "name": "normalizeWeights",
-          "line": 149,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": null
-        },
-        {
-          "name": "keys",
-          "line": 150,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": "Object"
-        },
-        {
-          "name": "isTier",
-          "line": 152,
+          "line": 151,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
@@ -11782,49 +11872,49 @@
           "qualifier": null
         },
         {
+          "name": "isTier",
+          "line": 154,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
           "name": "set",
-          "line": 160,
+          "line": 161,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "overrides"
         },
         {
           "name": "entryOf",
-          "line": 161,
+          "line": 162,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "clear",
-          "line": 164,
+          "line": 165,
           "from": "clear",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:clear@1",
           "qualifier": "overrides"
         },
         {
           "name": "keys",
-          "line": 167,
+          "line": 168,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "overrides"
         },
         {
           "name": "map",
-          "line": 167,
+          "line": 168,
           "from": "entries",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
           "qualifier": "[...overrides.keys()]"
         },
         {
           "name": "normalizeWeights",
-          "line": 171,
-          "from": "setDefaults",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
-          "qualifier": null
-        },
-        {
-          "name": "isTier",
           "line": 172,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
@@ -11833,6 +11923,13 @@
         {
           "name": "isTier",
           "line": 173,
+          "from": "setDefaults",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
+          "qualifier": null
+        },
+        {
+          "name": "isTier",
+          "line": 174,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
@@ -12022,7 +12119,7 @@
     {
       "path": "src/shared/math.ts",
       "lang": "typescript",
-      "mtimeMs": 1796799690061.9624,
+      "mtimeMs": 1796804465336.2996,
       "symbols": [
         {
           "name": "Random",
@@ -12039,8 +12136,8 @@
         {
           "name": "normalizeWeights",
           "kind": "function",
-          "line": 21,
-          "endLine": 29,
+          "line": 24,
+          "endLine": 32,
           "exported": true,
           "signature": "normalizeWeights(raw: unknown)",
           "file": "src/shared/math.ts",
@@ -12051,8 +12148,8 @@
         {
           "name": "leastTier",
           "kind": "function",
-          "line": 39,
-          "endLine": 41,
+          "line": 42,
+          "endLine": 44,
           "exported": true,
           "signature": "leastTier(tiers: ReadonlyArray<TierId>)",
           "file": "src/shared/math.ts",
@@ -12063,8 +12160,8 @@
         {
           "name": "normalizeWeightsOver",
           "kind": "function",
-          "line": 54,
-          "endLine": 76,
+          "line": 65,
+          "endLine": 103,
           "exported": true,
           "signature": "normalizeWeightsOver(weights: unknown, offered: ReadonlyArray<TierId> | undef...",
           "file": "src/shared/math.ts",
@@ -12073,10 +12170,22 @@
           "ordinal": 1
         },
         {
+          "name": "effectiveWeights",
+          "kind": "function",
+          "line": 114,
+          "endLine": 118,
+          "exported": true,
+          "signature": "effectiveWeights(sessionWeights: unknown, defaults: unknown)",
+          "file": "src/shared/math.ts",
+          "id": "sym:v1:src%2Fshared%2Fmath.ts#function:effectiveWeights@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
           "name": "drawWeighted",
           "kind": "function",
-          "line": 84,
-          "endLine": 99,
+          "line": 126,
+          "endLine": 141,
           "exported": true,
           "signature": "drawWeighted(entries: ReadonlyArray<WeightEntry> | undefined, random: Random ...",
           "file": "src/shared/math.ts",
@@ -12120,112 +12229,161 @@
       "calls": [
         {
           "name": "entries",
-          "line": 24,
+          "line": 27,
           "from": "normalizeWeights",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeights@1",
           "qualifier": "Object"
         },
         {
           "name": "Number",
-          "line": 25,
+          "line": 28,
           "from": "normalizeWeights",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeights@1",
           "qualifier": null
         },
         {
           "name": "isFinite",
-          "line": 26,
+          "line": 29,
           "from": "normalizeWeights",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeights@1",
           "qualifier": "Number"
         },
         {
           "name": "filter",
-          "line": 55,
+          "line": 66,
           "from": "normalizeWeightsOver",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": "offered"
         },
         {
           "name": "isArray",
-          "line": 55,
+          "line": 66,
           "from": "normalizeWeightsOver",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": "Array"
         },
         {
+          "name": "call",
+          "line": 69,
+          "from": "has",
+          "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
+          "qualifier": "Object.prototype.hasOwnProperty"
+        },
+        {
+          "name": "some",
+          "line": 72,
+          "from": "normalizeWeightsOver",
+          "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
+          "qualifier": "tiers"
+        },
+        {
           "name": "map",
-          "line": 58,
+          "line": 74,
+          "from": "normalizeWeightsOver",
+          "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
+          "qualifier": "tiers"
+        },
+        {
+          "name": "map",
+          "line": 81,
           "from": "normalizeWeightsOver",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": "tiers"
         },
         {
           "name": "Number",
-          "line": 59,
+          "line": 82,
+          "from": "",
+          "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
+          "qualifier": null
+        },
+        {
+          "name": "has",
+          "line": 83,
           "from": "",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": null
         },
         {
           "name": "isFinite",
-          "line": 60,
+          "line": 83,
           "from": "",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": "Number"
         },
         {
           "name": "reduce",
-          "line": 62,
+          "line": 85,
           "from": "normalizeWeightsOver",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": "entries"
         },
         {
           "name": "leastTier",
-          "line": 64,
+          "line": 89,
           "from": "normalizeWeightsOver",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": null
         },
         {
           "name": "map",
-          "line": 66,
+          "line": 91,
           "from": "normalizeWeightsOver",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": "entries"
         },
         {
           "name": "map",
-          "line": 72,
+          "line": 98,
           "from": "normalizeWeightsOver",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:normalizeWeightsOver@1",
           "qualifier": "entries"
         },
         {
+          "name": "normalizeWeights",
+          "line": 115,
+          "from": "effectiveWeights",
+          "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:effectiveWeights@1",
+          "qualifier": null
+        },
+        {
+          "name": "keys",
+          "line": 116,
+          "from": "effectiveWeights",
+          "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:effectiveWeights@1",
+          "qualifier": "Object"
+        },
+        {
+          "name": "normalizeWeights",
+          "line": 117,
+          "from": "effectiveWeights",
+          "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:effectiveWeights@1",
+          "qualifier": null
+        },
+        {
           "name": "random",
-          "line": 88,
+          "line": 130,
           "from": "drawWeighted",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:drawWeighted@1",
           "qualifier": null
         },
         {
           "name": "isArray",
-          "line": 89,
+          "line": 131,
           "from": "drawWeighted",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:drawWeighted@1",
           "qualifier": "Array"
         },
         {
           "name": "find",
-          "line": 97,
+          "line": 139,
           "from": "drawWeighted",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:drawWeighted@1",
           "qualifier": "[...list].reverse()"
         },
         {
           "name": "reverse",
-          "line": 97,
+          "line": 139,
           "from": "drawWeighted",
           "fromId": "sym:v1:src%2Fshared%2Fmath.ts#function:drawWeighted@1",
           "qualifier": "[...list]"
@@ -12241,7 +12399,7 @@
     {
       "path": "src/shared/types.ts",
       "lang": "typescript",
-      "mtimeMs": 1796802594566.8901,
+      "mtimeMs": 1796804469042.684,
       "symbols": [
         {
           "name": "NS",
@@ -12342,8 +12500,8 @@
         {
           "name": "DEFAULT_WEIGHTS",
           "kind": "variable",
-          "line": 43,
-          "endLine": 43,
+          "line": 47,
+          "endLine": 47,
           "exported": true,
           "signature": "DEFAULT_WEIGHTS",
           "file": "src/shared/types.ts",
@@ -12354,8 +12512,8 @@
         {
           "name": "SKIP_EFFORTS",
           "kind": "variable",
-          "line": 46,
-          "endLine": 46,
+          "line": 50,
+          "endLine": 50,
           "exported": true,
           "signature": "SKIP_EFFORTS",
           "file": "src/shared/types.ts",
@@ -12366,8 +12524,8 @@
         {
           "name": "DecisionReason",
           "kind": "type",
-          "line": 55,
-          "endLine": 55,
+          "line": 59,
+          "endLine": 59,
           "exported": true,
           "signature": "DecisionReason",
           "file": "src/shared/types.ts",
@@ -12378,8 +12536,8 @@
         {
           "name": "DecisionMode",
           "kind": "type",
-          "line": 58,
-          "endLine": 58,
+          "line": 62,
+          "endLine": 62,
           "exported": true,
           "signature": "DecisionMode",
           "file": "src/shared/types.ts",
@@ -12390,8 +12548,8 @@
         {
           "name": "StepState",
           "kind": "interface",
-          "line": 61,
-          "endLine": 66,
+          "line": 65,
+          "endLine": 70,
           "exported": true,
           "signature": "StepState",
           "file": "src/shared/types.ts",
@@ -12402,8 +12560,8 @@
         {
           "name": "WeightEntry",
           "kind": "interface",
-          "line": 69,
-          "endLine": 73,
+          "line": 73,
+          "endLine": 77,
           "exported": true,
           "signature": "WeightEntry",
           "file": "src/shared/types.ts",
@@ -12414,8 +12572,8 @@
         {
           "name": "NormalizedWeights",
           "kind": "interface",
-          "line": 76,
-          "endLine": 81,
+          "line": 80,
+          "endLine": 87,
           "exported": true,
           "signature": "NormalizedWeights",
           "file": "src/shared/types.ts",
@@ -12426,8 +12584,8 @@
         {
           "name": "ThinkingDecision",
           "kind": "interface",
-          "line": 84,
-          "endLine": 96,
+          "line": 90,
+          "endLine": 102,
           "exported": true,
           "signature": "ThinkingDecision",
           "file": "src/shared/types.ts",
@@ -12438,8 +12596,8 @@
         {
           "name": "WeightedDecision",
           "kind": "interface",
-          "line": 99,
-          "endLine": 105,
+          "line": 105,
+          "endLine": 111,
           "exported": true,
           "signature": "WeightedDecision",
           "file": "src/shared/types.ts",
@@ -12450,8 +12608,8 @@
         {
           "name": "SessionMode",
           "kind": "interface",
-          "line": 114,
-          "endLine": 121,
+          "line": 120,
+          "endLine": 127,
           "exported": true,
           "signature": "SessionMode",
           "file": "src/shared/types.ts",
@@ -12462,8 +12620,8 @@
         {
           "name": "LastDraw",
           "kind": "interface",
-          "line": 124,
-          "endLine": 128,
+          "line": 130,
+          "endLine": 134,
           "exported": true,
           "signature": "LastDraw",
           "file": "src/shared/types.ts",
@@ -12474,8 +12632,8 @@
         {
           "name": "DrawRecord",
           "kind": "interface",
-          "line": 131,
-          "endLine": 135,
+          "line": 137,
+          "endLine": 141,
           "exported": true,
           "signature": "DrawRecord",
           "file": "src/shared/types.ts",
@@ -12486,8 +12644,8 @@
         {
           "name": "SessionEntry",
           "kind": "interface",
-          "line": 138,
-          "endLine": 152,
+          "line": 144,
+          "endLine": 158,
           "exported": true,
           "signature": "SessionEntry",
           "file": "src/shared/types.ts",
@@ -12498,8 +12656,8 @@
         {
           "name": "LastDecision",
           "kind": "interface",
-          "line": 155,
-          "endLine": 164,
+          "line": 161,
+          "endLine": 170,
           "exported": true,
           "signature": "LastDecision",
           "file": "src/shared/types.ts",
@@ -12510,8 +12668,8 @@
         {
           "name": "StatsSnapshot",
           "kind": "interface",
-          "line": 167,
-          "endLine": 174,
+          "line": 173,
+          "endLine": 180,
           "exported": true,
           "signature": "StatsSnapshot",
           "file": "src/shared/types.ts",
@@ -12522,8 +12680,8 @@
         {
           "name": "TierRow",
           "kind": "interface",
-          "line": 177,
-          "endLine": 182,
+          "line": 183,
+          "endLine": 188,
           "exported": true,
           "signature": "TierRow",
           "file": "src/shared/types.ts",
@@ -12534,8 +12692,8 @@
         {
           "name": "StatePayload",
           "kind": "interface",
-          "line": 185,
-          "endLine": 206,
+          "line": 191,
+          "endLine": 212,
           "exported": true,
           "signature": "StatePayload",
           "file": "src/shared/types.ts",
@@ -12546,8 +12704,8 @@
         {
           "name": "StatsPayload",
           "kind": "interface",
-          "line": 209,
-          "endLine": 214,
+          "line": 215,
+          "endLine": 220,
           "exported": true,
           "signature": "StatsPayload",
           "file": "src/shared/types.ts",
@@ -12561,14 +12719,14 @@
       "calls": [
         {
           "name": "freeze",
-          "line": 43,
+          "line": 47,
           "from": "",
           "fromId": null,
           "qualifier": "Object"
         },
         {
           "name": "freeze",
-          "line": 46,
+          "line": 50,
           "from": "",
           "fromId": null,
           "qualifier": "Object"
@@ -14381,7 +14539,7 @@
     {
       "path": "test/index.test.js",
       "lang": "javascript",
-      "mtimeMs": 1796801107299.1045,
+      "mtimeMs": 1796804710960.1863,
       "symbols": [
         {
           "name": "config",
@@ -14410,8 +14568,8 @@
         {
           "name": "fakeContext",
           "kind": "function",
-          "line": 193,
-          "endLine": 245,
+          "line": 197,
+          "endLine": 249,
           "exported": false,
           "signature": "fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {})",
           "file": "test/index.test.js",
@@ -14422,8 +14580,8 @@
         {
           "name": "on",
           "kind": "method",
-          "line": 203,
-          "endLine": 206,
+          "line": 207,
+          "endLine": 210,
           "exported": false,
           "signature": "on(event, listener)",
           "file": "test/index.test.js",
@@ -14440,8 +14598,8 @@
         {
           "name": "get",
           "kind": "method",
-          "line": 207,
-          "endLine": 224,
+          "line": 211,
+          "endLine": 228,
           "exported": false,
           "signature": "get(service)",
           "file": "test/index.test.js",
@@ -14458,8 +14616,8 @@
         {
           "name": "human",
           "kind": "variable",
-          "line": 248,
-          "endLine": 248,
+          "line": 252,
+          "endLine": 252,
           "exported": false,
           "signature": "human",
           "file": "test/index.test.js",
@@ -14470,8 +14628,8 @@
         {
           "name": "injected",
           "kind": "variable",
-          "line": 250,
-          "endLine": 250,
+          "line": 254,
+          "endLine": 254,
           "exported": false,
           "signature": "injected",
           "file": "test/index.test.js",
@@ -14482,8 +14640,8 @@
         {
           "name": "tally",
           "kind": "function",
-          "line": 415,
-          "endLine": 427,
+          "line": 421,
+          "endLine": 433,
           "exported": false,
           "signature": "tally(entries, rounds = 40_000, seed = 7)",
           "file": "test/index.test.js",
@@ -15457,389 +15615,389 @@
           "qualifier": "assert"
         },
         {
-          "name": "deepEqual",
-          "line": 182,
+          "name": "Config",
+          "line": 183,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 183,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "Config",
+          "line": 184,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 184,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 186,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "push",
-          "line": 204,
+          "line": 208,
           "from": "on",
           "fromId": "sym:v1:test%2Findex.test.js#function:fakeContext@1/method:on@1",
           "qualifier": "listeners[event]"
         },
         {
           "name": "find",
-          "line": 208,
+          "line": 212,
           "from": "",
           "fromId": "sym:v1:test%2Findex.test.js#function:fakeContext@1/method:get@1",
           "qualifier": "agents"
         },
         {
           "name": "map",
-          "line": 219,
+          "line": 223,
           "from": "",
           "fromId": "sym:v1:test%2Findex.test.js#function:fakeContext@1/method:get@1",
           "qualifier": "efforts"
         },
         {
           "name": "listener",
-          "line": 227,
+          "line": 231,
           "from": "emit",
           "fromId": "sym:v1:test%2Findex.test.js#function:fakeContext@1",
           "qualifier": null
         },
         {
           "name": "resolve",
-          "line": 231,
+          "line": 235,
           "from": "ready",
           "fromId": "sym:v1:test%2Findex.test.js#function:fakeContext@1",
           "qualifier": "Promise"
         },
         {
           "name": "Promise",
-          "line": 232,
+          "line": 236,
           "from": "ready",
           "fromId": "sym:v1:test%2Findex.test.js#function:fakeContext@1",
           "qualifier": null
         },
         {
           "name": "setTimeout",
-          "line": 232,
+          "line": 236,
           "from": "",
           "fromId": "sym:v1:test%2Findex.test.js#function:fakeContext@1",
           "qualifier": null
         },
         {
           "name": "push",
-          "line": 241,
+          "line": 245,
           "from": "makeAgent",
           "fromId": "sym:v1:test%2Findex.test.js#function:fakeContext@1",
           "qualifier": "agents"
         },
         {
           "name": "test",
-          "line": 252,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "fakeContext",
-          "line": 255,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "apply",
           "line": 256,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "ready",
-          "line": 257,
-          "from": "",
-          "fromId": null,
-          "qualifier": "skip"
-        },
-        {
-          "name": "makeAgent",
-          "line": 258,
-          "from": "",
-          "fromId": null,
-          "qualifier": "skip"
-        },
-        {
-          "name": "emit",
+          "name": "fakeContext",
           "line": 259,
           "from": "",
           "fromId": null,
-          "qualifier": "skip"
+          "qualifier": null
         },
         {
-          "name": "emit",
+          "name": "apply",
           "line": 260,
           "from": "",
           "fromId": null,
-          "qualifier": "skip"
+          "qualifier": null
         },
         {
-          "name": "emit",
+          "name": "ready",
           "line": 261,
           "from": "",
           "fromId": null,
           "qualifier": "skip"
         },
         {
-          "name": "Promise",
+          "name": "makeAgent",
+          "line": 262,
+          "from": "",
+          "fromId": null,
+          "qualifier": "skip"
+        },
+        {
+          "name": "emit",
           "line": 263,
+          "from": "",
+          "fromId": null,
+          "qualifier": "skip"
+        },
+        {
+          "name": "emit",
+          "line": 264,
+          "from": "",
+          "fromId": null,
+          "qualifier": "skip"
+        },
+        {
+          "name": "emit",
+          "line": 265,
+          "from": "",
+          "fromId": null,
+          "qualifier": "skip"
+        },
+        {
+          "name": "Promise",
+          "line": 267,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "setTimeout",
-          "line": 263,
+          "line": 267,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "current",
-          "line": 264,
+          "line": 268,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "includes",
-          "line": 265,
+          "line": 269,
           "from": "",
           "fromId": null,
           "qualifier": "['off', 'low', 'high', 'max']"
         },
         {
           "name": "ok",
-          "line": 265,
+          "line": 269,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 268,
+          "line": 272,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 270,
+          "line": 274,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 271,
+          "line": 275,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 272,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "makeAgent",
-          "line": 273,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
-          "line": 275,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
           "line": 276,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
-          "name": "emit",
+          "name": "makeAgent",
           "line": 277,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
+          "name": "emit",
+          "line": 279,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 280,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 281,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
           "name": "current",
-          "line": 278,
+          "line": 282,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 278,
+          "line": 282,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 282,
+          "line": 286,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 283,
+          "line": 287,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 284,
+          "line": 288,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 285,
+          "line": 289,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 286,
+          "line": 290,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "emit",
-          "line": 287,
+          "line": 291,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "emit",
-          "line": 288,
+          "line": 292,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "current",
-          "line": 289,
+          "line": 293,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 289,
+          "line": 293,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "emit",
-          "line": 293,
+          "line": 297,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "current",
-          "line": 294,
+          "line": 298,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "includes",
-          "line": 294,
+          "line": 298,
           "from": "",
           "fromId": null,
           "qualifier": "['off', 'low', 'high', 'max']"
         },
         {
           "name": "ok",
-          "line": 294,
+          "line": 298,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 297,
+          "line": 301,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 298,
+          "line": 302,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 299,
+          "line": 303,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 300,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "makeAgent",
-          "line": 301,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
-          "line": 302,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
-          "line": 303,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
           "line": 304,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
-          "name": "current",
+          "name": "makeAgent",
           "line": 305,
           "from": "",
           "fromId": null,
-          "qualifier": "agent.model"
+          "qualifier": "env"
         },
         {
-          "name": "equal",
-          "line": 305,
+          "name": "emit",
+          "line": 306,
           "from": "",
           "fromId": null,
-          "qualifier": "assert"
+          "qualifier": "env"
         },
         {
           "name": "emit",
@@ -15850,84 +16008,105 @@
         },
         {
           "name": "emit",
+          "line": 308,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "current",
+          "line": 309,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "equal",
+          "line": 309,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "emit",
           "line": 311,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
-          "name": "current",
-          "line": 312,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "equal",
-          "line": 312,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
           "name": "emit",
-          "line": 314,
+          "line": 315,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "current",
-          "line": 315,
+          "line": 316,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 315,
+          "line": 316,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "emit",
+          "line": 318,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "current",
+          "line": 319,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "equal",
+          "line": 319,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 318,
+          "line": 322,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 319,
+          "line": 323,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 320,
+          "line": 324,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 321,
+          "line": 325,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 322,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
-          "line": 323,
+          "line": 326,
           "from": "",
           "fromId": null,
           "qualifier": "env"
@@ -15940,606 +16119,578 @@
           "qualifier": "env"
         },
         {
-          "name": "current",
-          "line": 328,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "equal",
-          "line": 328,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "test",
+          "name": "emit",
           "line": 331,
           "from": "",
           "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "fakeContext",
-          "line": 332,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "apply",
-          "line": 333,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "ready",
-          "line": 334,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "makeAgent",
-          "line": 335,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
-          "line": 336,
-          "from": "",
-          "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "current",
-          "line": 337,
+          "line": 332,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 337,
+          "line": 332,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 340,
+          "line": 335,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 341,
+          "line": 336,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 342,
+          "line": 337,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 343,
+          "line": 338,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
+          "line": 339,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 340,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "current",
+          "line": 341,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "equal",
+          "line": 341,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "test",
           "line": 344,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": null
         },
         {
-          "name": "emit",
+          "name": "fakeContext",
           "line": 345,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": null
         },
         {
-          "name": "emit",
+          "name": "apply",
           "line": 346,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": null
         },
         {
-          "name": "emit",
+          "name": "ready",
           "line": 347,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
-          "name": "current",
+          "name": "makeAgent",
           "line": 348,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 349,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 350,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 351,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "current",
+          "line": 352,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 348,
+          "line": 352,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 351,
+          "line": 355,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 352,
+          "line": 356,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 353,
+          "line": 359,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 354,
+          "line": 360,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 355,
+          "line": 361,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "emit",
-          "line": 356,
+          "line": 362,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "emit",
-          "line": 357,
+          "line": 363,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "current",
-          "line": 358,
+          "line": 364,
           "from": "",
           "fromId": null,
           "qualifier": "agent.model"
         },
         {
-          "name": "notEqual",
-          "line": 358,
+          "name": "equal",
+          "line": 364,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 361,
+          "line": 367,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "join",
-          "line": 367,
+          "line": 373,
           "from": "",
           "fromId": null,
           "qualifier": "args"
         },
         {
           "name": "push",
-          "line": 367,
+          "line": 373,
           "from": "",
           "fromId": null,
           "qualifier": "written"
         },
         {
           "name": "fakeContext",
-          "line": 369,
+          "line": 375,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "push",
-          "line": 372,
+          "line": 378,
           "from": "",
           "fromId": null,
           "qualifier": "lines"
         },
         {
           "name": "String",
-          "line": 372,
+          "line": 378,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 377,
+          "line": 383,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 378,
+          "line": 384,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 379,
+          "line": 385,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "emit",
-          "line": 380,
+          "line": 386,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "emit",
-          "line": 381,
+          "line": 387,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "emit",
-          "line": 382,
+          "line": 388,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "deepEqual",
-          "line": 386,
+          "line": 392,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "filter",
-          "line": 388,
+          "line": 394,
           "from": "",
           "fromId": null,
           "qualifier": "lines"
-        },
-        {
-          "name": "test",
-          "line": 388,
-          "from": "",
-          "fromId": null,
-          "qualifier": "/🎲/"
-        },
-        {
-          "name": "equal",
-          "line": 389,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "join",
-          "line": 389,
-          "from": "",
-          "fromId": null,
-          "qualifier": "lines"
-        },
-        {
-          "name": "match",
-          "line": 390,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "match",
-          "line": 391,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
         },
         {
           "name": "test",
           "line": 394,
           "from": "",
           "fromId": null,
+          "qualifier": "/🎲/"
+        },
+        {
+          "name": "equal",
+          "line": 395,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "join",
+          "line": 395,
+          "from": "",
+          "fromId": null,
+          "qualifier": "lines"
+        },
+        {
+          "name": "match",
+          "line": 396,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "match",
+          "line": 397,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "test",
+          "line": 400,
+          "from": "",
+          "fromId": null,
           "qualifier": null
         },
         {
           "name": "fakeContext",
-          "line": 395,
+          "line": 401,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "apply",
-          "line": 396,
+          "line": 402,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "ready",
-          "line": 397,
+          "line": 403,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "makeAgent",
-          "line": 398,
+          "line": 404,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "stringify",
-          "line": 405,
+          "line": 411,
           "from": "",
           "fromId": null,
           "qualifier": "JSON"
         },
         {
           "name": "emit",
-          "line": 406,
+          "line": 412,
           "from": "",
           "fromId": null,
           "qualifier": "env"
         },
         {
           "name": "equal",
-          "line": 407,
+          "line": 413,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "stringify",
-          "line": 407,
+          "line": 413,
           "from": "",
           "fromId": null,
           "qualifier": "JSON"
         },
         {
           "name": "Map",
-          "line": 421,
+          "line": 427,
           "from": "tally",
           "fromId": "sym:v1:test%2Findex.test.js#function:tally@1",
           "qualifier": null
         },
         {
           "name": "drawWeighted",
-          "line": 423,
+          "line": 429,
           "from": "tally",
           "fromId": "sym:v1:test%2Findex.test.js#function:tally@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 424,
+          "line": 430,
           "from": "tally",
           "fromId": "sym:v1:test%2Findex.test.js#function:tally@1",
           "qualifier": "counts"
         },
         {
           "name": "set",
-          "line": 424,
+          "line": 430,
           "from": "tally",
           "fromId": "sym:v1:test%2Findex.test.js#function:tally@1",
           "qualifier": "counts"
         },
         {
           "name": "test",
-          "line": 429,
+          "line": 435,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "normalizeWeightsOver",
-          "line": 430,
+          "line": 436,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "tally",
-          "line": 431,
+          "line": 437,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "reduce",
-          "line": 432,
+          "line": 438,
           "from": "",
           "fromId": null,
           "qualifier": "[...counts.values()]"
         },
         {
           "name": "values",
-          "line": 432,
+          "line": 438,
           "from": "",
           "fromId": null,
           "qualifier": "counts"
         },
         {
           "name": "equal",
-          "line": 433,
+          "line": 439,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "get",
-          "line": 435,
+          "line": 441,
           "from": "",
           "fromId": null,
           "qualifier": "counts"
         },
         {
           "name": "abs",
-          "line": 437,
+          "line": 443,
           "from": "",
           "fromId": null,
           "qualifier": "Math"
         },
         {
           "name": "ok",
-          "line": 437,
+          "line": 443,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 441,
+          "line": 447,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "normalizeWeightsOver",
-          "line": 443,
+          "line": 449,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "deepEqual",
-          "line": 444,
+          "line": 450,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "map",
-          "line": 444,
+          "line": 450,
           "from": "",
           "fromId": null,
           "qualifier": "subset.entries"
         },
         {
           "name": "reduce",
-          "line": 445,
+          "line": 451,
           "from": "",
           "fromId": null,
           "qualifier": "subset.entries"
         },
         {
           "name": "abs",
-          "line": 446,
+          "line": 452,
           "from": "",
           "fromId": null,
           "qualifier": "Math"
         },
         {
           "name": "ok",
-          "line": 446,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "abs",
-          "line": 447,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Math"
-        },
-        {
-          "name": "ok",
-          "line": 447,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "abs",
-          "line": 448,
-          "from": "",
-          "fromId": null,
-          "qualifier": "Math"
-        },
-        {
-          "name": "ok",
-          "line": 448,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "normalizeWeightsOver",
-          "line": 451,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "equal",
           "line": 452,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
-          "name": "equal",
+          "name": "abs",
+          "line": 453,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Math"
+        },
+        {
+          "name": "ok",
           "line": 453,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
-          "name": "deepEqual",
+          "name": "abs",
+          "line": 454,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Math"
+        },
+        {
+          "name": "ok",
           "line": 454,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
-        },
-        {
-          "name": "map",
-          "line": 454,
-          "from": "",
-          "fromId": null,
-          "qualifier": "narrow.entries"
         },
         {
           "name": "test",
@@ -16550,24 +16701,10 @@
         },
         {
           "name": "normalizeWeightsOver",
-          "line": 458,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "equal",
-          "line": 459,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "equal",
           "line": 460,
           "from": "",
           "fromId": null,
-          "qualifier": "assert"
+          "qualifier": null
         },
         {
           "name": "equal",
@@ -16584,151 +16721,151 @@
           "qualifier": "assert"
         },
         {
-          "name": "leastTier",
-          "line": 462,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "decideWeighted",
+          "name": "deepEqual",
           "line": 463,
           "from": "",
           "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "map",
+          "line": 463,
+          "from": "",
+          "fromId": null,
+          "qualifier": "three.entries"
+        },
+        {
+          "name": "abs",
+          "line": 465,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Math"
+        },
+        {
+          "name": "ok",
+          "line": 465,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "normalizeWeightsOver",
+          "line": 468,
+          "from": "",
+          "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 464,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "equal",
-          "line": 466,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "test",
           "line": 469,
           "from": "",
           "fromId": null,
-          "qualifier": null
+          "qualifier": "assert"
         },
         {
-          "name": "decideWeighted",
-          "line": 472,
+          "name": "abs",
+          "line": 471,
           "from": "",
           "fromId": null,
-          "qualifier": null
+          "qualifier": "Math"
         },
         {
-          "name": "equal",
-          "line": 473,
+          "name": "ok",
+          "line": 471,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
-          "name": "equal",
-          "line": 474,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "equal",
+          "name": "test",
           "line": 475,
           "from": "",
           "fromId": null,
-          "qualifier": "assert"
+          "qualifier": null
         },
         {
-          "name": "decideWeighted",
-          "line": 476,
+          "name": "normalizeWeightsOver",
+          "line": 481,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "equal",
-          "line": 477,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "equal",
-          "line": 478,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "decideWeighted",
-          "line": 480,
+          "name": "tally",
+          "line": 482,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "equal",
-          "line": 480,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "test",
+          "name": "reduce",
           "line": 483,
           "from": "",
           "fromId": null,
-          "qualifier": null
+          "qualifier": "[...counts.values()]"
         },
         {
-          "name": "syncThinkingExtension",
-          "line": 486,
+          "name": "values",
+          "line": 483,
           "from": "",
           "fromId": null,
-          "qualifier": null
+          "qualifier": "counts"
         },
         {
-          "name": "deepEqual",
-          "line": 487,
+          "name": "equal",
+          "line": 484,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
-          "name": "syncThinkingExtension",
-          "line": 491,
+          "name": "get",
+          "line": 487,
           "from": "",
           "fromId": null,
-          "qualifier": null
+          "qualifier": "counts"
         },
         {
-          "name": "deepEqual",
-          "line": 492,
+          "name": "abs",
+          "line": 488,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Math"
+        },
+        {
+          "name": "join",
+          "line": 488,
+          "from": "",
+          "fromId": null,
+          "qualifier": "offered"
+        },
+        {
+          "name": "ok",
+          "line": 488,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
+          "line": 493,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "normalizeWeightsOver",
           "line": 496,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "createSessionStore",
+          "name": "equal",
           "line": 497,
           "from": "",
           "fromId": null,
-          "qualifier": null
+          "qualifier": "assert"
         },
         {
           "name": "equal",
@@ -16738,88 +16875,46 @@
           "qualifier": "assert"
         },
         {
-          "name": "read",
-          "line": 498,
-          "from": "",
-          "fromId": null,
-          "qualifier": "store"
-        },
-        {
-          "name": "patch",
+          "name": "abs",
           "line": 499,
           "from": "",
           "fromId": null,
-          "qualifier": "store"
+          "qualifier": "Math"
         },
         {
-          "name": "equal",
-          "line": 500,
+          "name": "ok",
+          "line": 499,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
-          "name": "read",
-          "line": 500,
-          "from": "",
-          "fromId": null,
-          "qualifier": "store"
-        },
-        {
-          "name": "equal",
-          "line": 501,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 501,
-          "from": "",
-          "fromId": null,
-          "qualifier": "store"
-        },
-        {
-          "name": "patch",
+          "name": "test",
           "line": 502,
           "from": "",
           "fromId": null,
-          "qualifier": "store"
+          "qualifier": null
         },
         {
-          "name": "equal",
+          "name": "normalizeWeightsOver",
           "line": 503,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 503,
-          "from": "",
-          "fromId": null,
-          "qualifier": "store"
-        },
-        {
-          "name": "equal",
-          "line": 504,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 504,
-          "from": "",
-          "fromId": null,
-          "qualifier": "store"
-        },
-        {
-          "name": "normalizeWeights",
-          "line": 505,
           "from": "",
           "fromId": null,
           "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 504,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 505,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
         },
         {
           "name": "deepEqual",
@@ -16829,158 +16924,158 @@
           "qualifier": "assert"
         },
         {
-          "name": "test",
+          "name": "map",
+          "line": 506,
+          "from": "",
+          "fromId": null,
+          "qualifier": "weighted.entries"
+        },
+        {
+          "name": "deepEqual",
+          "line": 507,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "map",
+          "line": 507,
+          "from": "",
+          "fromId": null,
+          "qualifier": "weighted.entries"
+        },
+        {
+          "name": "decideWeighted",
           "line": 509,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "fakeContext",
+          "name": "equal",
           "line": 510,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "apply",
-          "line": 511,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "ready",
-          "line": 512,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "makeAgent",
-          "line": 513,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
-          "line": 515,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "current",
-          "line": 516,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "equal",
-          "line": 516,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "emit",
-          "line": 517,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "current",
-          "line": 518,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "equal",
-          "line": 518,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "select",
-          "line": 522,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "emit",
-          "line": 523,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "emit",
-          "line": 524,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "current",
-          "line": 525,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "equal",
-          "line": 525,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
+          "line": 513,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "normalizeWeightsOver",
+          "line": 514,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 515,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 516,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 517,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 518,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "leastTier",
+          "line": 518,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "decideWeighted",
+          "line": 519,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 520,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 522,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "test",
+          "line": 525,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "decideWeighted",
           "line": 528,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "fakeContext",
+          "name": "equal",
           "line": 529,
           "from": "",
           "fromId": null,
-          "qualifier": null
+          "qualifier": "assert"
         },
         {
-          "name": "apply",
+          "name": "equal",
           "line": 530,
           "from": "",
           "fromId": null,
-          "qualifier": null
+          "qualifier": "assert"
         },
         {
-          "name": "ready",
+          "name": "equal",
           "line": 531,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": "assert"
         },
         {
-          "name": "makeAgent",
+          "name": "decideWeighted",
           "line": 532,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": null
         },
         {
-          "name": "emit",
+          "name": "equal",
           "line": 533,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": "assert"
         },
         {
           "name": "equal",
@@ -16990,242 +17085,235 @@
           "qualifier": "assert"
         },
         {
-          "name": "read",
-          "line": 534,
+          "name": "decideWeighted",
+          "line": 536,
           "from": "",
           "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "current",
-          "line": 535,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
+          "qualifier": null
         },
         {
           "name": "equal",
-          "line": 535,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "select",
-          "line": 538,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "emit",
-          "line": 539,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "equal",
-          "line": 540,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 540,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "emit",
-          "line": 544,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "current",
-          "line": 545,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "equal",
-          "line": 545,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "patch",
-          "line": 546,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "equal",
-          "line": 547,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "read",
-          "line": 547,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "emit",
-          "line": 550,
-          "from": "",
-          "fromId": null,
-          "qualifier": "env"
-        },
-        {
-          "name": "current",
-          "line": 551,
-          "from": "",
-          "fromId": null,
-          "qualifier": "agent.model"
-        },
-        {
-          "name": "equal",
-          "line": 551,
+          "line": 536,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 554,
+          "line": 539,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "fakeContext",
-          "line": 555,
+          "name": "syncThinkingExtension",
+          "line": 542,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "apply",
-          "line": 556,
+          "name": "deepEqual",
+          "line": 543,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "syncThinkingExtension",
+          "line": 547,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
-          "name": "ready",
-          "line": 557,
+          "name": "deepEqual",
+          "line": 548,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": "assert"
         },
         {
-          "name": "makeAgent",
-          "line": 558,
+          "name": "test",
+          "line": 552,
           "from": "",
           "fromId": null,
-          "qualifier": "env"
+          "qualifier": null
         },
         {
-          "name": "patch",
-          "line": 559,
+          "name": "createSessionStore",
+          "line": 553,
           "from": "",
           "fromId": null,
-          "qualifier": "plugin.sessions"
-        },
-        {
-          "name": "statePayload",
-          "line": 561,
-          "from": "",
-          "fromId": null,
-          "qualifier": "plugin"
+          "qualifier": null
         },
         {
           "name": "equal",
+          "line": 554,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 554,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "patch",
+          "line": 555,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "equal",
+          "line": 556,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 556,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "equal",
+          "line": 557,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 557,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "patch",
+          "line": 558,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "equal",
+          "line": 559,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 559,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "equal",
+          "line": 560,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 560,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "normalizeWeights",
+          "line": 561,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "deepEqual",
           "line": 562,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
-          "name": "deepEqual",
-          "line": 563,
+          "name": "test",
+          "line": 565,
           "from": "",
           "fromId": null,
-          "qualifier": "assert"
+          "qualifier": null
         },
         {
-          "name": "equal",
-          "line": 564,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "applyStatePatch",
+          "name": "fakeContext",
           "line": 566,
           "from": "",
           "fromId": null,
-          "qualifier": "plugin"
+          "qualifier": null
         },
         {
-          "name": "equal",
+          "name": "apply",
           "line": 567,
           "from": "",
           "fromId": null,
-          "qualifier": "assert"
+          "qualifier": null
         },
         {
-          "name": "equal",
+          "name": "ready",
           "line": 568,
           "from": "",
           "fromId": null,
-          "qualifier": "assert"
+          "qualifier": "env"
         },
         {
-          "name": "reduce",
+          "name": "makeAgent",
           "line": 569,
           "from": "",
           "fromId": null,
-          "qualifier": "after.tiers"
+          "qualifier": "env"
         },
         {
-          "name": "abs",
-          "line": 570,
+          "name": "emit",
+          "line": 571,
           "from": "",
           "fromId": null,
-          "qualifier": "Math"
+          "qualifier": "env"
         },
         {
-          "name": "ok",
-          "line": 570,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "applyStatePatch",
+          "name": "current",
           "line": 572,
           "from": "",
           "fromId": null,
-          "qualifier": "plugin"
+          "qualifier": "agent.model"
         },
         {
           "name": "equal",
-          "line": 573,
+          "line": 572,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
+        },
+        {
+          "name": "emit",
+          "line": 573,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "current",
+          "line": 574,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
         },
         {
           "name": "equal",
@@ -17235,64 +17323,393 @@
           "qualifier": "assert"
         },
         {
+          "name": "select",
+          "line": 578,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "emit",
+          "line": 579,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 580,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "current",
+          "line": 581,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "equal",
+          "line": 581,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
           "name": "test",
-          "line": 577,
+          "line": 584,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "fakeContext",
+          "line": 585,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "apply",
+          "line": 586,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "ready",
+          "line": 587,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "makeAgent",
+          "line": 588,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "emit",
+          "line": 589,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "equal",
+          "line": 590,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 590,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "current",
+          "line": 591,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "equal",
+          "line": 591,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "select",
+          "line": 594,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "emit",
+          "line": 595,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "equal",
+          "line": 596,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 596,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 600,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "current",
+          "line": 601,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "equal",
+          "line": 601,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "patch",
+          "line": 602,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "equal",
+          "line": 603,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "read",
+          "line": 603,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 606,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "current",
+          "line": 607,
+          "from": "",
+          "fromId": null,
+          "qualifier": "agent.model"
+        },
+        {
+          "name": "equal",
+          "line": 607,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "test",
+          "line": 610,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "fakeContext",
+          "line": 611,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "apply",
+          "line": 612,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "ready",
+          "line": 613,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "makeAgent",
+          "line": 614,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "patch",
+          "line": 615,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "statePayload",
+          "line": 617,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "equal",
+          "line": 618,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "deepEqual",
+          "line": 619,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 620,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "applyStatePatch",
+          "line": 622,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "equal",
+          "line": 623,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 624,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "reduce",
+          "line": 625,
+          "from": "",
+          "fromId": null,
+          "qualifier": "after.tiers"
+        },
+        {
+          "name": "abs",
+          "line": 626,
+          "from": "",
+          "fromId": null,
+          "qualifier": "Math"
+        },
+        {
+          "name": "ok",
+          "line": 626,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "applyStatePatch",
+          "line": 628,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "equal",
+          "line": 629,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 630,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "test",
+          "line": 633,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 579,
+          "line": 635,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "formatDecision",
-          "line": 579,
+          "line": 635,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "formatDecision",
-          "line": 581,
+          "line": 637,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "match",
-          "line": 581,
+          "line": 637,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "formatDecision",
-          "line": 583,
+          "line": 639,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "match",
-          "line": 583,
+          "line": 639,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "formatDecision",
-          "line": 585,
+          "line": 641,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "match",
-          "line": 585,
+          "line": 641,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
