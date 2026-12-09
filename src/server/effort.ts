@@ -1,20 +1,16 @@
 /**
- * Model capabilities and effort resolution.
- *
- * The ONLY authoritative source of tiers is the adapter itself:
- * `llm.resolveModelInfo(provider, model).reasoning.efforts` is exactly the list a
- * user can pick from. `llm.listModels()` carries no reasoning metadata at all, so
- * reading it (as an earlier version did) always came back empty and silently fell
- * through to a hard-coded tier list — which is how the sampler ended up selecting
- * an effort the provider rejects:
+ * The ONLY authoritative source of tiers is the adapter:
+ * `llm.resolveModelInfo(provider, model).reasoning.efforts`. `llm.listModels()`
+ * carries no reasoning metadata, so reading it (as an earlier version did) came
+ * back empty and silently fell through to a hard-coded tier list — which is how
+ * the sampler ended up selecting an effort the provider rejects:
  *
  *     provider "tianxun" model "deepseek-v4.1-flash-fastest"
  *     does not support reasoning effort "off"
  *
- * So: no invented tiers anywhere. A route whose capabilities are not known yet
- * yields `undefined`, and the controller then leaves the model selection untouched
- * instead of guessing — a step with no rewrite is correct, a step with an
- * unsupported effort is a failed turn.
+ * So: no invented tiers. An unresolved route yields `undefined` and the
+ * controller leaves the selection untouched — a step with no rewrite is correct,
+ * a step with an unsupported effort is a failed turn.
  */
 
 import { SKIP_EFFORTS, type TierId } from '../shared/types.ts'
@@ -29,35 +25,20 @@ export interface LlmService {
 
 /** Effort ids per provider/model route. */
 export interface CapabilityTable {
-  /** Prime the table from the `llm` service; resolves when done. */
   refresh(): Promise<void>
   /**
-   * The effort ids this exact route advertises, least first.
-   *
-   * `undefined` means "not known yet" and must never be turned into a guess; an
-   * EMPTY ARRAY means the adapter really exposes no selectable effort.
+   * The effort ids this exact route advertises, least first. `undefined` means
+   * "not known yet" and must never be turned into a guess; an EMPTY ARRAY means
+   * the adapter really exposes no selectable effort.
    */
   offered(provider: string | undefined, model: string | undefined): TierId[] | undefined
   /**
-   * Resolve one exact route and return what it advertises.
-   *
-   * `offered()` is synchronous and only answers from the cache, which is why a
-   * brand-new model (never listed, never sampled) has no entry yet. This awaits
-   * the adapter so a model switch can be taken over on the spot instead of
-   * leaving the host's default tier in place.
-   * @param provider - provider route.
-   * @param model - provider-owned model id.
-   * @returns the advertised tiers, or `undefined` when the adapter cannot answer.
+   * Awaits the adapter for one exact route, which `offered()` cannot do: it is
+   * synchronous and cache-only, so a brand-new model has no entry yet.
    */
   resolve(provider: string | undefined, model: string | undefined): Promise<TierId[] | undefined>
 }
 
-/**
- * Key one provider/model pair in the capability cache.
- * @param provider - provider route.
- * @param model - provider-owned model id.
- * @returns a stable cache key.
- */
 export function capabilityKey(provider: string | undefined, model: string | undefined): string {
   return `${provider}\u0000${model}`
 }
@@ -71,15 +52,11 @@ function effortsOf(resolved: unknown): TierId[] | undefined {
     .filter((id: unknown): id is TierId => typeof id === 'string' && id !== '')
 }
 
-/**
- * Build a capability table.
- * @param getLlm - resolves the `llm` service at call time (it may not exist yet).
- * @returns the table, primed lazily through `refresh()`.
- */
+/** @param getLlm - resolves the `llm` service at call time (it may not exist yet). */
 export function createCapabilityTable(getLlm: () => LlmService | undefined): CapabilityTable {
-  /** Route key -> the efforts its adapter advertises (possibly an empty list). */
+  /** Route key -> advertised efforts (possibly an empty list). */
   const capabilities = new Map<string, TierId[]>()
-  /** Routes currently being resolved, so one route is never resolved twice at once. */
+  /** Routes being resolved, so one route is never resolved twice at once. */
   const resolving = new Set<string>()
   let inflight: Promise<void> | undefined
 
@@ -102,8 +79,6 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
               const id = (entry as { id?: string })?.id
               if (typeof id !== 'string' || id === '') return
               try {
-                // An adapter that cannot resolve a route stays UNKNOWN: no entry
-                // is written, so a decision for it rewrites nothing.
                 const resolved = await llm.resolveModelInfo?.(route, id)
                 capabilities.set(capabilityKey(route, id), effortsOf(resolved) ?? [])
               } catch {
@@ -131,10 +106,9 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
     return undefined
   }
 
-  /** Whether the `llm` service can answer for an exact route. */
   const llmResolves = (): boolean => typeof getLlm()?.resolveModelInfo === 'function'
 
-  /** Resolve one exact route and cache the answer (an empty list included). */
+  /** Cache the answer for one exact route (an empty list included). */
   async function resolveRoute(provider: string | undefined, model: string | undefined): Promise<TierId[] | undefined> {
     if (typeof provider !== 'string' || typeof model !== 'string') return undefined
     const key = capabilityKey(provider, model)
@@ -147,7 +121,6 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
       if (efforts !== undefined) capabilities.set(key, efforts)
       return efforts
     } catch {
-      // An adapter that cannot resolve this route leaves it UNKNOWN.
       return undefined
     } finally {
       resolving.delete(key)
@@ -166,28 +139,13 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
   }
 }
 
-/**
- * Whether an effort id counts as "thinking is off" for the DeepSeek extension.
- * @param effort - an effort id.
- * @returns true for `off`/`none`/`minimal`/`disabled`.
- */
 export function isThinkingOff(effort: unknown): boolean {
   return typeof effort === 'string' && SKIP_EFFORTS.includes(effort)
 }
 
 /**
- * Pick the effort id to select for one step, honoring what the model offers.
- *
  * Every branch returns either a tier from `offered` or `undefined`, so this can
  * never hand the provider an effort it does not advertise.
- *
- * A step that should think takes its requested tier when advertised, else the
- * nearest heavier-or-equal advertised tier, else the greatest advertised tier
- * that actually reasons. A step that should not think takes the model's own
- * least tier (the list is ordered least first).
- * @param wanted - the tier the decision asked for, or undefined for "no reasoning".
- * @param offered - effort ids the current model advertises.
- * @returns the effort id to select, or `undefined` to leave the selection untouched.
  */
 export function resolveEffort(
   wanted: TierId | undefined,
@@ -210,19 +168,14 @@ export function resolveEffort(
   return candidates[candidates.length - 1] ?? undefined
 }
 
-/** Relative rank of a reasoning tier name; unknown names sort lowest. */
 function reasoningRank(tier: TierId): number {
   return ['low', 'medium', 'high', 'xhigh', 'max', 'highest'].indexOf(tier)
 }
 
 /**
- * Keep the DeepSeek `thinking` extension in step with a request's effort.
- *
- * pi-ai derives both wire fields from the single `reasoningEffort` id, so the
- * effort selected for a step is already authoritative. This seam only mirrors it
- * onto a `thinking: { type }` field when the request carries one.
- * @param options - a `GenerateOptions` request.
- * @returns the effort the request carries, or undefined when it was left alone.
+ * Mirror a request's effort onto the DeepSeek `thinking` extension: pi-ai derives
+ * both wire fields from the single `reasoningEffort` id, so that id is already
+ * authoritative and this seam only mirrors it when the request carries the field.
  */
 export function syncThinkingExtension(options: unknown): string | undefined {
   if (options === null || typeof options !== 'object') return undefined

@@ -1,46 +1,24 @@
 /**
- * The payloads the browser reads.
+ * The payloads the browser reads: pure projections of what the controller already
+ * holds, so nothing is cached and nothing is written.
  *
- * Both are assembled here, from the parts the controller already holds, because
- * a payload is a pure projection of them: nothing is cached, nothing is written,
- * and calling one twice in a row answers the same state. Keeping the projection
- * out of `controller.ts` leaves that file with the draw and nothing else. The
- * parts a payload reads are declared here as the narrowest shape that suffices,
- * so this module never has to reach into the controller's own deps type.
+ * The dependencies are NOT redeclared here: this module takes `ControllerDeps`
+ * itself, narrowed with `Pick` to the fields it really reads, so a dependency
+ * added to the controller is available here without a second edit and the two
+ * shapes can never drift apart.
  */
 
 import { normalizeWeightsOver } from '../shared/math.ts'
-import type { LastDecision, SessionTierHits, StatePayload, StatsSnapshot, TierId } from '../shared/types.ts'
-import type { CapabilityTable } from './effort.ts'
-import type { PluginConfig } from './config.ts'
+import type { LastDecision, StatePayload, StatsSnapshot, TierId } from '../shared/types.ts'
 import type { StatsRecorder } from './log.ts'
 import { modelKeyOf, type SessionStore } from './store.ts'
-import type { LiveAgent } from './controller.ts'
+import type { ControllerDeps } from './controller.ts'
 
-/** The pieces of the mounted fiber a state payload is read from. */
-interface StatePayloadDeps {
-  config: PluginConfig
-  sessions: SessionStore
-  stats: StatsRecorder
-  capabilities: CapabilityTable
-  /** Look up the live agent driving a session. */
-  agentOf(sessionId: string): LiveAgent | undefined
-  /**
-   * The per-model hit breakdown, folded from the session log by a projection.
-   *
-   * Reading the log is the only way the counts survive a restart: memory dies
-   * with the process. Returns undefined while the projection is not registered
-   * yet, in which case the in-memory counters answer.
-   */
-  hitsOfSession?(sessionId: string, session: unknown): SessionTierHits | undefined
-}
+type StatePayloadDeps = Pick<
+  ControllerDeps,
+  'config' | 'sessions' | 'stats' | 'capabilities' | 'agentOf' | 'hitsOfSession'
+>
 
-/**
- * Assemble the live state payload of one session.
- * @param deps - the mounted fiber's parts.
- * @param sessionId - the conversation to describe.
- * @returns the payload the composer panel reads.
- */
 export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): StatePayload {
   const { config, sessions, stats, capabilities } = deps
   const agent = deps.agentOf(sessionId)
@@ -96,12 +74,7 @@ export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): St
   }
 }
 
-/**
- * Assemble the draw statistics the `/stats` route serves.
- * @param stats - the running draw counters.
- * @param sessions - the session store, for the last decision applied anywhere.
- * @returns the snapshot, with the last decision folded in.
- */
+/** Assemble the draw statistics the `/stats` route serves. */
 export function buildStatsPayload(stats: StatsRecorder, sessions: SessionStore): StatsSnapshot & { lastDecision: LastDecision | null } {
   return { ...stats.snapshot(), lastDecision: sessions.lastDecision() }
 }

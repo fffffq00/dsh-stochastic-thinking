@@ -1,15 +1,7 @@
 /**
- * dsh-stochastic-thinking — server half.
- *
- * Each model step draws one reasoning tier from the session's weight table and
- * writes it into the durable model selection. Only assembly lives here; the
- * pieces are split by responsibility:
- *   - {@link file://./config.ts} the schema, normalization and settings bridge,
- *   - {@link file://./effort.ts} model capabilities and effort resolution,
- *   - {@link file://./sampler.ts} the draw and the selection write,
- *   - {@link file://./controller.ts} one decision per step,
- *   - {@link file://./hooks.ts} and {@link file://./session-state.ts} the events,
- *   - {@link file://./routes.ts} the HTTP surface, {@link file://./store.ts} state.
+ * dsh-stochastic-thinking — server half: each model step draws one reasoning
+ * tier from the session's weight table and writes it into the durable model
+ * selection. Only assembly lives here.
  */
 
 import type { Context } from '@deepseek-ai/cordis'
@@ -26,7 +18,7 @@ import { createSessionStore, modelKeyOf } from './store.ts'
 import { resolveProfile } from './profile.ts'
 import type { SessionPatch, SessionStore } from './store.ts'
 import { createController, sessionIdOf } from './controller.ts'
-import { applyHitEvent, emptyHitState, hitStateSchema, hitsOf, PROJECTION_KEY, type HitState } from './hits.ts'
+import { applyHitEvent, emptyHitState, hitStateSchema, hitsOfProjection, PROJECTION_KEY, type HitState } from './hits.ts'
 import type { LiveAgent, StepController } from './controller.ts'
 import { STATE_KEY, consumeSelfSelection, handleSessionEvent, hasNonZeroExit, isHumanMessage, isToolFailure, manualEffortOf, noteAppliedEffort, noteManualEffort, noteSelection, stateOf } from './session-state.ts'
 import type { AgentState } from './session-state.ts'
@@ -41,7 +33,6 @@ import { DEFAULT_WEIGHTS, LOG_PREFIX, name, NS, SKIP_EFFORTS } from '../shared/t
 /** Services the plugin needs before it mounts. */
 export const inject = ['llm', 'agents']
 
-/** The object `apply()` returns, so the pieces stay individually testable. */
 interface PluginRuntime {
   sessions: SessionStore
   stats: ReturnType<typeof createStats>
@@ -51,7 +42,6 @@ interface PluginRuntime {
   decideAndApply: (agent: LiveAgent | undefined, firstStep: boolean) => void
 }
 
-/** The parts of a plugin context this entry reads. */
 interface PluginHost extends SettingsHost {
   llm?: LlmService
   webServer?: WebServer
@@ -59,18 +49,11 @@ interface PluginHost extends SettingsHost {
   logger?: unknown
 }
 
-/**
- * Register the plugin.
- * @param ctx - the plugin context.
- * @param rawConfig - config from `cordis.patch.yml` / the settings page.
- * @returns the runtime handle.
- */
 export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   const host = ctx as unknown as PluginHost
   const config = normalizeConfig(rawConfig)
   const sessions = createSessionStore({ weightInitMode: config.weightInitMode })
-  // Every line goes through the host's own logger, exactly like DSH's plugins:
-  // nothing here writes to stdout.
+  // Every line goes through the host's own logger: nothing writes to stdout.
   const log: Sink = createLogger(config.log, pluginLogger(host, NS))
   // Load the state file once, before anything can read a profile. A corrupt file
   // is moved aside and rebuilt inside `restorePersistence`; this never throws.
@@ -99,11 +82,10 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   const capabilities = createCapabilityTable(() => service<LlmService>('llm'))
   const lookupAgent = createAgentLookup({ getAgents: () => service<{ get?: (id: string) => unknown; list?: () => ReadonlyArray<unknown> }>('agents') })
   const writeConfig = mountSettingsBridge(host, config)
-  // Keep the settings form's copy of the writable defaults in step with the
-  // config, so the settings page and the composer never disagree.
+  // Keep the settings form in step with the config, so the settings page and the
+  // composer never disagree.
   ctx.on('llm/models-updated', () => { syncForm() })
   ctx.on('llm/adapters-updated', () => { syncForm() })
-  /** Mirror the current config into the settings form. */
   function syncForm(): void {
     writeConfig({
       enabled: config.enabled,
@@ -113,14 +95,16 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
       log: config.log,
     })
   }
-  // The breakdown the popover shows. The plugin persists every tier it applies as
-  // a `model/selection` event, so a projection over that event is enough to keep
-  // the counts across a restart — no plugin-owned record is written at all.
+  // The plugin persists every tier it applies as a `model/selection` event, so a
+  // projection over that event keeps the counts across a restart without any
+  // plugin-owned record being written.
   let hits: { stateOf(session: unknown): unknown } | undefined
+  // Undefined while the projection is unregistered: `buildStatePayload` then
+  // falls back to the store's in-memory counters.
   const hitsOfSession = (sessionId: string, session: unknown): SessionTierHits | undefined => {
     if (hits === undefined || session === undefined || session === null) return undefined
     try {
-      return hitsOf(sessionId, hits.stateOf(session) as HitState)
+      return hitsOfProjection(sessionId, hits.stateOf(session) as HitState)
     } catch {
       return undefined
     }
@@ -157,8 +141,7 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   registerAgentHooks(host as never, hooks)
   registerStreamHook(host as never, hooks)
 
-  // The HTTP surface is optional: hosts without a web server (or test contexts
-  // without the service) simply skip it.
+  // The HTTP surface is optional: a host without a web server skips it.
   if (typeof host.inject === 'function') {
     host.inject(['webServer'], (scoped) => {
       const webServer = (scoped as unknown as PluginHost).webServer
@@ -180,10 +163,8 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     })
   }
 
-  // Register the projection through a SCOPED injection, which is the Cordis way
-  // to depend on a service that may not exist: the callback only runs once the
-  // service is present, and the plugin starts normally without it. Reading
-  // `ctx.sessionProjections` directly here would throw at mount time.
+  // A SCOPED injection is the Cordis way to depend on a service that may not
+  // exist; reading `ctx.sessionProjections` directly would throw at mount time.
   ctx.inject(['sessionProjections'], (innerCtx: unknown) => {
     const registry = (innerCtx as { sessionProjections?: { register?: (definition: unknown) => unknown } }).sessionProjections
     const register = registry?.register
@@ -209,10 +190,8 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   ctx.on('llm/models-updated', () => { void capabilities.refresh() })
   ctx.on('llm/adapters-updated', () => { void capabilities.refresh() })
 
-  // Write whatever is pending before the fiber goes away. A context without
-  // `effect` (a test double, or an older host) simply has no teardown hook; the
-  // debounced write still lands on its own. The state file is NEVER deleted here:
-  // unloading the plugin must not destroy the user's saved models.
+  // Write whatever is pending before the fiber goes away. The state file is NEVER
+  // deleted here: unloading the plugin must not destroy the user's saved models.
   if (typeof (host as { effect?: unknown }).effect === 'function') {
     ctx.effect(() => () => durable.flush(), `${NS}: flush state`)
   }
@@ -249,5 +228,7 @@ export { createSessionStore, createController, sessionIdOf, registerRoutes, mode
 export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS, applyLimits } from './persistence.ts'
 export type { StateFile, StateLimits, LoadResult, Persistence } from './persistence.ts'
 export { createAgentLookup, registerAgentHooks, registerStreamHook }
-export { PROJECTION_KEY, applyHitEvent, emptyHitState, hitStateSchema, hitsOf } from './hits.ts'
+export { PROJECTION_KEY, applyHitEvent, emptyHitState, hitStateSchema, hitsOfProjection } from './hits.ts'
+export { hitsOfCounters } from './runtime.ts'
+export type { ControllerDeps } from './controller.ts'
 export type { HitModelState, HitState } from './hits.ts'

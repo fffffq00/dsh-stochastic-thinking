@@ -1,14 +1,11 @@
 /**
- * Per-model, per-session state.
+ * Per-model, per-session state: one map keyed by `provider/model`, each entry a
+ * MODEL NODE holding the default every new conversation starts from, its own
+ * recency, and the per-conversation overrides created lazily under it.
  *
- * One map, keyed by `provider/model`. Each entry is a MODEL NODE: the global
- * default every new conversation starts from, its own recency, and the
- * per-conversation overrides created lazily under it.
- *
- * A read walks `session → model → dynamic init` (see `profile.ts`). A write
- * updates BOTH layers: the conversation keeps its own record, and the model
- * default becomes the value a future conversation starts from. Conversations that
- * already customized this model keep their own record untouched.
+ * A read walks `session → model → dynamic init` (see `profile.ts`); a write
+ * updates BOTH layers, and a conversation that already customized this model
+ * keeps its own record untouched.
  *
  * The runtime counters behind `hits()` and `lastDecision` are a separate layer
  * (see `runtime.ts`): a draw is not a preference, so it never reaches the nodes.
@@ -35,76 +32,44 @@ import {
   type ResolvedProfile,
   type StoreDefaults,
 } from './profile.ts'
-import { countDraw, emptyCounters, hitsOf, type RuntimeState } from './runtime.ts'
+import { countDraw, emptyCounters, hitsOfCounters, type RuntimeState } from './runtime.ts'
 
 export { isTier, modelKeyOf, resolveProfile }
 export type { ResolveContext, ResolvedProfile, StoreDefaults }
 
-/** One partial edit of a session's state, for one model. */
 export interface SessionPatch {
   stochasticActive?: boolean
   weights?: Record<string, number>
-  /** Per-session tier for a first step. */
   firstTurnEffort?: TierId
-  /** Per-session tier for a step after a failed tool. */
   toolErrorEffort?: TierId
   /** Count one draw and remember it as the session's last decision. */
   record?: DrawRecord
 }
 
-/** The plugin-owned session store. */
 export interface SessionStore {
-  /** @returns the effective state of one session on one model. */
   read(id: string, modelKey?: string, context?: ResolveContext): SessionEntry
-  /** @returns the sampling mode of one session on one model. */
   mode(id: string, modelKey: string | undefined, context?: ResolveContext): SessionMode
   /** Merge a partial patch into one session's record, and into the model default. */
   patch(id: string, modelKey: string | undefined, patch: SessionPatch, context?: ResolveContext): SessionEntry
-  /** Forget every stored record, model defaults included. */
   clear(): void
-  /** Update the defaults a model without a stored profile falls back to. */
   setDefaults(next: StoreDefaults): void
-  /** The last decision applied anywhere, for the stats card. */
   lastDecision(): LastDecision | null
-  /** Remember the decision that was just applied. */
   remember(decision: LastDecision | null): void
-  /** Every model node, as stored. */
   modelNodes(): Record<string, ModelNode>
-  /** Replace every model node (loading a file, or clearing). */
   loadModels(nodes: Record<string, ModelNode>): void
 
-  /**
-   * Record that a conversation actually used a model for a draw.
-   *
-   * Refreshes the recency of the model node and of that conversation's record
-   * when one exists. Memory only: the next configuration change writes it out.
-   */
+  /** Refresh recency; memory only, the next configuration change writes it out. */
   touch(sessionId: string, modelKey: string): void
-  /**
-   * Which tier one conversation actually landed on, per model, most recently
-   * used first.
-   * @param sessionId - the conversation.
-   * @returns the breakdown, empty when the conversation never sampled.
-   */
+  /** Which tier one conversation actually landed on, per model, most recent first. */
   hits(sessionId: string): SessionTierHits
-  /** @returns the `provider/model` key of a selection. */
   keyOf(provider: string | undefined, model: string | undefined): string
 }
 
-/**
- * The plugin-owned session store.
- * @param defaults - the normalized config's plugin-wide defaults.
- * @returns the store.
- */
 export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
-  /** Every model node, keyed by `provider/model`. */
   let nodes: Record<string, ModelNode> = {}
   /**
-   * Per-conversation sampling flag.
-   *
    * The switch belongs to the CONVERSATION, not to one model's record: a user who
-   * turned sampling on keeps it when they change models, instead of having to
-   * re-enable it on every route they try.
+   * turned sampling on keeps it when they change models.
    */
   const sessionFlags = new Map<string, boolean>()
   /** Per-conversation runtime counters, never persisted: a draw is not a preference. */
@@ -112,9 +77,8 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
   let last: LastDecision | null = null
 
   const currentDefaults: Required<StoreDefaults> = {
-    // A conversation nobody configured is NOT sampling: it follows the plugin
-    // default, which starts at `false`, so an untouched conversation keeps the
-    // tier the user picked. Only an explicit switch turns sampling on.
+    // An untouched conversation keeps the tier the user picked; only an explicit
+    // switch turns sampling on.
     stochasticActive: defaults.stochasticActive ?? false,
     weights: { ...(defaults.weights ?? {}) },
     firstTurnEffort: defaults.firstTurnEffort ?? 'max',
@@ -153,7 +117,8 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
   return {
     keyOf: modelKeyOf,
     hits(sessionId) {
-      return hitsOf(String(sessionId ?? ''), runtime.get(String(sessionId ?? '')))
+      // In-memory counters, NOT the projection: the payload's fallback.
+      return hitsOfCounters(String(sessionId ?? ''), runtime.get(String(sessionId ?? '')))
     },
     read(id, modelKey, context) {
       return entryOf(String(id ?? ''), modelKey ?? '', context)
@@ -171,8 +136,8 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     patch(id, modelKey, patch, context) {
       const sessionId = String(id ?? '')
       const key = modelKey ?? ''
-      // Only a draw touches the counters: a configuration patch must not copy
-      // them, and must not create an entry for a conversation that never drew.
+      // Only a draw touches the counters, and must not create an entry for a
+      // conversation that never drew.
       if (patch.record !== undefined) {
         const counters = emptyCounters(runtime.get(sessionId))
         countDraw(counters, key, patch.record)
@@ -183,13 +148,11 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
         || patch.weights !== undefined
         || isTier(patch.firstTurnEffort)
         || isTier(patch.toolErrorEffort)
-      // The sampling switch is remembered per conversation, even when the model
-      // key is unknown: switching models must not lose it.
+      // Remembered even when the model key is unknown: a model switch keeps it.
       if (typeof patch.stochasticActive === 'boolean') sessionFlags.set(sessionId, patch.stochasticActive)
       if (!configures || key === '') return entryOf(sessionId, key, context)
 
-      // Start from what the conversation currently resolves to, then apply the
-      // patch: the written record is a complete profile, not a diff.
+      // Start from the resolved profile: the written record is complete, not a diff.
       const current = resolve(sessionId, key, context)
       const next: ModelProfile = {
         stochasticActive: current.stochasticActive,
@@ -241,8 +204,8 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     },
     loadModels(loaded) {
       nodes = { ...loaded }
-      // Rebuild the per-conversation flags from whatever the file holds: a
-      // conversation that had sampling on for any model keeps it on.
+      // Rebuild the flags from whatever the file holds: a conversation that had
+      // sampling on for any model keeps it on.
       sessionFlags.clear()
       for (const node of Object.values(loaded)) {
         for (const [sessionId, profile] of Object.entries(node.sessions)) {
@@ -261,8 +224,8 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
         [modelKey]: {
           ...node,
           updatedAt: stamp,
-          // Only a record that already exists is refreshed: using a model must
-          // not create a conversation override out of thin air.
+          // Only an existing record is refreshed: using a model must not create a
+          // conversation override out of thin air.
           sessions: session === undefined
             ? node.sessions
             : { ...node.sessions, [sessionId]: { ...session, updatedAt: stamp } },

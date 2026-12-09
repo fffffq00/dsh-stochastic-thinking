@@ -1,22 +1,17 @@
 /**
- * HTTP transport and the session-scoped endpoints.
- *
- * `ctx.webServer.register({ kind: 'exact', path, handler })` is the host's route
- * channel. This module owns everything between a socket and the controller: the
- * request/response shapes, body reading, JSON answers, the disabled-plugin
- * contract, and the three endpoints themselves.
+ * HTTP transport and the session-scoped endpoints. `ctx.webServer.register({ kind:
+ * 'exact', path, handler })` is the host's route channel; this module owns
+ * everything between a socket and the controller.
  */
 
 import { RESET_PATH, STATE_PATH, STATS_PATH, type SessionEntry } from '../shared/types.ts'
 import type { StepController } from './controller.ts'
 import type { SessionStore } from './store.ts'
 
-/** The subset of the host web server this plugin needs. */
 export interface WebServer {
   register(route: { kind: 'exact' | 'prefix'; path: string; handler: (req: HttpRequest, res: HttpResponse) => unknown }): () => void
 }
 
-/** The minimal request shape the handler reads. */
 interface HttpRequest {
   method?: string
   url?: string
@@ -24,7 +19,6 @@ interface HttpRequest {
   on?: (event: string, listener: (...args: unknown[]) => void) => unknown
 }
 
-/** The minimal response shape the handler writes. */
 interface HttpResponse {
   statusCode?: number
   setHeader?: (name: string, value: string) => void
@@ -32,19 +26,15 @@ interface HttpResponse {
   writeHead?: (status: number, headers?: Record<string, string>) => void
 }
 
-/** An endpoint: one path, one handler. */
 interface Route {
   path: string
   handler: (req: HttpRequest, res: HttpResponse) => unknown
 }
 
-/** Everything the routes need. */
 interface RouteDeps {
   store: SessionStore
   controller: StepController
-  /** @returns the effective enabled flag. */
   enabled(): boolean
-  /** Forget every session (the reset endpoint). */
   reset?: () => void
 }
 
@@ -57,14 +47,13 @@ const JSON_HEADERS: Record<string, string> = {
 /** Largest POST body the endpoints accept. */
 const MAX_BODY_BYTES = 64 * 1024
 
-/** Query keys a client may use to name the session. */
+/**
+ * Query keys a client may use to name the session. The `session` key is a contract
+ * with the client's `api.ts`: changing it here silently breaks every request the
+ * browser sends, so the aliases exist only for older clients.
+ */
 const SESSION_KEYS = ['session', 'sessionId', 'session_id'] as const
 
-/**
- * Resolve the session a request names.
- * @param url - the request URL.
- * @returns the session id, or '' when absent.
- */
 function sessionOf(url: string | undefined): string {
   if (typeof url !== 'string') return ''
   const query = url.indexOf('?')
@@ -77,11 +66,7 @@ function sessionOf(url: string | undefined): string {
   return ''
 }
 
-/**
- * Read a request body, refusing more than {@link MAX_BODY_BYTES}.
- * @param req - the request.
- * @returns the raw body text.
- */
+/** Read a request body, refusing more than {@link MAX_BODY_BYTES}. */
 function readBody(req: HttpRequest): Promise<string> {
   return new Promise((resolve, reject) => {
     const on = req.on
@@ -104,21 +89,10 @@ function readBody(req: HttpRequest): Promise<string> {
   })
 }
 
-/**
- * Normalize the request method.
- * @param req - the request.
- * @returns the upper-case method.
- */
 function methodOf(req: HttpRequest): string {
   return String(req.method ?? 'GET').toUpperCase()
 }
 
-/**
- * Write one JSON response.
- * @param res - the response.
- * @param status - HTTP status.
- * @param payload - JSON body.
- */
 function sendJson(res: HttpResponse, status: number, payload: unknown): void {
   if (typeof res.writeHead === 'function') {
     res.writeHead(status, JSON_HEADERS)
@@ -132,11 +106,6 @@ function sendJson(res: HttpResponse, status: number, payload: unknown): void {
   res.end?.(JSON.stringify(payload))
 }
 
-/**
- * Build the session-scoped endpoints.
- * @param deps - store, controller and the switch.
- * @returns one {@link Route} per endpoint.
- */
 function stateRoutes(deps: RouteDeps): Route[] {
   const { store, controller } = deps
 
@@ -195,12 +164,7 @@ function sessionIdIn(body: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
-/**
- * Register every endpoint on the host web server.
- * @param webServer - the `webServer` service.
- * @param deps - route deps.
- * @returns a disposer releasing every registration.
- */
+/** Register every endpoint on the host web server; returns the disposer. */
 export function registerRoutes(webServer: WebServer, deps: RouteDeps): () => void {
   const disposals = stateRoutes(deps).map(route => webServer.register({
     kind: 'exact',

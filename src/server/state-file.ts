@@ -1,42 +1,32 @@
 /**
- * The state document's shape, and the size limits applied to it.
+ * The state document's shape and the size limits applied to it.
  *
  * One file, two levels, both keyed by `provider/model`:
  *
- *     models: {
- *       "provider/model": {
- *         ...the model's global default profile,
- *         updatedAt: number,
- *         sessions: { "<sessionId>": { ...profile, updatedAt } }
- *       }
- *     }
+ *     models: { "provider/model": { ...default profile, updatedAt,
+ *               sessions: { "<sessionId>": { ...profile, updatedAt } } } }
  *
- * A model node carries the profile every new conversation starts from, plus the
- * overrides of the conversations that customized it. The limits are applied ONCE,
- * at startup, right after the file is loaded — never on the hot path, and never
- * against the live model catalog (a flaky provider list must not delete state).
+ * The limits are applied ONCE, at startup, right after the file is loaded — never
+ * on the hot path, and never against the live model catalog (a flaky provider
+ * list must not delete state).
  */
 
 import type { ModelNode, ModelProfile, SessionModelEntry } from '../shared/types.ts'
 
-/** The document on disk. */
 export interface StateFile {
   version: number
   models: Record<string, ModelNode>
 }
 
-/** An empty document, used when nothing was ever written. */
 export function emptyState(): StateFile {
   return { version: 1, models: {} }
 }
 
-/** The two capacity limits the config carries. */
 export interface StateLimits {
   maxModels: number
   maxSessionsPerModel: number
 }
 
-/** Whether a value is a plain object. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -46,7 +36,6 @@ function timestampOf(raw: unknown): number {
   return typeof raw === 'number' && Number.isFinite(raw) ? raw : 0
 }
 
-/** Keep only the recognized profile fields, dropping everything else. */
 function profileOf(raw: Record<string, unknown>): ModelProfile {
   const profile: ModelProfile = {}
   if (typeof raw.stochasticActive === 'boolean') profile.stochasticActive = raw.stochasticActive
@@ -64,7 +53,6 @@ function profileOf(raw: Record<string, unknown>): ModelProfile {
   return profile
 }
 
-/** One model node: its default profile plus the per-conversation records. */
 function nodeOf(raw: unknown): ModelNode | undefined {
   if (!isRecord(raw)) return undefined
   const node: ModelNode = { ...profileOf(raw), sessions: {} }
@@ -83,12 +71,7 @@ function nodeOf(raw: unknown): ModelNode | undefined {
   return node
 }
 
-/**
- * Parse one state document, tolerating anything a hand edit may have left.
- * @param text - the file contents.
- * @returns the sanitized document.
- * @throws when the text is not a JSON object at all (the caller backs it up).
- */
+/** Parse one state document, tolerating anything a hand edit may have left. */
 export function parseState(text: string): StateFile {
   const parsed: unknown = JSON.parse(text)
   if (!isRecord(parsed)) throw new Error('state file is not a JSON object')
@@ -103,20 +86,10 @@ export function parseState(text: string): StateFile {
 }
 
 /**
- * Apply the size limits to one document, oldest first.
- *
- * Called exactly once per startup, on the freshly loaded state:
- *  1. more than `maxModels` models → the least recently used models are dropped,
- *     together with every conversation record under them;
- *  2. within each surviving model, more than `maxSessionsPerModel` conversations
- *     → the least recently used ones are dropped;
- *  3. nothing over the limit → the document is returned untouched.
- *
- * A node without a timestamp sorts as oldest, which is what an old file written
- * before timestamps existed looks like.
- * @param state - the loaded document (mutated in place and returned).
- * @param limits - the configured caps.
- * @returns the trimmed document, and what was dropped.
+ * Apply the size limits to one document, oldest first: models past `maxModels`
+ * are dropped with every conversation under them, then each survivor keeps its
+ * `maxSessionsPerModel` most recent conversations. A node without a timestamp
+ * sorts as oldest — what an old file written before timestamps existed looks like.
  */
 export function applyLimits(state: StateFile, limits: StateLimits): { state: StateFile; droppedModels: string[]; droppedSessions: number } {
   const droppedModels: string[] = []

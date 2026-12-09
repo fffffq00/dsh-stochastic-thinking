@@ -1,15 +1,10 @@
 /**
- * The two observable stores the slots subscribe to — the per-session state and
- * the shared draw statistics — plus the pollers that keep them fresh.
+ * The two observable stores the slots subscribe to — per-session state and the
+ * shared draw statistics — plus the pollers that keep them fresh.
  *
- * The transport lives in `./http.ts` and the bare observable in `./store.ts`;
- * this file only layers the state machine on top of them. Every store method
- * closes over the store value itself (`statsStore`, `stateStore`), so a detached
- * helper reference keeps working and TypeScript keeps the exact signature —
- * `Object.assign` with `this` typing would drop it.
- *
- * The helpers that used to live here are re-exported unchanged, so importers
- * keep reading everything from `./api.ts`.
+ * Store methods close over the store value itself (`statsStore`, `stateStore`), so
+ * a detached helper reference keeps working and TypeScript keeps the exact
+ * signature; `Object.assign` with `this` typing would drop it.
  */
 
 import type { StatePayload, StatsPayload } from '../shared/types.ts'
@@ -29,8 +24,11 @@ import {
 export type { Store } from './store.ts'
 export { SESSION_QUERY, WRITE_DEBOUNCE_MS, cancelPendingWrites, withSession } from './http.ts'
 
-/** One session's state, as the slots read it. */
-export interface SessionEntry {
+/**
+ * One session's state as the slots read it. Deliberately NOT the `SessionEntry`
+ * of `../shared/types.ts`, which is the host's persisted session record.
+ */
+export interface SessionStateEntry {
   status: 'idle' | 'loading' | 'ready' | 'error'
   loading?: boolean
   data?: StatePayload | null
@@ -44,13 +42,8 @@ export interface StatsEntry {
   error: string | null
 }
 
-/** The draw statistics of every session, refreshed by the shared poller. */
 export const statsStore = createStore<StatsEntry>({ status: 'idle', data: null, error: null })
 
-/**
- * Refresh the counters from the host.
- * @returns resolves once the store holds the answer (or the error).
- */
 async function refreshStats(): Promise<void> {
   try {
     statsStore.emit({ status: 'ready', data: await getJson<StatsPayload>(STATS_PATH), error: null })
@@ -59,27 +52,34 @@ async function refreshStats(): Promise<void> {
   }
 }
 
-/** Per-session Stochastic state: session id → the last host payload. */
-export const stateStore: Store<Record<string, SessionEntry>> & {
-  of(sessionId: string): SessionEntry | undefined
-  set(sessionId: string, patch: Partial<SessionEntry>): void
+/**
+ * Show a patch on screen before the host has confirmed it. Only a session that
+ * already has a payload can be previewed; an unknown session is left to the load
+ * path.
+ */
+function previewOptimistic(sessionId: string, patch: StatePatch): void {
+  const known = stateStore.of(sessionId)?.data
+  if (known !== null && known !== undefined) stateStore.set(sessionId, { data: previewPatch(known, patch) })
+}
+
+export const stateStore: Store<Record<string, SessionStateEntry>> & {
+  of(sessionId: string): SessionStateEntry | undefined
+  set(sessionId: string, patch: Partial<SessionStateEntry>): void
   load(sessionId: string, options?: { force?: boolean }): Promise<StatePayload | undefined>
   patch(sessionId: string, patch: StatePatch): Promise<StatePayload | undefined>
   patchDebounced(sessionId: string, patch: StatePatch): void
   setDefaults(patch: Record<string, unknown>): Promise<void>
   clearStorage(): Promise<void>
-} = Object.assign(createStore<Record<string, SessionEntry>>({}), {
-  /** The stored entry of one session. */
-  of(sessionId: string): SessionEntry | undefined {
+} = Object.assign(createStore<Record<string, SessionStateEntry>>({}), {
+  of(sessionId: string): SessionStateEntry | undefined {
     return stateStore.snapshot()[sessionId]
   },
-  /** Merge one entry, keeping its siblings untouched. */
-  set(sessionId: string, patch: Partial<SessionEntry>): void {
+  set(sessionId: string, patch: Partial<SessionStateEntry>): void {
     const next = { ...stateStore.snapshot() }
     next[sessionId] = { ...(next[sessionId] ?? { status: 'idle' }), ...patch }
     stateStore.emit(next)
   },
-  /** Load one session's state; a `ready` entry is reused unless `force` is set. */
+  /** A `ready` entry is reused unless `force` is set. */
   async load(sessionId: string, options: { force?: boolean } = {}): Promise<StatePayload | undefined> {
     if (!sessionId) return undefined
     const current = stateStore.of(sessionId)
@@ -95,11 +95,9 @@ export const stateStore: Store<Record<string, SessionEntry>> & {
       return undefined
     }
   },
-  /** Apply one patch optimistically, then adopt the host's authoritative payload. */
   async patch(sessionId: string, patch: StatePatch): Promise<StatePayload | undefined> {
     if (!sessionId) return undefined
-    const known = stateStore.of(sessionId)?.data
-    if (known !== null && known !== undefined) stateStore.set(sessionId, { data: previewPatch(known, patch) })
+    previewOptimistic(sessionId, patch)
     try {
       const data = await postJson({ sessionId, ...patch }, sessionId) as StatePayload
       stateStore.set(sessionId, { status: 'ready', data, error: null })
@@ -111,17 +109,12 @@ export const stateStore: Store<Record<string, SessionEntry>> & {
     }
   },
   /**
-   * Queue a patch behind a short debounce, so a slider drag sends one request.
-   *
    * The optimistic preview is applied immediately, so the UI never lags the drag;
    * only the round trip is coalesced. A later `cancelPendingWrites()` drops it.
-   * @param sessionId - the session being edited.
-   * @param patch - what the user just changed.
    */
   patchDebounced(sessionId: string, patch: StatePatch): void {
     if (!sessionId) return
-    const known = stateStore.of(sessionId)?.data
-    if (known !== null && known !== undefined) stateStore.set(sessionId, { data: previewPatch(known, patch) })
+    previewOptimistic(sessionId, patch)
     const previous = pendingWrites.get(sessionId)
     if (previous !== undefined) clearTimeout(previous)
     const timer = setTimeout(() => {
@@ -131,8 +124,8 @@ export const stateStore: Store<Record<string, SessionEntry>> & {
     pendingWrites.set(sessionId, timer)
   },
   /**
-   * Change a plugin-wide default. The host answers with the payload of the
-   * session that asked, so every other mounted session is refreshed afterwards.
+   * The host answers with the payload of the session that asked, so every other
+   * mounted session is refreshed afterwards.
    */
   async setDefaults(patch: Record<string, unknown>): Promise<void> {
     try {
@@ -150,8 +143,8 @@ export const stateStore: Store<Record<string, SessionEntry>> & {
    * Order matters: the queued slider writes are cancelled FIRST (they would
    * otherwise land after the delete and recreate what was just removed), then the
    * local cache is emptied, then every mounted session is re-fetched with
-   * `force: true` so the panel, the trigger and the dock all show the initial
-   * state instead of a stale snapshot.
+   * `force: true` so the panel, the trigger and the dock show the initial state
+   * instead of a stale snapshot.
    */
   async clearStorage(): Promise<void> {
     cancelPendingWrites()
@@ -170,19 +163,14 @@ export const stateStore: Store<Record<string, SessionEntry>> & {
   },
 })
 
-/** Poll cadence of the statistics store. */
 const STATS_INTERVAL_MS = 5000
-/** Poll cadence of one mounted session. */
 const SESSION_INTERVAL_MS = 8000
 
 /** One shared statistics timer, however many slots are mounted. */
 let statsTimer: number | undefined
 let statsRefs = 0
 
-/**
- * Subscribe to the shared statistics poller.
- * @returns the unsubscribe function.
- */
+/** Subscribe to the shared statistics poller; returns the unsubscribe function. */
 export function pollStats(): () => void {
   statsRefs += 1
   if (statsRefs === 1) {
@@ -198,11 +186,7 @@ export function pollStats(): () => void {
   }
 }
 
-/**
- * Poll one session's state while a slot is mounted.
- * @param sessionId - the session to follow.
- * @returns the unsubscribe function.
- */
+/** Poll one session's state while a slot is mounted; returns the unsubscribe function. */
 export function pollSession(sessionId: string): () => void {
   void stateStore.load(sessionId)
   const timer = setInterval(() => void stateStore.load(sessionId, { force: true }), SESSION_INTERVAL_MS)

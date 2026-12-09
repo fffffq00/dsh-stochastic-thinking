@@ -1,16 +1,9 @@
 /**
  * The thinking-mode pane: the model's fixed reasoning tiers plus `Stochastic`.
- *
- * Two kinds of row live here:
- *   - a fixed tier, which turns sampling OFF for the session and submits that
- *     exact `reasoningEffort` through the host's directory (the same call the
- *     shipped selector makes);
- *   - `Stochastic`, which turns the plugin's per-step sampling on for this
- *     session and expands into the second-level panel where every advertised
- *     tier gets a probability slider and the two forced-reason switches live.
- *
- * The tier list comes from {@link tierChoicesOf}: the catalog first, the host's
- * own `/state` payload second, so the pane is never `Stochastic` alone.
+ * A fixed tier turns sampling OFF and submits that exact `reasoningEffort`
+ * through the host's directory; `Stochastic` turns per-step sampling on and
+ * expands into the slider panel. The tier list comes from {@link tierChoicesOf}
+ * (catalog first, host `/state` second), so the pane is never `Stochastic` alone.
  */
 
 import * as React from 'react'
@@ -22,7 +15,6 @@ import { StochasticPanel } from './StochasticPanel.tsx'
 import { tierChoicesOf, choiceOf } from './tiers.ts'
 import { reasoningOf, selectionForEffort, type CatalogModel, type DirectoryState, type ModelSelection, type ProviderGroup } from './types.ts'
 
-/** Props of the thinking pane. */
 interface EffortPaneProps {
   sessionId: string
   t: Translate
@@ -34,11 +26,6 @@ interface EffortPaneProps {
   onChoose: (selection: ModelSelection) => void
 }
 
-/**
- * The fixed tiers, the Stochastic switch and its expandable panel.
- * @param props - session, directory snapshot, current route and callbacks.
- * @returns the pane.
- */
 export function EffortPane(props: EffortPaneProps): React.ReactElement {
   const { sessionId, t, route, current, busy, onChoose } = props
   const [expanded, setExpanded] = React.useState(false)

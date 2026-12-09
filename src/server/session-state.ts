@@ -1,8 +1,6 @@
 /**
  * Per-session bookkeeping and the session events that feed it.
  *
- * Two kinds of fact live here:
- *
  * - **Tool failures.** `tool/result` says whether the previous call failed, so
  *   the next step can be forced to the tool-error tier. The flag is one-shot.
  * - **Selection ownership.** `agent.model.select()` appends a `model/selection`
@@ -15,31 +13,23 @@
  */
 
 import { hasNonZeroExit, isToolFailure, isHumanMessage } from './tool.ts'
+import { asObject } from './objects.ts'
+import { agentSessionIdOf } from '../shared/ids.ts'
 
 /** Bookkeeping carried on the live agent object between its steps. */
 export interface AgentState {
-  /** The previous step's tool call failed. */
   toolError: boolean
   /** The effort this plugin just wrote into the model selection. */
   selfSelection: string | null
-  /** The effort the USER picked by hand, and the tier the plugin last wrote. */
+  /** The effort the USER picked by hand, which caps what the sampler may apply. */
   manualEffort?: string | null
-  /** The tier this plugin last applied, so a later change can be told apart. */
   appliedEffort?: string | null
-  /** The `provider/model` the selection had when it was last recorded. */
   lastRoute?: string | null
-  /** The effort the selection had when it was last recorded. */
   lastEffort?: string | null
 }
 
-/** Key under which per-agent bookkeeping is cached on the live agent object. */
 export const STATE_KEY = Symbol.for('dsh-stochastic-thinking/state')
 
-/**
- * Per-agent bookkeeping, cached on the agent itself.
- * @param agent - the live agent.
- * @returns its mutable state record.
- */
 export function stateOf(agent: unknown): AgentState {
   if (agent === undefined || agent === null) return { toolError: false, selfSelection: null }
   const holder = agent as Record<symbol, AgentState | undefined>
@@ -56,12 +46,7 @@ export function stateOf(agent: unknown): AgentState {
   return state
 }
 
-/**
- * Whether a `model/selection` event is this plugin's own write.
- * @param agent - the agent the event fired on.
- * @param effort - the effort the event carries.
- * @returns true when the event echoes the plugin's own selection.
- */
+/** Whether a `model/selection` event is this plugin's own write (one-shot). */
 export function consumeSelfSelection(agent: unknown, effort: unknown): boolean {
   if (typeof effort !== 'string') return false
   const state = stateOf(agent)
@@ -70,41 +55,21 @@ export function consumeSelfSelection(agent: unknown, effort: unknown): boolean {
   return true
 }
 
-/**
- * Record a hand-picked tier as the ceiling the sampler must respect.
- * @param agent - the agent the pick happened on.
- * @param effort - the effort the user chose.
- */
 export function noteManualEffort(agent: unknown, effort: unknown): void {
   if (typeof effort !== 'string' || effort === '') return
   stateOf(agent).manualEffort = effort
 }
 
-/**
- * The tier the user picked by hand, if they picked one.
- * @param agent - the live agent.
- * @returns the chosen effort, or undefined when the session never had one.
- */
 export function manualEffortOf(agent: unknown): string | undefined {
   const value = stateOf(agent).manualEffort
   return typeof value === 'string' && value !== '' ? value : undefined
 }
 
-/**
- * Remember the tier this plugin just wrote.
- * @param agent - the live agent.
- * @param effort - the effort that was applied.
- */
 export function noteAppliedEffort(agent: unknown, effort: unknown): void {
   stateOf(agent).appliedEffort = typeof effort === 'string' ? effort : null
 }
 
-/**
- * Remember the selection the step is running with, so the next `model/selection`
- * event can tell "the route changed" apart from "the effort changed".
- * @param agent - the live agent.
- * @param current - the selection the loop just read.
- */
+/** So a later `model/selection` can tell "the route changed" from "the effort changed". */
 export function noteSelection(agent: unknown, current: { provider?: string; model?: string; reasoningEffort?: string } | undefined): void {
   if (agent === undefined || agent === null || current === undefined) return
   const state = stateOf(agent)
@@ -112,33 +77,20 @@ export function noteSelection(agent: unknown, current: { provider?: string; mode
   state.lastEffort = typeof current.reasoningEffort === 'string' ? current.reasoningEffort : null
 }
 
-/** Session id of any object that carries one. */
-export function sessionIdOf(value: unknown): string {
-  const candidate = value as { id?: unknown; sessionId?: unknown; session?: { id?: unknown } } | undefined
-  const id = candidate?.session?.id ?? candidate?.sessionId ?? candidate?.id
-  return typeof id === 'string' ? id : ''
-}
+export const sessionIdOf = agentSessionIdOf
 
-/** Coerce a registry entry to the live-agent shape. */
-function asAgent(candidate: unknown): Record<string, unknown> | undefined {
-  return candidate === null || typeof candidate !== 'object' ? undefined : (candidate as Record<string, unknown>)
-}
+const asAgent = asObject<Record<string, unknown>>
 
 /** Everything {@link handleSessionEvent} needs. */
 export interface SessionEventDeps {
-  /** Resolve a live agent by session id. */
   lookupAgent(sessionId: string): unknown
-  /** Decide the step that is about to run. */
   decideStep(agent: unknown, firstStep: boolean, where: string): void
-  /** Turn Stochastic mode off for one session after a manual pick. */
   detachStochastic(sessionId: string): void
   /**
    * The user switched models. When this conversation is sampling, the plugin
    * takes over the new route: it initializes (or loads) that model's profile and
    * writes a freshly sampled tier, so the switch behaves exactly like keeping the
    * model and changing the tier.
-   * @param sessionId - the conversation whose model changed.
-   * @param modelKey - the `provider/model` it switched to.
    */
   onModelSwitch?(sessionId: string, modelKey: string): void | Promise<void>
 }
@@ -148,8 +100,6 @@ export interface SessionEventDeps {
  *
  * Cordis delivers `{ this, event }`; the positional `(session, event)` form is
  * accepted too, which is what the tests drive it with.
- * @param args - the listener arguments.
- * @param deps - lookup and the detach callback.
  */
 export function handleSessionEvent(
   args: unknown[],

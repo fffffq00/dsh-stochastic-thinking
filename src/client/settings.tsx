@@ -1,10 +1,7 @@
 /**
- * Plugin settings card (`plugins.item`): the stochastic controller's form,
- * with a compact statistics block fed by `GET /stats`.
- *
- * Only model-independent settings appear here. A model's tiers, weights and
- * forced steps are per-model state, edited in the composer's own panel where the
- * model is actually known.
+ * Plugin settings card (`plugins.item`): only model-independent settings, because
+ * a model's tiers, weights and forced steps are per-model state edited in the
+ * composer's panel, where the model is actually known.
  */
 
 import * as React from 'react'
@@ -14,25 +11,21 @@ import { stateStore } from './api.ts'
 import { DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL } from '../shared/types.ts'
 import type { WeightInitMode } from '../shared/types.ts'
 
-/** The initialization strategies a model without stored state may use. */
 const WEIGHT_INIT_MODES: ReadonlyArray<WeightInitMode> = Object.freeze(['equal', 'random'])
 
-/** Card props given by the host's plugin settings page. */
 interface CardProps {
   t: Translate
-  /** Form scope of the namespace; undefined when the namespace is not served. */
+  /** Undefined when the namespace is not served. */
   form?: FormScope
   view?: 'summary' | 'full' | string
   node?: NodeScope
 }
 
-/** Form scope of the plugin settings. */
 interface FormScope {
   state: { value: Record<string, unknown>; base: Record<string, unknown>; revision: number }
   mutate: (ops: Array<{ op: 'set'; path: string[]; value: unknown }>, revision: number) => Promise<unknown>
 }
 
-/** Plugin node metadata of the card. */
 interface NodeScope { name?: string; description?: string; enabled?: boolean }
 
 function nodeMeta(node: NodeScope | undefined): { name: string; description: string } {
@@ -55,11 +48,7 @@ function Row(props: { label: string; hint?: string; children: React.ReactNode })
   )
 }
 
-/**
- * Live counters: the draws, the hit rate and the last decision of the store.
- * @param props - the bound translate.
- * @returns the chip row, or null before the first answer.
- */
+/** Live counters: the draws, the hit rate and the last decision of the store. */
 function StatsBlock(props: { t: Translate }): React.ReactElement | null {
   const { t } = props
   const entry = useStats(true)
@@ -86,15 +75,11 @@ function StatsBlock(props: { t: Translate }): React.ReactElement | null {
 }
 
 /**
- * The "delete everything" control, with a two-step confirmation.
- *
- * Clearing is irreversible, so the button only arms itself on the first click and
- * performs the delete on the second. Once it runs, `stateStore.clearStorage()`
- * cancels every queued slider write, drops the local cache and re-fetches each
- * mounted session with `force: true`, so the panel, the trigger and the dock all
- * fall back to the initial state immediately.
- * @param props - the bound translate.
- * @returns the clear row.
+ * The "delete everything" control, with a two-step confirmation: clearing is
+ * irreversible, so the button arms itself on the first click and deletes on the
+ * second. `stateStore.clearStorage()` cancels every queued slider write, drops the
+ * local cache and re-fetches each mounted session with `force: true`, so the
+ * panel, the trigger and the dock all fall back at once.
  */
 function ClearBlock(props: { t: Translate }): React.ReactElement {
   const { t } = props
@@ -134,11 +119,6 @@ function ClearBlock(props: { t: Translate }): React.ReactElement {
   )
 }
 
-/**
- * The settings card.
- * @param props - form scope, node metadata, summary/full view and translate.
- * @returns the card.
- */
 export function StochasticCard(props: CardProps): React.ReactElement {
   const { t, form, view, node } = props
   const meta = nodeMeta(node)
@@ -155,10 +135,8 @@ export function StochasticCard(props: CardProps): React.ReactElement {
     void form.mutate([{ op: 'set', path: [key], value: next }], form.state.revision)
   }
   const mode = String(value.weightInitMode ?? 'equal')
-  /**
-   * One capacity field. The host's schema enforces `>= 1`; a cleared input must
-   * not send `0`, so an unusable number is simply not written.
-   */
+  // The host's schema enforces `>= 1`; a cleared input must not send `0`, so an
+  // unusable number is simply not written.
   const capacityRow = (key: string, fallback: number, label: string, hint: string): React.ReactElement => (
     <Row label={label} hint={hint}>
       <input

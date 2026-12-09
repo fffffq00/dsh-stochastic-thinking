@@ -1,10 +1,4 @@
-/**
- * Locale dictionaries of the Stochastic panel.
- *
- * Keys are the `st.*` / `reason.*` / `dock.*` / `pill.*` / `card.*` / `field.*`
- * entries the composer slots and the settings card print; `en` is the fallback
- * dictionary the client registers alongside `zh`.
- */
+/** Locale dictionaries of the Stochastic panel; `en` is registered as the fallback. */
 
 export const zh: Record<string, string> = {
       'pill.label': '思考',

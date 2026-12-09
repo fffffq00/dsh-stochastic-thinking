@@ -1,19 +1,9 @@
 /**
- * The composer's named model seat (`conversation.input.model`).
- *
- * The shipped `ModelSelect` renders this slot; this entry shadows it at a lower
- * `priority` so the plugin's own seat wins, and declares the same two child
- * slots (`conversation.input.model.label`, `conversation.input.model.options`)
- * so other plugins' contributions — and this plugin's own label — keep mounting.
- *
- * The seat is a two-level menu:
- *   - root: the model cell, the thinking-mode cell, and the child option list;
- *   - model: the provider-grouped catalog (`DeepSeek 账号`, `tianxun`, …);
- *   - effort: the fixed reasoning tiers plus `Stochastic`, whose panel holds the
- *     per-tier probability sliders and the two forced-reason switches.
- *
- * Every read comes from the host's per-session model directory, so a choice made
- * here is exactly what the shipped selector and the `/model` command show next.
+ * The composer's named model seat (`conversation.input.model`), shadowing the
+ * shipped `ModelSelect` at a lower `priority` and declaring the same two child
+ * slots so other plugins' contributions keep mounting. Every read comes from the
+ * host's per-session directory, so a choice here is exactly what the shipped
+ * selector and `/model` show next.
  */
 
 import * as React from 'react'
@@ -31,7 +21,6 @@ import {
   type ModelSelection,
 } from './types.ts'
 
-/** Which pane the menu shows. */
 type Pane = 'root' | 'model' | 'effort'
 
 /** Props the host hands this slot, plus the bound translate. */
@@ -41,11 +30,6 @@ interface ModelSeatProps extends SeatProps {
   t?: Translate
 }
 
-/**
- * Render the seat.
- * @param props - owner props, child renderers, the client context and translate.
- * @returns the trigger and, while open, the menu.
- */
 export function ModelSeat(props: ModelSeatProps): React.ReactElement | null {
   const t = props.t ?? identityText
   const sessionId = sessionIdOf(props)
@@ -73,7 +57,6 @@ export function ModelSeat(props: ModelSeatProps): React.ReactElement | null {
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
-  // A session that is not bound yet renders nothing, exactly like the host.
   if (sessionId === '') return null
 
   const current = directory.current
@@ -82,18 +65,15 @@ export function ModelSeat(props: ModelSeatProps): React.ReactElement | null {
   const reasoning = reasoningOf(route?.model)
   const data = state?.data ?? null
   const stochastic = data?.stochasticActive === true
-  // The fixed tiers come from the catalog, and from the host's own payload when
-  // the catalog has not arrived: the trigger must print a tier name either way.
+  // The trigger must print a tier name even before the catalog has arrived.
   const choices = tierChoicesOf(t, reasoning, data)
   const effectiveEffort = current?.reasoningEffort ?? reasoning?.defaultEffort
   const effortName = stochastic
     ? t('st.title')
     : choiceOf(choices, effectiveEffort)?.name ?? effectiveEffort
   const modelLabel = route === undefined ? t('seat.modelFallback') : modelNameOf(route.model)
-  // The label slot prints the model name and appends the effort / Stochastic
-  // suffix itself, exactly like the shipped seat. It is only used once the route
-  // is known: the slot renders `model.name` from its props, so handing it an
-  // undefined model would print an EMPTY trigger and swallow the fallback below.
+  // The slot renders `model.name` from its props, so an undefined model would
+  // print an EMPTY trigger and swallow the fallback above.
   const labelSlot = route === undefined || typeof props.renderSlot !== 'function'
     ? undefined
     : props.renderSlot('conversation.input.model.label', {
@@ -165,8 +145,7 @@ export function ModelSeat(props: ModelSeatProps): React.ReactElement | null {
                         setPane('root')
                       },
                       reportFailure: (message: string) => {
-                        // The menu owner's toast is not ours; a failed selection
-                        // leaves the previous value in place and the directory
+                        // The menu owner's toast is not ours; the directory
                         // publishes its own error for the next render.
                         void message
                       },

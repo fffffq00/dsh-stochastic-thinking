@@ -1,7 +1,4 @@
-/**
- * Ambient declarations for the modules this plugin imports without loading
- * their (host-only, React-version-coupled) types.
- */
+/** Ambient declarations for host-only modules imported without their real types. */
 
 declare module '@deepseek-ai/schemastery' {
   interface Schema<T = unknown> {
@@ -35,13 +32,7 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-/**
- * The Node standard library, narrowed to what this plugin uses.
- *
- * `@types/node` is not a dependency of this package (it ships a browser bundle
- * from the same `src/`, which must not see Node globals), so the handful of
- * functions `persistence.ts` needs are declared here instead.
- */
+/** `@types/node` is absent: the browser bundle must not see Node globals. */
 declare module 'node:fs' {
   export function readFileSync(path: string, encoding: 'utf8'): string
   export function writeFileSync(path: string, data: string, encoding: 'utf8'): void
@@ -58,13 +49,11 @@ declare module 'node:path' {
   export function dirname(path: string): string
 }
 
-/** The subset of `process` used outside the browser bundle. */
 declare const process: {
   env: Record<string, string | undefined>
   pid: number
 }
 
-/** The subset of Node's timer handle type. */
 interface NodeTimer {
   unref?: () => void
 }

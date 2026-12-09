@@ -1,14 +1,7 @@
 /**
  * `conversation.composer.dock` — the row under the composer and the badge in it.
- *
- * This is the ONLY surface the plugin owns under the composer: Stochastic is
- * chosen inside the model seat's thinking mode, and this row only reports what
- * the last step drew. In fixed-tier mode the badge renders nothing, so the row
- * leaves no empty frame behind.
- *
- * The badge is also the entry point to the hit breakdown: clicking it opens a
- * popover listing, per model, how many steps actually ran at each tier in this
- * conversation. That is the one thing the one-line summary cannot show.
+ * The only surface this plugin owns under the composer: the tier is chosen in the
+ * seat's thinking mode, this row only reports what the last step drew.
  */
 
 import * as React from 'react'
@@ -16,28 +9,16 @@ import type { StatePayload } from '../shared/types.ts'
 import { dockText, identityText, tierHitRows, type Translate } from './display.ts'
 import { useSessionState, sessionIdOf, type SlotProps } from './hooks.ts'
 
-/** Props of the badge itself. */
 interface BadgeProps extends SlotProps {
-  /** Last host payload; when absent it is read from the session store. */
   data?: StatePayload | null
   t?: Translate
 }
 
-/** Props of the dock row. */
 interface DockProps extends BadgeProps {
-  /** The host's child renderer for this slot, when it offers one. */
   renderSlot?: (name: string, owner?: Record<string, unknown>) => React.ReactNode
 }
 
-/**
- * The per-model hit breakdown, opened by clicking the badge.
- *
- * One block per model, most recently used first. A conversation that only ever
- * ran on one model therefore shows exactly one block — no empty sections for
- * models it never touched.
- * @param props - the payload to render and the translate.
- * @returns the popover.
- */
+/** One block per model, most recently used first — never one for an unused model. */
 export function HitBreakdown(props: {
   data: StatePayload
   t: Translate
@@ -68,17 +49,10 @@ export function HitBreakdown(props: {
 }
 
 /**
- * Outside-click / Escape dismissal for the popover.
- *
- * Matches what the host's own composer pills do, so this one does not feel
- * foreign: a `pointerdown` outside closes it, `Escape` closes it, and an outside
- * `click` closes it too — a keyboard activation of a sibling trigger fires
- * `click` without any `pointerdown`, and the capture phase lets that click close
- * this popover before the sibling opens its own.
- * @param root - the trigger element.
- * @param panel - the popover element.
- * @param open - whether it is open.
- * @param close - called when the user dismisses it.
+ * Outside-click / Escape dismissal, matching the host's own composer pills: an
+ * outside `click` matters as well as `pointerdown`, because a keyboard activation
+ * of a sibling trigger fires `click` without any `pointerdown`; the capture phase
+ * lets that click close this popover before the sibling opens its own.
  */
 function useDismiss(
   root: React.MutableRefObject<HTMLElement | null>,
@@ -114,12 +88,7 @@ function useDismiss(
 
 /**
  * The tier of the step that just ran, shown only while the session samples.
- *
- * The badge is the composer's only always-visible proof of what the sampler did:
- * it names the drawn tier, the share it was drawn with and why (first step / tool
- * error / plain sample). Clicking it reveals how often each tier was hit.
- * @param props - `{ sessionId, data }` or `{ sessionId }` plus `t`.
- * @returns the pill, or null in fixed-tier mode.
+ * The composer's only always-visible proof of what the sampler did.
  */
 export function StochasticBadge(props: BadgeProps): React.ReactElement | null {
   const sessionId = sessionIdOf(props)
@@ -154,11 +123,7 @@ export function StochasticBadge(props: BadgeProps): React.ReactElement | null {
   )
 }
 
-/**
- * The dock row: the host's own dock entries, then the badge.
- * @param props - slot props plus the bound translate.
- * @returns the row.
- */
+/** The dock row: the host's own dock entries, then the badge. */
 export function StochasticDock(props: DockProps): React.ReactElement {
   const t = props.t ?? identityText
   return (

@@ -1,53 +1,40 @@
 /**
  * The hit breakdown as a SESSION PROJECTION over `model/selection`.
  *
- * The plugin already persists every tier it applies: it writes the selection
- * through `agent.model.select()`, which appends a `model/selection` event. That
- * event is committed by the host on every draw, so folding it is enough to keep
- * the breakdown across a restart — no second, plugin-owned record is needed.
- *
- * A projection is the supported way to observe committed events: the framework
- * owns the subscription and the replay on resume, and `stateOf()` reads
- * synchronously, which is what the step hot path needs.
+ * The plugin already persists every tier it applies: `agent.model.select()`
+ * appends a `model/selection` event, committed by the host on every draw, so
+ * folding it is enough to keep the breakdown across a restart — no second,
+ * plugin-owned record is needed. A projection is the supported way to observe
+ * committed events: the framework owns the subscription and the replay on resume,
+ * and `stateOf()` reads synchronously, which is what the step hot path needs.
  */
 
 import type { SessionTierHits } from '../shared/types.ts'
 
-/** The projection key this unit owns. */
 export const PROJECTION_KEY = 'dshStochasticThinking'
 
-/** One model's counters, as checkpointed. */
 export interface HitModelState {
   modelKey: string
-  /** Tier id -> how many steps ran at it. */
   tiers: Record<string, number>
 }
 
-/** The whole projection state for one session. */
 export interface HitState {
   models: HitModelState[]
 }
 
-/** The state of a session that never sampled. */
 export function emptyHitState(): HitState {
   return { models: [] }
 }
 
 /**
- * Fold one committed event into the breakdown.
- *
  * A unit uninterested in an event MUST return the same reference: the framework
  * compares with `Object.is` and does no downstream work when nothing changed.
- * @param state - the breakdown covering every prior event.
- * @param event - the next committed session event.
- * @returns the next breakdown, or the same reference when the event is not ours.
  */
 export function applyHitEvent(state: HitState, event: unknown): HitState {
   const typed = event as { type?: unknown; data?: unknown } | undefined
   if (typed?.type !== 'model/selection') return state
   const data = typed.data as { provider?: unknown; model?: unknown; reasoningEffort?: unknown } | undefined
   const effort = data?.reasoningEffort
-  // A selection with no effort sends the adapter default; it is not a tier hit.
   if (typeof effort !== 'string' || effort === '') return state
   const modelKey = `${typeof data?.provider === 'string' ? data.provider : ''}/${typeof data?.model === 'string' ? data.model : ''}`
   const index = state.models.findIndex((model) => model.modelKey === modelKey)
@@ -60,12 +47,16 @@ export function applyHitEvent(state: HitState, event: unknown): HitState {
 }
 
 /**
- * Project the state onto the payload shape the UI reads.
- * @param sessionId - the conversation.
- * @param state - the projection state.
- * @returns the breakdown, tiers heaviest-first.
+ * Project the checkpointed state onto the payload shape the UI reads.
+ *
+ * This folds the PROJECTION state (the replayed `model/selection` log), so the
+ * counts are the durable ones. It is deliberately NOT `runtime.ts#hitsOfCounters`:
+ * that one folds the live in-memory counters. The two answer different questions
+ * and their model order differs on purpose (see the sort below): models in fold
+ * order (first model seen first), tiers heaviest-first so the dominating tier
+ * reads first.
  */
-export function hitsOf(sessionId: string, state: HitState | undefined): SessionTierHits {
+export function hitsOfProjection(sessionId: string, state: HitState | undefined): SessionTierHits {
   return {
     sessionId,
     models: (state?.models ?? []).map((model) => ({
@@ -78,7 +69,6 @@ export function hitsOf(sessionId: string, state: HitState | undefined): SessionT
   }
 }
 
-/** Validate a checkpointed state before it seeds a fold. */
 export const hitStateSchema = {
   parse(raw: unknown): HitState {
     const models = (raw as { models?: unknown } | undefined)?.models

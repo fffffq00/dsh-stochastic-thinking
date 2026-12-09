@@ -1,18 +1,15 @@
 /**
  * The one-line decision log, and how it reaches the host's logger.
  *
- * DSH plugins never write to stdout: they call `ctx.logger(name)`, and the
- * LoggerService routes each record to the registered exporters. The CLI exports
- * only `warn`/`error` to the terminal, so an `info` line lands in the logger's
- * ring buffer instead of scrolling the console on every keystroke.
+ * DSH plugins never write to stdout: they call `ctx.logger(name)`. The CLI
+ * exports only `warn`/`error` to the terminal, so an `info` line lands in the
+ * logger's ring buffer instead of scrolling the console on every keystroke.
  */
 
 import { LOG_PREFIX, type StatsSnapshot, type ThinkingDecision, type TierId, type WeightedDecision } from '../shared/types.ts'
 
-/** A function that prints one finished log line. */
 export type Sink = (line: string) => void
 
-/** The Cordis logger this plugin writes through. */
 export interface PluginLogger {
   info(format: unknown, ...args: unknown[]): void
   warn(format: unknown, ...args: unknown[]): void
@@ -21,9 +18,9 @@ export interface PluginLogger {
 }
 
 /**
- * The logger used when the host does not expose `ctx.logger` (unit tests, a
- * stripped-down composition). It intentionally does nothing: a plugin that
- * cannot reach the logger must stay silent rather than fall back to stdout.
+ * The logger used when the host does not expose `ctx.logger`. It intentionally
+ * does nothing: a plugin that cannot reach the logger must stay silent rather
+ * than fall back to stdout.
  */
 export const SILENT_LOGGER: PluginLogger = Object.freeze({
   info: () => {},
@@ -32,23 +29,15 @@ export const SILENT_LOGGER: PluginLogger = Object.freeze({
   debug: () => {},
 })
 
-/** The shape of Cordis' `ctx.logger` that this plugin uses. */
 interface LoggerServiceLike {
   (name?: string): PluginLogger | undefined
 }
 
-/** The parts of a plugin context {@link pluginLogger} reads. */
 interface LoggerHost {
   logger?: unknown
   get?: (service: string) => unknown
 }
 
-/**
- * Resolve `ctx.logger(name)` for this plugin fiber.
- * @param host - the plugin context.
- * @param name - the logger name shown with every record.
- * @returns the named facade, or undefined when the host has no logger.
- */
 export function pluginLogger(host: LoggerHost, name: string): PluginLogger | undefined {
   // `ctx.logger` is a Cordis injectable getter: reading it on a fiber that did not
   // declare `logger` in `inject` THROWS, so the probe itself must be guarded.
@@ -80,12 +69,7 @@ export function pluginLogger(host: LoggerHost, name: string): PluginLogger | und
   }
 }
 
-/**
- * Render the one-line decision log.
- * @param decision - the draw.
- * @param applied - effort actually written to the selection, when known.
- * @returns a single log line, e.g. `[stochastic-thinking] 🎲 roll=0.07 -> high (10%)`.
- */
+/** Render the one-line decision log. */
 export function formatDecision(decision: ThinkingDecision | WeightedDecision, applied?: TierId): string {
   const roll = decision.roll.toFixed(2)
   const target = typeof applied === 'string' && applied !== decision.effort ? ` [${applied}]` : ''
@@ -100,12 +84,7 @@ export function formatDecision(decision: ThinkingDecision | WeightedDecision, ap
   return `${LOG_PREFIX} 🎲 roll=${roll} -> ${decision.effort ?? '-'}${share}${target}`
 }
 
-/**
- * Build the best-effort printer of this plugin fiber.
- * @param enabled - the `log` config switch.
- * @param logger - the `ctx.logger(name)` facade from the host.
- * @returns a sink that never throws and never writes to stdout.
- */
+/** Build the best-effort printer of this plugin fiber: never throws, never prints. */
 export function createLogger(enabled: boolean, logger?: PluginLogger): Sink {
   const target = logger ?? SILENT_LOGGER
   return (line: string): void => {
@@ -120,18 +99,12 @@ export function createLogger(enabled: boolean, logger?: PluginLogger): Sink {
 
 /** Running counters behind both the log and the browser card. */
 export interface StatsRecorder {
-  /** Count one draw. */
   record(decision: ThinkingDecision): void
   /** Forget every earlier draw (config reload, or an explicit reset). */
   reset(): void
-  /** @returns a detached, JSON-safe reading. */
   snapshot(): StatsSnapshot
 }
 
-/**
- * Running counters behind both the log and the browser pill.
- * @returns a recorder with `record()`, `reset()` and `snapshot()`.
- */
 export function createStats(): StatsRecorder {
   let draws = 0
   let think = 0

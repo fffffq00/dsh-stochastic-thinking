@@ -1,12 +1,8 @@
 /**
- * Stylesheet of the plugin.
- *
- * The sheet is injected once per document and keyed by `data-plugin-css` so a
- * second mount cannot duplicate it; the composer dock row rule lives in its own
- * `<style>` node because a page rule cannot share the first sheet.
+ * Stylesheet of the plugin, injected once per document and keyed by
+ * `data-plugin-css` so a second mount cannot duplicate it.
  */
 
-/** Panel styles: trigger, badge, tier overlay, model-menu rows and the settings card. */
 const CSS = `
 .dsh-st-pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--dsw-radius-sm,6px);border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);line-height:1;cursor:pointer;user-select:none;font-family:inherit;box-sizing:border-box;font-weight:inherit;text-align:left;-webkit-appearance:none;appearance:none;margin:0}
 .dsh-st-pill:hover{background:var(--dsw-alias-fill-secondary,rgba(127,127,127,.12))}
@@ -78,16 +74,11 @@ const CSS = `
 .dsh-st-seat-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
 `
 
-/**
- * Page rules must be injected in one sheet, so the row rule above is
- * split off into a second `<style>` node with the same owner id.
- */
+// Page rules cannot share the first sheet, so they get a second `<style>` node.
 const DOCK_ROW_CSS = [
   '.dsh-st-dockrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}',
   '.dsh-st-dockrow>.dsh-st-badgewrap{flex:0 0 auto}',
-  // The pill is a <button> now; its own rule above already resets border,
-  // background and padding, so nothing is re-declared here. A `font` shorthand
-  // would wipe the font-size that rule sets and blow the text up.
+  // A `font` shorthand here would wipe the pill's font-size and blow the text up.
   '.dsh-st-badgewrap{position:relative;display:inline-flex;align-items:center;min-width:0}',
 '.dsh-st-hits{position:absolute;left:0;bottom:calc(100% + 8px);z-index:1100;box-sizing:border-box;width:max-content;min-width:min(220px,calc(100vw - 24px));max-width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;padding:16px;border:0;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,#fff);backdrop-filter:var(--dsw-menu-backdrop-filter,none);box-shadow:var(--dsw-elevation-prominent,0 6px 24px rgba(0,0,0,.16));font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#666);cursor:default;text-align:left}',
   '.dsh-st-hitsgroup+.dsh-st-hitsgroup{margin-top:12px;padding-top:10px;border-top:0.5px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}',

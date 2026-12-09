@@ -1,20 +1,14 @@
 /**
  * Cordis event listeners.
  *
- * Only two moments precede the agent loop's synchronous `agent.model.current()`
- * read, so a selection written from them belongs to the step that is about to
- * run:
+ * Only `agent/inbox/claimed` and `session/event` `step/end` precede the agent
+ * loop's synchronous `agent.model.current()` read, so a selection written from
+ * them belongs to the step about to run. `agent/pre-step` is deliberately NOT
+ * used: it fires after the loop already read the selection, so a write there
+ * would leak into the following step.
  *
- * - `agent/inbox/claimed`: dispatched synchronously right before the loop claims
- *   a message and spins its first step.
- * - `session/event` `step/end`: the next step still begins inside the same turn.
- *
- * `agent/pre-step` is deliberately NOT used: it fires after the loop already read
- * the selection, so a write there would leak into the following step.
- *
- * Cordis delivers one argument object per listener: the payload sits on `.event`
- * and the firing context on `.this`. A plain positional call is accepted too,
- * which is what the unit tests drive the listeners with.
+ * Cordis delivers one argument object per listener (payload on `.event`, context
+ * on `.this`); a plain positional call is accepted too, as the unit tests do.
  */
 
 import { syncThinkingExtension } from './effort.ts'
@@ -22,47 +16,31 @@ import { forward, forwardProduced } from './stream.ts'
 import { isHumanMessage } from './tool.ts'
 import { handleSessionEvent, sessionIdOf, type SessionEventDeps } from './session-state.ts'
 import type { LiveAgent, StepController } from './controller.ts'
+import { asObject } from './objects.ts'
 
-/** The event surface this module registers on. */
 interface HostCtx {
   on(event: string, listener: (...args: unknown[]) => unknown): (() => void) | void
 }
 
-/** The live agent registry (`ctx.agents`). */
 interface AgentRegistry {
   get?: (sessionId: string) => unknown
   list?: () => ReadonlyArray<unknown>
 }
 
-/** Everything the hooks need. */
 interface HookDeps {
-  /** Resolve a live agent by session id. */
   lookupAgent(sessionId: string): LiveAgent | undefined
   controller: StepController
-  /** @returns true when the `llm/stream` request rewrite applies. */
   extensionEnabled(): boolean
-  /** Turn Stochastic mode off for one session after a manual pick. */
   detachStochastic(sessionId: string): void
-  /**
-   * The user switched models: the controller adopts it when the conversation is
-   * sampling, and does nothing when it is on fixed tiers.
-   * @param sessionId - the conversation whose model changed.
-   * @param modelKey - the `provider/model` it switched to.
-   */
   adoptModelSwitch?(sessionId: string, modelKey: string): void | Promise<void>
 }
 
-/** A host that carries the live agent registry directly (`ctx.agents`). */
 interface AgentHost {
   agents?: AgentRegistry
 }
 
-/** Coerce a registry entry to the live-agent shape. */
-function asAgent(candidate: unknown): LiveAgent | undefined {
-  return candidate === null || typeof candidate !== 'object' ? undefined : (candidate as LiveAgent)
-}
+const asAgent = asObject<LiveAgent>
 
-/** Resolve a session id -> live agent lookup from a provider or the host context. */
 export function createAgentLookup(
   source: { getAgents?: () => AgentRegistry | undefined } | AgentHost,
 ): (sessionId: string) => LiveAgent | undefined {
@@ -81,12 +59,6 @@ export function createAgentLookup(
   }
 }
 
-
-/**
- * Register the `agent/inbox/claimed` and `session/event` listeners.
- * @param ctx - the plugin context.
- * @param deps - the mounted fiber's parts.
- */
 export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
   const { controller } = deps
   const decideStep = (agent: LiveAgent | undefined, firstStep: boolean): void => {
@@ -102,8 +74,8 @@ export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
     },
   }
 
-  // Turn start: the message that just got claimed decides whether this step is
-  // forced to think (a human prompt always is).
+  // Turn start: the claimed message decides whether this step is forced to think
+  // (a human prompt always is).
   ctx.on('agent/inbox/claimed', (...args: unknown[]) => {
     const payload = (args[0] as { event?: unknown })?.event ?? args[0]
     const entry = payload as { agent?: unknown; message?: unknown } | undefined
@@ -116,37 +88,31 @@ export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
     handleSessionEvent(args, sessionDeps, decideAtStepEnd)
   })
 
-  /** Decide the next step once a step ended, if the event really was one. */
   function decideAtStepEnd(session: unknown, type: string): void {
     if (type !== 'step/end') return
-    decideStep(asAgent(deps.lookupAgent(sessionIdOf(session)) ?? session), false)
+    decideStep(asAgent(deps.lookupAgent(sessionIdOf(asObject(session))) ?? session), false)
   }
 }
 
 /**
  * Register the `llm/stream` listener that runs the request-extension contract.
  *
- * The listener is an `async function*` on purpose: the agent loop consumes the
+ * The listener returns an async generator on purpose: the agent loop consumes the
  * waterfall's return value with `yield*`, so returning a promise (as a plain
  * `async` listener would) fails with `yield* (intermediate value) is not async
- * iterable`. `forwardProduced` therefore returns the stream generator itself and
- * only touches the request *before* the downstream `next()` runs.
- * @param ctx - the plugin context.
- * @param deps - the mounted fiber's parts.
+ * iterable`. `forwardProduced` only touches the request *before* the downstream
+ * `next()` runs.
  */
 export function registerStreamHook(ctx: HostCtx, deps: HookDeps): void {
   ctx.on('llm/stream', (...args: unknown[]) => {
     const options = args[0]
     const next = args[1] as (() => unknown) | undefined
-    // Without a downstream producer there is nothing to forward; hand back a
-    // well-formed empty stream rather than `undefined`.
+    // No downstream producer means nothing to forward; hand back a well-formed
+    // empty stream rather than `undefined`.
     if (typeof next !== 'function') return forward(emptyStream())
     if (deps.extensionEnabled()) syncThinkingExtension(options)
     return forwardProduced(() => next())
   })
 }
 
-/** An already-finished chunk stream. */
-async function* emptyStream(): AsyncGenerator<unknown, void, undefined> {
-  // Nothing to forward: the consumer simply sees an empty stream.
-}
+async function* emptyStream(): AsyncGenerator<unknown, void, undefined> {}

@@ -1,21 +1,15 @@
 /**
- * The model pane: every provider group and its models.
- *
- * This is the drilled list of the seat's root menu. Provider headings are
- * printed verbatim (`DeepSeek 账号` localized by the owner, `tianxun` as the
- * catalog spells it) and every row prints the model's own name — a row must
- * never render blank.
- *
- * The empty state distinguishes the two reasons the list can be empty: the
- * catalog is still loading, or its load failed. Printing "loading" forever for a
- * failed load is what made the seat look stuck at 「正在读取模型目录」.
+ * The model pane: every provider group and its models, the drilled list of the
+ * seat's root menu. Rows print the model's own name — a row must never render
+ * blank. The empty state distinguishes "still loading" from "load failed":
+ * printing "loading" forever for a failed load is what made the seat look stuck
+ * at 「正在读取模型目录」.
  */
 
 import * as React from 'react'
 import type { Translate } from '../display.ts'
 import { modelNameOf, providerNameOf, reasoningOf, selectionFor, type DirectoryState, type ModelSelection, type ProviderGroup } from './types.ts'
 
-/** Props of the model list. */
 interface ModelPaneProps {
   state: DirectoryState
   t: Translate
@@ -28,16 +22,10 @@ interface ModelPaneProps {
   onChoose: (selection: ModelSelection) => void
 }
 
-/** Whether a snapshot says its load is still in flight. */
 function isLoading(state: DirectoryState): boolean {
   return state.status === 'loading' || state.status === 'idle' || state.status === undefined
 }
 
-/**
- * The provider-grouped model list.
- * @param props - directory snapshot, translate and the choose callback.
- * @returns the list.
- */
 export function ModelPane(props: ModelPaneProps): React.ReactElement {
   const { state, t, accountName, current, busy, onChoose } = props
   const groups = state.groups ?? []

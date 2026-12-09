@@ -1,15 +1,8 @@
 /**
- * The second-level Stochastic panel inside the model menu.
- *
- * One slider per reasoning tier the current model advertises, each showing the
- * host's normalized percentage once it has answered, plus the two forced-reason
- * switches. Weights are written through the plugin's own state endpoint (the host
- * is the single source of truth), so the settings card and the composer badge
- * render the same numbers.
- *
- * The tier list is handed in by the pane (catalog first, host payload second);
- * the panel never derives it again, because a second derivation is how the
- * slider set and the row set drift apart.
+ * The second-level Stochastic panel inside the model menu: one slider per tier
+ * the current model advertises, plus the two forced-reason switches. Weights go
+ * through the plugin's own state endpoint (the host is the single source of
+ * truth), so the settings card and the composer badge render the same numbers.
  */
 
 import * as React from 'react'
@@ -19,7 +12,6 @@ import { normalizeWeightsOver } from '../../shared/math.ts'
 import type { StatePayload } from '../../shared/types.ts'
 import type { TierChoice } from './tiers.ts'
 
-/** Props of the panel. */
 interface StochasticPanelProps {
   sessionId: string
   t: Translate
@@ -33,11 +25,6 @@ interface StochasticPanelProps {
   current?: string
 }
 
-/**
- * Sliders, switches and the restore button.
- * @param props - session, translate, payload and the advertised tiers.
- * @returns the panel.
- */
 export function StochasticPanel(props: StochasticPanelProps): React.ReactElement {
   const { sessionId, t, data, efforts, fallbackLabel, current } = props
   // The server resolves the profile (session → model → init) and reports where it
@@ -54,14 +41,9 @@ export function StochasticPanel(props: StochasticPanelProps): React.ReactElement
     weight: entry.weight,
     percent: hosted.get(entry.tier) ?? Math.round(entry.probability * 1000) / 10,
   }))
-  /**
-   * Write the whole tier list on every drag.
-   *
-   * Sending one key would leave the other tiers of a never-configured session
-   * unweighted; sending all of them makes the table this model's complete
-   * vocabulary, so the drag means exactly what the sliders show. The slider is a
-   * share (0..1), which is a fine weight — only ratios matter.
-   */
+  // Write the whole tier list on every drag: one key would leave the other tiers
+  // of a never-configured session unweighted. The slider share (0..1) is a fine
+  // weight — only ratios matter.
   const writeWeights = (tier: string, share: number): void => {
     const next: Record<string, number> = {}
     for (const row of rows) next[row.tier] = row.tier === tier ? share : row.weight
@@ -72,8 +54,7 @@ export function StochasticPanel(props: StochasticPanelProps): React.ReactElement
   const lastText = last === undefined || last === null
     ? t('st.noDraw')
     : `${last.effort ?? '?'}${fallbackLabel === undefined ? '' : ` \u00B7 ${fallbackLabel}`}`
-  // The two forced steps each pick a tier, and the only tiers on offer are the
-  // ones this model advertises — the same list the sliders above use.
+  // The forced steps may only pick a tier this model advertises.
   const firstTurn = data?.firstTurnEffort ?? efforts[efforts.length - 1]?.id ?? ''
   const toolError = data?.toolErrorEffort ?? efforts[efforts.length - 1]?.id ?? ''
 

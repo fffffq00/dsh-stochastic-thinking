@@ -3,14 +3,14 @@
  *
  * The plugin already persists every tier it applies: it writes the selection
  * through `agent.model.select()`, which appends a `model/selection` event. So the
- * breakdown needs no plugin-owned record â€” folding that event is enough, and the
+ * breakdown needs no plugin-owned record â€?folding that event is enough, and the
  * framework replays it on resume, which is what keeps the counts across a restart.
  */
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { PROJECTION_KEY, applyHitEvent, emptyHitState, hitStateSchema, hitsOf } from '../dist/index.js'
+import { PROJECTION_KEY, applyHitEvent, emptyHitState, hitStateSchema, hitsOfProjection } from '../dist/index.js'
 
 /** Fold a list of committed events the way the projection framework would. */
 function fold(events) {
@@ -35,7 +35,7 @@ test('the fold returns the same reference for an event it does not own', () => {
 })
 
 test('the fold counts every tier per model', () => {
-  const hits = hitsOf('s1', fold([
+  const hits = hitsOfProjection('s1', fold([
     selection('p', 'a', 'high'),
     selection('p', 'a', 'minimal'),
     selection('p', 'a', 'high'),
@@ -48,7 +48,7 @@ test('the fold counts every tier per model', () => {
 })
 
 test('tiers are ordered heaviest first', () => {
-  const [model] = hitsOf('s', fold([
+  const [model] = hitsOfProjection('s', fold([
     selection('p', 'm', 'low'),
     selection('p', 'm', 'max'),
     selection('p', 'm', 'max'),

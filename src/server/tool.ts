@@ -1,16 +1,10 @@
 /**
  * Tool-call facts: which `tool/result` payloads count as a failure, and whether a
- * queued message is the human's own prompt.
- *
- * Both questions are asked from `session-state.ts` and `hooks.ts`; they live in
- * their own module because they are pure predicates over host payloads.
+ * queued message is the human's own prompt. Pure predicates over host payloads,
+ * asked from `session-state.ts` and `hooks.ts`.
  */
 
-/**
- * Detect the marker DSH appends when a command finishes with a non-zero code.
- * @param data - `tool/result` event data.
- * @returns true when the result text reports a non-zero exit.
- */
+/** Detect the marker DSH appends when a command finishes with a non-zero code. */
 export function hasNonZeroExit(data: unknown): boolean {
   const content = (data as { message?: { content?: unknown } })?.message?.content
   if (!Array.isArray(content)) return false
@@ -19,11 +13,7 @@ export function hasNonZeroExit(data: unknown): boolean {
     && /\[Command finished with exit code (?!0\])-?\d+\]|\[shell exited: code (?!0\])-?\d+\]/.test(block.text))
 }
 
-/**
- * Whether a `tool/result` payload reports a failure.
- * @param data - `tool/result` event data.
- * @returns true for a tool error or a non-zero command exit code.
- */
+/** Whether a `tool/result` payload reports a failure. */
 export function isToolFailure(data: unknown): boolean {
   if (data === null || typeof data !== 'object') return false
   const payload = data as { error?: unknown; message?: { isError?: boolean } }

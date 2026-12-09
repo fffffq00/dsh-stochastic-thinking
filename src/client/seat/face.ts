@@ -1,23 +1,11 @@
 /**
- * The injected face of the model seat.
- *
- * A slot registration's `inject` factory is the only way a component receives
- * plugin-private capabilities: for a `session`-scoped slot it is called with the
- * bound `sessionId`, and it may close over the client context.
- *
- * The one rule this module exists to enforce: `ctx.modelDirectories` may only be
- * READ from a context that declares it. Cordis resolves services through a
- * proxy that throws `cannot get property "modelDirectories" without inject` for
- * an undeclared read, so a bare `ctx.modelDirectories` inside a plugin that does
- * not list the service is always an exception — and catching it silently leaves
- * the seat with an empty catalog forever (the "正在读取模型目录" spinner). The
- * service therefore arrives through `ctx.inject(['slots', 'modelDirectories'], …)`
- * (see `index.tsx`) and is INSTALLED here, which is what the seat, the label and
- * the dock badge all read afterwards.
- *
- * The directory itself is resolved lazily: the session scope is registered by
- * the Session plugin, and a render that happens one tick earlier must not pin an
- * empty directory for the rest of the page's life.
+ * The injected face of the model seat. `ctx.modelDirectories` may only be READ
+ * from a context that declares it: Cordis throws
+ * `cannot get property "modelDirectories" without inject` otherwise, and
+ * catching that silently leaves the seat with an empty catalog forever (the
+ * "正在读取模型目录" spinner). The service arrives through
+ * `ctx.inject(['slots', 'modelDirectories'], …)` (see `index.tsx`) and is
+ * INSTALLED here for the seat, the label and the dock badge.
  */
 
 import type { DirectoryState, ModelDirectory, ModelSelection } from './types.ts'
@@ -28,54 +16,31 @@ export interface ModelDirectories {
   directoryFor?: (sessionId: string) => ModelDirectory | undefined
 }
 
-/** Anything that may carry the service (the client context, or an injected scope). */
 export interface FaceHost {
   modelDirectories?: ModelDirectories
 }
 
-/**
- * The service installed by the deferred injection.
- *
- * Module scope on purpose: the label slot, the dock badge and the seat are
- * separate registrations whose owner props never include the client context, so
- * they cannot reach `ctx` themselves. One installation point serves them all.
- */
+/** Module scope on purpose: the seat, label and badge are separate registrations whose props never include `ctx`. */
 let installed: ModelDirectories | undefined
 
-/**
- * Remember the resolved `modelDirectories` service.
- * @param models - the service from an injected scope; ignored when absent.
- */
 export function installModelDirectories(models: ModelDirectories | undefined): void {
   if (models === undefined || models === null) return
   installed = models
 }
 
-/**
- * Forget the installed service (its owning scope unloaded).
- * @param models - the service that is going away; a later one is kept.
- */
 export function uninstallModelDirectories(models?: ModelDirectories | undefined): void {
   if (models !== undefined && models !== installed) return
   installed = undefined
 }
 
-/**
- * The service installed so far.
- * @returns the service, or undefined before the deferred injection fired.
- */
 export function installedModelDirectories(): ModelDirectories | undefined {
   return installed
 }
 
 /**
- * Pick the service from a host context, falling back to the installed one.
- *
  * The host read stays inside a `try`: a context that did not declare
  * `modelDirectories` throws, and that must degrade to "no catalog" rather than
  * crash the composer.
- * @param host - the client context or an injected scope.
- * @returns the service, when one is reachable.
  */
 export function modelDirectoriesOf(host: FaceHost | undefined): ModelDirectories | undefined {
   if (host !== undefined && host !== null) {
@@ -89,12 +54,6 @@ export function modelDirectoriesOf(host: FaceHost | undefined): ModelDirectories
   return installed
 }
 
-/**
- * Resolve one session's directory without throwing.
- * @param host - the client context (or anything carrying `modelDirectories`).
- * @param sessionId - the bound session.
- * @returns the directory, when the host serves one.
- */
 export function directoryFor(host: FaceHost | undefined, sessionId: string): ModelDirectory | undefined {
   if (typeof sessionId !== 'string' || sessionId === '') return undefined
   const models = modelDirectoriesOf(host)
@@ -107,11 +66,6 @@ export function directoryFor(host: FaceHost | undefined, sessionId: string): Mod
   }
 }
 
-/**
- * Read one directory snapshot.
- * @param directory - the session's directory.
- * @returns the snapshot, or an empty one before the catalog arrives.
- */
 export function snapshotOf(directory: ModelDirectory | undefined): DirectoryState {
   try {
     return directory?.store?.getSnapshot?.() ?? EMPTY_DIRECTORY
@@ -121,15 +75,10 @@ export function snapshotOf(directory: ModelDirectory | undefined): DirectoryStat
 }
 
 /**
- * A directory that re-resolves its target on every call.
- *
- * The store handle is stable (so React keeps one subscription) while the
- * delegate behind it is looked up again each time, which is what lets a seat
- * rendered before the session scope existed start working without a remount.
- * `load` and `select` delegate on every call for the same reason: a host that
- * appears after the first render must still be reachable.
- * @param resolve - the late lookup.
- * @returns a directory whose members delegate to the resolved one.
+ * A directory that re-resolves its target on every call: the store handle stays
+ * stable (so React keeps one subscription) while the delegate is looked up each
+ * time, which is what lets a seat rendered before the session scope existed
+ * start working without a remount.
  */
 export function createLazyDirectory(resolve: () => ModelDirectory | undefined): ModelDirectory {
   const store = {
@@ -146,8 +95,8 @@ export function createLazyDirectory(resolve: () => ModelDirectory | undefined): 
         bound = next
         const off = next?.store?.subscribe?.(listener)
         dispose = typeof off === 'function' ? off : undefined
-        // A late binding is a real change: tell the subscriber so the seat
-        // re-renders with the catalog it could not read a tick earlier.
+        // A late binding is a real change: re-render with the catalog that
+        // could not be read a tick earlier.
         if (settled && next !== undefined) listener()
         settled = true
       }
@@ -184,27 +133,18 @@ export function createLazyDirectory(resolve: () => ModelDirectory | undefined): 
 
 /** What every registration of this plugin receives through `inject`. */
 interface SeatInjected {
-  /** The session this occurrence is bound to (echoed for convenience). */
   sessionId: string
   /** The session's shared model directory (lazy until the scope exists). */
   directory: ModelDirectory
   /** Ensure the catalog is loaded (errors land on the directory's own status). */
   load: () => void
-  /** Submit a complete provider/model/effort selection. */
   select: (selection: ModelSelection) => Promise<boolean>
 }
 
 /**
- * Build the `inject` factory every registration of this plugin shares.
- *
- * The host is whichever carrier of `modelDirectories` is reachable: the explicit
- * `models` service when the deferred injection produced one, otherwise the
- * injected scope itself. That order matters — passing a scope that does not
- * expose the service (or an explicit `undefined`) is what left the seat with a
- * permanently empty catalog while the rest of the composer worked.
- * @param host - the client context captured at mount time.
- * @param models - the service resolved by the deferred injection, when known.
- * @returns `(sessionId) => SeatInjected`.
+ * Build the `inject` factory every registration of this plugin shares. Passing a
+ * scope that does not expose `modelDirectories` (or an explicit `undefined`) is
+ * what once left the seat with a permanently empty catalog.
  */
 export function createSeatFace(
   host: FaceHost | undefined,

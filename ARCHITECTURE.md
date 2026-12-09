@@ -1,0 +1,278 @@
+# ARCHITECTURE
+
+面向接手这个仓库的 AI 助手（以及人类维护者）。README 讲**用户怎么用**，本文讲**代码为什么长成这样**、**哪些地方不能凭直觉改**。
+
+改任何代码前，请先读完 [Trap list](#trap-list-先读这个)：这个仓库历史上一半的 bug 都来自「看名字推断用法、没读宿主实现」。
+
+---
+
+## 1. 一句话模型
+
+插件在**每一步开始之前**，按「当前模型的权重表」抽一个思考档位（`reasoningEffort`），写进宿主的模型选择，让这一步真正用那个档位跑。
+
+```
+宿主 agent-loop 准备一步
+   ↓
+插件在这个时点抽签 → agent.model.select(effort)
+   ↓
+宿主读到新的 selection，用该档位发起请求
+```
+
+插件**不修改消息内容**，只改选择；不发明档位，只从模型真实声明的档位里抽。
+
+---
+
+## 2. 目录与职责
+
+单文件不超过 250 行是硬约束。职责边界如下。
+
+### `src/shared/` —— 两端共用
+
+| 文件 | 职责 |
+| --- | --- |
+| `types.ts` | 唯一的公共类型中心。`TierId` / `StatePayload` / `SessionEntry`(服务端会话记录) / `SessionMode` 等 |
+| `math.ts` | 纯函数：权重归一化、加权抽样。无副作用，可单测 |
+| `ids.ts` | **两个不同的 sessionId 提取函数**，见 §5 |
+
+### `src/server/` —— 服务端
+
+| 文件 | 职责 |
+| --- | --- |
+| `index.ts` | 插件入口：`inject` 声明、`apply()`、装配所有模块、注册投影与路由。只做组装 |
+| `controller.ts` | 核心：`decideAndApply`（抽签并应用）、`adoptModelSwitch`（接管切模型） |
+| `hooks.ts` | 挂宿主事件：`agent/inbox/claimed`、`session/event(step/end)`、`llm/stream` |
+| `effort.ts` | 能力表：向 adapter 询问某个 provider/model 真实支持哪些档位，带缓存 |
+| `sampler.ts` | 抽签策略与 `agent.model.select()` 的写入 |
+| `session-state.ts` | 会话级状态：`stateOf(agent)`、手动选档与自动抽签的区分 |
+| `store.ts` | 模型节点存储（`models[modelKey]` + `sessions[sid]`），纯内存 |
+| `runtime.ts` | 会话运行时计数器（draws / 最近一次），**永不落盘** |
+| `profile.ts` | 三层解析：会话记录 → 模型默认 → 动态初始化 |
+| `persistence.ts` | 单文件 JSON 原子写、防抖、损坏恢复、容量裁剪入口 |
+| `state-file.ts` | 状态文档的 schema 校验与 `applyLimits` |
+| `payload.ts` | 组装 UI 读的 payload（纯投影，无缓存无写入） |
+| `patch.ts` | 把前端 body 解析成 `SessionPatch`（纯函数） |
+| `hits.ts` | 命中投影：折叠 `model/selection` 得到分模型分档位计数 |
+| `routes.ts` | HTTP 路由（`/state` `/stats` `/storage`），`?session=` 契约 |
+| `config.ts` | 插件配置 schema、默认值、设置桥接 |
+| `log.ts` | 日志（走 `ctx.logger`，不是 console） |
+| `stream.ts` | `llm/stream` 拦截：把 `reasoningEffort` 镜像到 `thinking` 字段 |
+| `tool.ts` | 工具失败判定、人类消息判定 |
+| `objects.ts` | `asObject<T>` 类型收窄 |
+
+### `src/client/` —— 浏览器端
+
+| 文件 | 职责 |
+| --- | --- |
+| `index.tsx` | 插件入口：`inject` 声明、注册 slot |
+| `entries.tsx` | slot 路由分发 |
+| `api.ts` | `stateStore` / `statsStore`（可观察 store）+ 轮询 |
+| `store.ts` | 通用 store 基础设施（`Store<T>` / `createStore`） |
+| `http.ts` | fetch 封装、`?session=` 拼接、滑块写盘防抖 |
+| `catalog.ts` | 模型目录类型与 `modelNameOf` / `reasoningOf`（唯一权威实现） |
+| `display.ts` | payload → 显示行的纯投影 |
+| `hooks.ts` | `useSessionState` 等 React hook |
+| `seat/` | 接管宿主的**模型选择器**（seat 机制），含模型面板、档位面板、Stochastic 面板 |
+| `ComposerDockBadge.tsx` | 输入框底部徽章 + 命中次数弹层 |
+| `settings.tsx` | 设置页卡片 |
+| `locale.ts` | 中英文案 |
+| `css.ts` | 注入的样式 |
+
+---
+
+## 3. 关键流程
+
+### 3.1 每一步的抽签（`controller.ts#decideAndApply`）
+
+1. 读 `agent.model.current()` 拿 provider/model/当前档位
+2. `noteSelection()` 记住宿主刚读到的选择 —— 供后续区分「切模型」和「手动选档」
+3. 向能力表要 `offered`（该模型真实支持的档位）
+4. 读一次性的 `toolError` 标志并清零（一次失败只影响一步）
+5. **会话未开启采样 → 直接返回，绝不覆盖用户手选**
+6. `offered` 为空/未知 → 不抽签、不改写
+7. `decideWeighted()` 抽档位；首步可强制、工具报错可强制
+8. 手选档位只能被**调低**，不能被抽签抬高
+9. `agent.model.select()` 写入 → 回读确认，没生效则记日志
+
+### 3.2 切模型的接管（`controller.ts#adoptModelSwitch`）
+
+宿主在切模型时会把档位设成**新模型的默认档位**，因此 `model/selection` 里档位也变了 —— 看起来像用户手动选档。区分办法见 §5 和 trap list。接管流程：解析新模型档位 → 初始化/加载配置 → 立即抽签 → 写回。
+
+### 3.3 命中统计（`hits.ts`）
+
+**不写任何插件自有记录。** 每次抽签都会经由 `agent.model.select()` 在会话日志里留下 `model/selection` 事件，插件注册一个会话投影去折叠它：
+
+```ts
+ctx.inject(['sessionProjections'], (innerCtx) => {
+  const registry = innerCtx.sessionProjections
+  registry.register({ key: 'dshStochasticThinking', stateSchema, init, apply, stateVersion: 1 })
+})
+```
+
+- `apply` 对无关事件**必须返回同一引用**（否则投影框架会重复渲染）
+- 投影在会话恢复时重放日志 → 计数天然跨重启保留
+- 内存计数器（`runtime.ts`）只在投影尚未注册、或宿主没有该服务时兜底
+
+---
+
+## 4. 数据流与存储
+
+### 4.1 三层解析（`profile.ts#resolveProfile`）
+
+```
+sessions[sid]  →  models[modelKey]  →  按 weightInitMode 动态生成（不落盘）
+   会话覆盖           模型默认                没存过时的初始值
+```
+
+**双写**：用户改一次配置，同时写会话记录和模型默认，新会话继承模型默认。
+
+### 4.2 存储文件
+
+`<DSH_HOME>/dsh-stochastic-thinking.json`，单文件。规则：
+
+- 原子写（临时文件 + rename）
+- 200 ms 防抖
+- 损坏文件改名 `.corrupt-<时间戳>` 后重建，**不阻断启动**
+- **容量裁剪只在每次写盘时执行**，不在启动时 —— 启动只读，绝不改写用户文件
+- **`dispose` 里绝不删除文件**；「清空」= 写回空文档，文件仍在
+- **绝不根据模型目录自动删除模型记录**（网络抖动会误删）
+
+### 4.3 抽签不算偏好
+
+抽中只更新计数器和 `updatedAt`，**绝不**创建会话配置记录。否则每次抽签都会污染存储。
+
+---
+
+## 5. 结构性易错点
+
+### 两个 `sessionIdOf`，故意不同
+
+| 位置 | 读什么 | 字段优先级 |
+| --- | --- | --- |
+| `shared/ids.ts#slotSessionIdOf`（client） | slot props | `sessionId` → `session.sessionId` → `session.id` |
+| `shared/ids.ts#agentSessionIdOf`（server） | live agent | `session.id` → `sessionId` → `id` |
+
+**不要合并成一个。** 客户端测试要求 `{ id: 'x' }` 返回 `''`（slot 的 `id` 是 cell key，不是 session id，用过它会产生 `?session=stochastic-thinking` 这种幽灵请求）；服务端 mock 是 `{ id, session: { id } }`，只能按服务端顺序命中。强行统一会让混合对象取值翻转。
+
+### 两个 `hitsOf`，故意不同
+
+| 函数 | 数据源 | 模型排序 |
+| --- | --- | --- |
+| `hits.ts#hitsOfProjection` | 会话投影（持久） | 折叠顺序（首次出现） |
+| `runtime.ts#hitsOfCounters` | 内存计数器 | 最近使用优先 |
+
+**不要为了"看起来没重复"而统一排序。** 前者是主路径（跨重启），后者只在投影不可用时兜底。
+
+### 两个 `SessionEntry`
+
+- `shared/types.ts#SessionEntry` —— 服务端会话记录（id/weights/draws…）
+- `client/api.ts#SessionStateEntry` —— 客户端 store 条目（status/data/error）
+
+名字已区分，**改的时候看清楚在哪个文件**。
+
+---
+
+## Trap list（先读这个）
+
+按「踩过的坑和代价」排序。每条都是真实事故。
+
+### 1. Cordis 服务只能 `ctx.get()`，裸读必抛
+
+```ts
+ctx.sessionProjections        // ❌ throws "cannot get property ... without inject"
+ctx['sessionProjections']     // ❌ 计算属性同样被 Proxy 拦截
+ctx.sessionProjections?.x     // ❌ 可选链也抛，判空也抛
+ctx.get('sessionProjections') // ✅ 唯一安全读法
+```
+
+- 必需依赖写进 `export const inject = [...]`
+- 可选依赖用 `ctx.inject(['name'], cb)`，回调在服务就绪后才执行
+- **不要写「安全探测」辅助函数**：本项目曾有一个 `service()` 助手，它自己就是 bug 源 —— 内部用 `host[serviceName]` 裸读，带着它要防的问题
+
+### 2. 插件不得 `import` 宿主包
+
+插件 bundle 解析不到 `@deepseek-ai/dsh-*`（宿主包只在 DSH 自己的 node_modules）。需要宿主 facility 时靠注入的服务名，或直接构造它要求的普通对象。
+
+`defineDomain` 只校验并原样返回，所以 storage domain spec 可以直接构造，无需 import。
+
+### 3. 不给自定义记录另开存储
+
+曾用 `appendPluginRecord` 写抽签记录，约 450 行代码，全是 bug：
+- `Session.append()` 会静默丢弃第三参数的 `ignorable`
+- `appendPluginRecord` 是 `@deepseek-ai/dsh-session` 的**自由函数**，不是 `Session` 方法
+- 最致命：**数据本来就是重复的** —— `model/selection` 已经完整记录了每次抽签
+
+结论：**永远优先折叠宿主已有事件**，不要双写。
+
+### 4. 抽签时点不能挪到 `agent/pre-step`
+
+`dsh-agent-loop` 在私有 `preStep()` 的**开头**读 `agent.model.current()`，之后才分发 `agent/pre-step`。写在瀑布里 = 影响**下一步**，当步不变。
+
+正确时点（两者都先于那次读取）：
+- `agent/inbox/claimed` —— 覆盖开启新 turn 的一步
+- `session/event` 的 `step/end` —— 覆盖不 claim 输入的普通工具续步
+
+### 5. 档位只能从 `resolveModelInfo` 读
+
+`llm.listModels()` 返回的 `LlmModelInfo` **没有** `reasoning` 字段。档位只在：
+
+```ts
+llm.resolveModelInfo(provider, model).reasoning.efforts
+```
+
+拿不到真实档位时**不抽签、不改写**。曾有一份 `FALLBACK_EFFORTS` 兜底表，已彻底删除 —— 猜出来的档位会让 provider 直接报错。
+
+### 6. `offered` 的 `undefined` 和 `[]` 含义不同
+
+- `undefined` = 还没解析出来 → 不动
+- `[]` = 该模型确实没有可选档位 → 不动
+
+两者都「不动」，但**原因不同**，日志要能区分。
+
+### 7. 切模型会被误判成手动选档
+
+宿主切模型时把档位设成新模型默认值，`model/selection` 里 `reasoningEffort` 也变。只比对前后状态无法区分。
+
+正确判定：**看该档位是否来自插件自己的抽样**。并且 `stochasticActive` 是**会话级**的 —— 同一会话换任何模型都保持开启。
+
+### 8. `stochasticActive` 默认必须是 `false`
+
+曾把它错设成 `true`，导致所有从未配置过的会话都被当成 Stochastic 模式在采样。
+
+### 9. `llm/stream` listener 必须返回 `AsyncIterable`
+
+返回 `Promise` 会让 `yield*` 抛 `is not async iterable`。禁用状态下也要返回**可消费**的流。
+
+### 10. 测试必须挂真实 Cordis `Context`
+
+纯 mock 桩发现不了 Proxy 的严格性。`test/cordis.test.js` 用真实的 `@deepseek-ai/cordis`，通过 `root.plugin(...)` 真正挂载插件。
+
+**判断一个测试是否有效的方法：先让它对着旧代码跑一遍，确认它会失败。** 通过本身不能证明什么。
+
+### 11. 测试从 `dist/` 加载
+
+改完源码必须先 `node build.mjs` 再 `node --test`。Node 不能直接 import `.tsx`。
+
+---
+
+## 6. 开发与验证
+
+```bash
+node build.mjs                                        # 产出 dist/index.js, dist/client.js, dist/client-test.js
+node node_modules/typescript/bin/tsc -p tsconfig.json --noEmit
+node --test test/*.test.js                            # 必须先 build
+```
+
+当前基线：**typecheck 0 错、128 个测试全过**。任何改动都要保持这个基线。
+
+类型 shim 在 `types/shims.d.ts` 手写（没有 `@types/node`，因为浏览器 bundle 与 `src/` 共用）。要用新的 Node API 需要先在 shim 里声明。
+
+---
+
+## 7. 改动纪律
+
+1. **先读宿主实现，再动手。** 不确定的行为用 `node` 动态 import 宿主 `lib/index.js` 实测，不要猜。
+2. **改动规模受控。** 拒绝在单文件里追加逻辑；超过 250 行先拆职责。
+3. **消除重复优先于拆分文件。** 同一个逻辑有两个副本 = 未来两处都要修，且必然漏一处。
+4. **注释只写「为什么」。** `@param x - the x` 这类复述签名的话不要写。当前注释率约 20%，往上加要有理由。
+5. **导出面最小化。** 只在文件内用的符号不要 `export`。
+6. **验证要真跑。** tsc + build + test 三条都过才算完成；涉及行为变更的要先写一个会失败的测试。

@@ -5,13 +5,7 @@
  * `dsh-agent-loop` reads `agent.model.current()` at the START of its private
  * `preStep()` and only afterwards dispatches the `agent/pre-step` waterfall, so a
  * selection written from `agent/pre-step` belongs to the NEXT step. The two
- * moments that precede that read are used instead (see `hooks.ts`), and this
- * controller is synchronous by design: the loop reads the selection immediately
- * after the event that triggers it.
- *
- * Only the draw and the assembly live here. The payloads the browser reads are
- * projected in `payload.ts`, and a front-end body is parsed in `patch.ts`, so
- * this file stays the one place that decides anything.
+ * moments that precede that read are used instead (see `hooks.ts`).
  */
 
 import { LOG_PREFIX, type LastDecision, type SessionTierHits, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
@@ -24,72 +18,48 @@ import { applySelection, decideWeighted } from './sampler.ts'
 import { modelKeyOf, type SessionStore } from './store.ts'
 import { buildStatePayload, buildStatsPayload } from './payload.ts'
 import { parseStatePatch } from './patch.ts'
+import type { SessionIdFields } from '../shared/ids.ts'
+import { agentSessionIdOf } from '../shared/ids.ts'
 
-/** The fields of the live agent this controller touches. */
-export interface LiveAgent {
-  id?: string
-  sessionId?: string
-  session?: { id?: string }
+export interface LiveAgent extends SessionIdFields {
   model?: {
     current?: () => { provider?: string; model?: string; reasoningEffort?: string } | undefined
     select?: (selection: { provider?: string; model?: string; reasoningEffort: TierId }) => void
   }
 }
 
-/** Session id of the step's agent, when it is known. */
-export function sessionIdOf(agent: LiveAgent | undefined): string {
-  const id = agent?.session?.id ?? agent?.sessionId ?? agent?.id
-  return typeof id === 'string' ? id : ''
-}
+/** The client reads slot props instead — a different contract, so each side keeps its own reader. */
+export const sessionIdOf = agentSessionIdOf
 
-/** Everything the controller needs from the mounted plugin fiber. */
-interface ControllerDeps {
+/** The ONE dependency shape of the server half: `payload.ts` narrows it with `Pick`. */
+export interface ControllerDeps {
   config: PluginConfig
   sessions: SessionStore
   stats: StatsRecorder
   capabilities: CapabilityTable
   log: Sink
-  /** Look up the live agent driving a session. */
   agentOf(sessionId: string): LiveAgent | undefined
-  /**
-   * Write-through hook: called after a patch, so the change reaches the state
-   * file. Omitted by tests and by hosts without a home directory, where state
-   * simply stays in memory.
-   */
+  /** Write-through hook; omitted by tests and hosts without a home directory. */
   persist?(sessionId: string, modelKey: string): void
   /**
-   * The per-model hit breakdown, folded from the session log by a projection.
-   *
-   * Reading the log is the only way the counts survive a restart: memory dies
-   * with the process. Returns undefined while the projection is not registered
-   * yet, in which case the in-memory counters answer.
+   * Folded from the session log by a projection: reading the log is the only way
+   * the counts survive a restart. Undefined while the projection is unregistered,
+   * in which case the in-memory counters answer.
    */
   hitsOfSession?(sessionId: string, session: unknown): SessionTierHits | undefined
 }
 
-/** The step controller. */
 export interface StepController {
-  /** Draw, log, and apply the effort for the step that is about to run. */
   decideAndApply(agent: LiveAgent | undefined, firstStep: boolean): void
-  /** Take over a model switch in a conversation that is sampling. */
   adoptModelSwitch(sessionId: string, modelKey: string): void
-  /** The live state payload the composer panel reads. */
   statePayload(sessionId: string): StatePayload
-  /** The draw statistics the `/stats` route serves. */
   statsPayload(sessionId: string): StatsSnapshot
-  /** Apply one front-end patch to a session's state. */
   applyStatePatch(sessionId: string, body: unknown): StatePayload
 }
 
-/**
- * Mount the controller.
- * @param deps - the mounted fiber's parts.
- * @returns the controller.
- */
 export function createController(deps: ControllerDeps): StepController {
   const { config, sessions, stats, capabilities } = deps
 
-  /** The `provider/model` key of a step's agent. */
   const modelKeyOfAgent = (agent: LiveAgent | undefined): string => modelKeyOf(
     agent?.model?.current?.()?.provider,
     agent?.model?.current?.()?.model,
@@ -102,22 +72,19 @@ export function createController(deps: ControllerDeps): StepController {
 
     const sessionId = sessionIdOf(agent)
     const modelKey = modelKeyOf(current.provider, current.model)
-    // Remember what the loop just read, so a later `model/selection` event can
-    // tell a route switch apart from a real hand-picked tier.
+    // Remember what the loop just read, so a later `model/selection` can tell a
+    // route switch apart from a real hand-picked tier.
     noteSelection(agent, current)
-    // The draw may only use the efforts the adapter really advertises for this
-    // exact route. `undefined` means "not resolved yet" and `[]` means "this
-    // model exposes no selectable effort": in both cases the step runs with the
-    // selection it already has.
+    // `undefined` means "not resolved yet" and `[]` means "no selectable effort":
+    // in both cases the step runs with the selection it already has, because a
+    // step with no rewrite is correct and an unsupported effort fails the turn.
     const offered = capabilities.offered(current.provider, current.model)
     const mode = sessions.mode(sessionId, modelKey, { offered })
-    // Read the one-shot failure flag, then clear it: a failure informs exactly
-    // one step, and the read must happen before the clear.
+    // The failure flag informs exactly one step, so it is read before the clear.
     const state = stateOf(agent)
     const toolError = state.toolError
     state.toolError = false
-    // A session that is not sampling keeps whatever the user selected: the
-    // plugin only ever rewrites the selection for a session that asked for it.
+    // A session that is not sampling keeps whatever the user selected.
     if (!mode.stochasticActive) return
     if (offered === undefined || offered.length === 0) {
       deps.log(`${LOG_PREFIX} no advertised reasoning effort for ${current.provider}/${current.model} — leaving the selection untouched`)
@@ -125,17 +92,15 @@ export function createController(deps: ControllerDeps): StepController {
     }
 
     const decision = decideWeighted(mode, offered, { firstStep, toolError })
-    // A step may be LOWERED to a cheaper tier than the one the user picked by
-    // hand, but never raised above it.
+    // A step may be LOWERED below the hand-picked tier, but never raised above it.
     const manual = manualEffortOf(agent)
     const wanted = manual !== undefined && decision.think && !decision.forced ? manual : decision.effort
     const applied = resolveEffort(wanted, offered)
 
     stats.record(decision)
     sessions.patch(sessionId, modelKey, { record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll } })
-    // "Use it or lose it": actually drawing on a model refreshes the recency of
-    // both the model node and this conversation's record, so the size limits
-    // evict what is genuinely idle. Memory only — the next config change writes it.
+    // "Use it or lose it": a draw refreshes the recency of the model node and of
+    // this conversation's record, so the size limits evict what is genuinely idle.
     sessions.touch(sessionId, modelKey)
     sessions.remember({
       mode: 'stochastic',
@@ -152,8 +117,7 @@ export function createController(deps: ControllerDeps): StepController {
       deps.log(`${LOG_PREFIX} could not apply effort ${applied}: ${message}`)
     })
     // Read the selection back so the log states what the NEXT step will really
-    // send: a write that did not land is visible here instead of only in the
-    // model's behaviour.
+    // send: a write that did not land is visible here, not only in the model.
     const confirmed = (() => {
       try {
         return agent.model?.current?.()?.reasoningEffort
@@ -170,19 +134,13 @@ export function createController(deps: ControllerDeps): StepController {
    * Take over a model switch in a conversation that is sampling.
    *
    * The host re-derives the tier from the new model when the route changes, so the
-   * arriving tier is that model's default, not a user choice. When this
-   * conversation is sampling, the plugin does what it does on every step:
-   * resolve the new model's profile (stored record, or the initialization
-   * strategy when it has none) and immediately draw a tier for it. The result is
-   * that "keep the tier, switch the model" behaves exactly like "keep the model,
-   * switch the tier".
+   * arriving tier is that model's default, not a user choice — it must never be
+   * read as a hand pick. Sampling therefore draws for the new model immediately,
+   * making "keep the tier, switch the model" behave like the reverse.
    *
-   * A brand-new model has no capability entry yet, and `offered()` is a
-   * synchronous cache read. Asking the adapter is therefore part of adopting the
-   * switch: without it the draw is skipped and the host's default tier stays.
-   * @param sessionId - the conversation whose model changed.
-   * @param modelKey - the `provider/model` it switched to.
-   * @returns a promise that settles once the switch has been handled.
+   * A brand-new model has no capability entry and `offered()` is a synchronous
+   * cache read, so the adapter must be asked here: without it the draw is skipped
+   * and the host's default tier stays.
    */
   const adoptModelSwitch = async (sessionId: string, modelKey: string): Promise<void> => {
     if (!config.enabled) return
@@ -192,7 +150,6 @@ export function createController(deps: ControllerDeps): StepController {
     if (current === undefined) return
     const offered = await capabilities.resolve(current.provider, current.model)
     const mode = sessions.mode(sessionId, modelKey, { offered })
-    // Not our selection: the user is on fixed tiers, so nothing is overridden.
     if (!mode.stochasticActive) return
     if (offered === undefined || offered.length === 0) {
       deps.log(`${LOG_PREFIX} no advertised reasoning effort for ${modelKey} — leaving the selection untouched`)
@@ -201,8 +158,6 @@ export function createController(deps: ControllerDeps): StepController {
     // The host may have moved on while the adapter was being asked.
     const still = agent.model?.current?.()
     if (still === undefined || modelKeyOf(still.provider, still.model) !== modelKey) return
-    // The profile is initialized (or loaded) for the new model here, so its entry
-    // exists in the state file from the first switch onward.
     const decision = decideWeighted(mode, offered, { firstStep: false, toolError: false })
     const applied = resolveEffort(decision.effort, offered)
     sessions.patch(sessionId, modelKey, {
@@ -246,5 +201,4 @@ export function createController(deps: ControllerDeps): StepController {
   }
 }
 
-/** The last decision and draw counters the stats card prints. */
 export type { LastDecision }
