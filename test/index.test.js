@@ -208,7 +208,7 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
   const agents = []
   const ctx = {
     on(event, listener) {
-      ;(listeners[event] ??= []).push(listener)
+      listeners[event].push(listener)
       return () => {}
     },
     get(service) {
@@ -231,7 +231,7 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
     },
   }
   const emit = (event, ...args) => {
-    for (const listener of listeners[event] ?? []) listener(...args)
+    for (const listener of listeners[event]) listener(...args)
   }
   /** Wait for the async capability prime to settle. */
   const ready = async () => {

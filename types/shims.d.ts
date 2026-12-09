@@ -56,28 +56,12 @@ declare module 'node:os' {
 declare module 'node:path' {
   export function join(...parts: string[]): string
   export function dirname(path: string): string
-  /** Split a path into its root, so an ancestor walk knows where to stop. */
-  export function parse(path: string): { root: string; dir: string; base: string }
-}
-
-declare module 'node:url' {
-  /** `file://` URL of a filesystem path, which is what `import()` accepts. */
-  export function pathToFileURL(path: string): { href: string }
-  /** The filesystem path a `file://` URL points at. */
-  export function fileURLToPath(url: string | { href: string }): string
 }
 
 /** The subset of `process` used outside the browser bundle. */
 declare const process: {
   env: Record<string, string | undefined>
   pid: number
-  /** `argv[1]` is the CLI entry point, which locates the running install. */
-  argv: string[]
-}
-
-/** The subset of `import.meta` the server bundle reads. */
-interface ImportMeta {
-  url: string
 }
 
 /** The subset of Node's timer handle type. */

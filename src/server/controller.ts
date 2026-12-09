@@ -13,7 +13,6 @@
 import { normalizeWeightsOver } from '../shared/math.ts'
 import { LOG_PREFIX, type LastDecision, type SessionTierHits, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
 import { manualEffortOf, noteSelection, stateOf } from './session-state.ts'
-import { appendDraw, withRecordWriter } from './draw-log.ts'
 import type { CapabilityTable } from './effort.ts'
 import { resolveEffort } from './effort.ts'
 import type { PluginConfig } from './config.ts'
@@ -25,7 +24,7 @@ import { modelKeyOf, type SessionPatch, type SessionStore } from './store.ts'
 export interface LiveAgent {
   id?: string
   sessionId?: string
-  session?: { id?: string; [key: symbol]: unknown }
+  session?: { id?: string }
   model?: {
     current?: () => { provider?: string; model?: string; reasoningEffort?: string } | undefined
     select?: (selection: { provider?: string; model?: string; reasoningEffort: TierId }) => void
@@ -54,33 +53,13 @@ export interface ControllerDeps {
    */
   persist?(sessionId: string, modelKey: string): void
   /**
-   * The hit breakdown for one session, read from the registered projection.
+   * The per-model hit breakdown, folded from the session log by a projection.
    *
-   * A projection is the supported way to observe committed events: it folds the
-   * log on resume, so the breakdown survives a restart without the plugin
-   * touching the deprecated synchronous log readers. Returns undefined when the
-   * projection is not registered yet, in which case the in-memory counters serve.
+   * Reading the log is the only way the counts survive a restart: memory dies
+   * with the process. Returns undefined while the projection is not registered
+   * yet, in which case the in-memory counters answer.
    */
   hitsOfSession?(sessionId: string, session: unknown): SessionTierHits | undefined
-  /**
-   * The host's `appendPluginRecord`, captured once from the loaded host module.
-   *
-   * Draw records go into the session log, and this free function is the only
-   * writer that stamps the `ignorable` marker. It is passed in rather than
-   * imported because a plugin bundle cannot resolve host packages, and it is
-   * attached to the session object so `appendDraw` finds it without the
-   * controller having to thread it through every call. Read through a getter:
-   * the module load is still in flight when the first steps run.
-   */
-  recordWriter?(): unknown
-  /**
-   * Report a draw that could not be written to the log.
-   *
-   * Counters that fail silently are the bug this hook exists to prevent: the
-   * badge then says "no draws yet" while the steps clearly ran. Reported as a
-   * warning, independent of the debug `log` switch.
-   */
-  warn?(line: string): void
 }
 
 /** The step controller. */
@@ -98,49 +77,12 @@ export interface StepController {
 }
 
 /**
- * Combine the projected history with the live counters.
- *
- * The projection already includes every draw committed since the session was
- * loaded, so the in-memory counters are only needed while the projection is
- * unregistered — merging them unconditionally would double-count. The rule is
- * therefore: the projection wins when it has any history for this session;
- * otherwise the live counters answer.
- * @param projected - the breakdown folded from the session log, when available.
- * @param live - the in-memory breakdown.
- * @returns the breakdown the UI should render.
- */
-function mergeHits(projected: SessionTierHits | undefined, live: SessionTierHits): SessionTierHits {
-  if (projected === undefined) return live
-  return projected.models.length > 0 ? projected : live
-}
-
-/**
  * Mount the controller.
  * @param deps - the mounted fiber's parts.
  * @returns the controller.
  */
 export function createController(deps: ControllerDeps): StepController {
   const { config, sessions, stats, capabilities } = deps
-
-  /**
-   * Commit one draw to the session log, reporting a failure.
-   *
-   * The record is the only durable copy of the draw; the in-memory counters die
-   * with the process. A silent failure therefore shows up as an empty breakdown
-   * after every restart, which is indistinguishable from "the plugin never ran".
-   * @param agent - the step's agent, whose session receives the record.
-   * @param event - the draw to commit.
-   */
-  const commitDraw = (agent: LiveAgent | undefined, event: Parameters<typeof appendDraw>[1]): void => {
-    const session = agent?.session
-    if (session === undefined || session === null) {
-      deps.warn?.(`${LOG_PREFIX} draw for ${event.modelKey} not recorded: the step has no session`)
-      return
-    }
-    withRecordWriter(session, deps.recordWriter?.())
-    const failure = appendDraw(session, event)
-    if (failure !== undefined) deps.warn?.(`${LOG_PREFIX} draw for ${event.modelKey} not recorded: ${failure}`)
-  }
 
   /** The `provider/model` key of a step's agent. */
   const modelKeyOfAgent = (agent: LiveAgent | undefined): string => modelKeyOf(
@@ -186,16 +128,6 @@ export function createController(deps: ControllerDeps): StepController {
 
     stats.record(decision)
     sessions.patch(sessionId, modelKey, { record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll } })
-    // Durable copy: the session log outlives the process, which is how the host's
-    // own step counts survive a restart. Memory alone lost the breakdown on every
-    // restart, which is exactly what the badge showed as "no draw yet".
-    commitDraw(agent, {
-      modelKey,
-      effort: applied ?? null,
-      reason: decision.reason,
-      roll: decision.roll,
-      at: Date.now(),
-    })
     // "Use it or lose it": actually drawing on a model refreshes the recency of
     // both the model node and this conversation's record, so the size limits
     // evict what is genuinely idle. Memory only — the next config change writes it.
@@ -276,13 +208,6 @@ export function createController(deps: ControllerDeps): StepController {
       record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll },
     })
     sessions.touch(sessionId, modelKey)
-    commitDraw(agent, {
-      modelKey,
-      effort: applied ?? null,
-      reason: decision.reason,
-      roll: decision.roll,
-      at: Date.now(),
-    })
     deps.log(`${LOG_PREFIX} adopted model switch to ${modelKey}: ${decision.reason} -> ${applied ?? 'off'}`)
     applySelection(agent, current, applied, (message) => {
       deps.log(`${LOG_PREFIX} could not apply effort ${applied} after a model switch: ${message}`)
@@ -337,9 +262,9 @@ export function createController(deps: ControllerDeps): StepController {
       stats: stats.snapshot(),
       lastDecision: sessions.lastDecision(),
       // The projection is the durable source (it replays the log on resume); the
-      // in-memory counters cover the window before it is registered and the
-      // draws made since the process started.
-      hits: mergeHits(deps.hitsOfSession?.(sessionId, agent?.session), sessions.hits(sessionId)),
+      // in-memory counters cover the window before it registers and a host with
+      // no projection service.
+      hits: deps.hitsOfSession?.(sessionId, agent?.session) ?? sessions.hits(sessionId),
     }
   }
 

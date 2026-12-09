@@ -52,7 +52,6 @@ export interface LoggerHost {
 export function pluginLogger(host: LoggerHost, name: string): PluginLogger | undefined {
   // `ctx.logger` is a Cordis injectable getter: reading it on a fiber that did not
   // declare `logger` in `inject` THROWS, so the probe itself must be guarded.
-  // `ctx.get('logger')` is the supported path and answers `undefined` instead.
   const direct = (() => {
     try {
       return host.logger
@@ -113,26 +112,6 @@ export function createLogger(enabled: boolean, logger?: PluginLogger): Sink {
     if (!enabled) return
     try {
       target.info('%s', line)
-    } catch {
-      // A disposed logger must never fail a model step.
-    }
-  }
-}
-
-/**
- * Build a WARNING sink that ignores the `log` config switch.
- *
- * `log` is a debugging aid: a broken counter is not. Reporting the latter must
- * therefore not depend on the former, or the default configuration silently
- * hides exactly the failures nobody can see any other way.
- * @param logger - the `ctx.logger(name)` facade from the host.
- * @returns a sink that never throws and never writes to stdout.
- */
-export function createWarning(logger?: PluginLogger): Sink {
-  const target = logger ?? SILENT_LOGGER
-  return (line: string): void => {
-    try {
-      target.warn('%s', line)
     } catch {
       // A disposed logger must never fail a model step.
     }

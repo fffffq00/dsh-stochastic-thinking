@@ -24,7 +24,7 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
   const listeners = { 'agent/inbox/claimed': [], 'session/event': [], 'llm/models-updated': [], 'llm/adapters-updated': [], 'llm/stream': [] }
   const agents = []
   const ctx = {
-    on(event, listener) { (listeners[event] ??= []).push(listener); return () => {} },
+    on(event, listener) { listeners[event].push(listener); return () => {} },
     get(service) {
       if (service === 'agents') return { get: id => agents.find(a => a.id === id), list: () => [...agents] }
       if (service === 'llm') {
