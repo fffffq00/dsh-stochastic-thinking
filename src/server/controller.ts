@@ -58,6 +58,8 @@ export interface ControllerDeps {
 export interface StepController {
   /** Draw, log, and apply the effort for the step that is about to run. */
   decideAndApply(agent: LiveAgent | undefined, firstStep: boolean): void
+  /** Take over a model switch in a conversation that is sampling. */
+  adoptModelSwitch(sessionId: string, modelKey: string): void
   /** The live state payload the composer panel reads. */
   statePayload(sessionId: string): StatePayload
   /** The draw statistics the `/stats` route serves. */
@@ -151,6 +153,51 @@ export function createController(deps: ControllerDeps): StepController {
     }
   }
 
+  /**
+   * Take over a model switch in a conversation that is sampling.
+   *
+   * The host re-derives the tier from the new model when the route changes, so the
+   * arriving tier is that model's default, not a user choice. When this
+   * conversation is sampling, the plugin does what it does on every step:
+   * resolve the new model's profile (stored record, or the initialization
+   * strategy when it has none) and immediately draw a tier for it. The result is
+   * that "keep the tier, switch the model" behaves exactly like "keep the model,
+   * switch the tier".
+   * @param sessionId - the conversation whose model changed.
+   * @param modelKey - the `provider/model` it switched to.
+   */
+  const adoptModelSwitch = (sessionId: string, modelKey: string): void => {
+    if (!config.enabled) return
+    const agent = deps.agentOf(sessionId)
+    if (agent === undefined || agent === null) return
+    const current = agent.model?.current?.()
+    if (current === undefined) return
+    const offered = capabilities.offered(current.provider, current.model)
+    const mode = sessions.mode(sessionId, modelKey, { offered })
+    // Not our selection: the user is on fixed tiers, so nothing is overridden.
+    if (!mode.stochasticActive) return
+    if (offered === undefined || offered.length === 0) {
+      deps.log(`${LOG_PREFIX} no advertised reasoning effort for ${modelKey} — leaving the selection untouched`)
+      return
+    }
+    // The profile is initialized (or loaded) for the new model here, so its entry
+    // exists in the state file from the first switch onward.
+    const decision = decideWeighted(mode, offered, { firstStep: false, toolError: false })
+    const applied = resolveEffort(decision.effort, offered)
+    sessions.patch(sessionId, modelKey, {
+      // Persist the initialized profile the moment the model is adopted.
+      weights: mode.weights,
+      firstTurnEffort: mode.firstTurnEffort,
+      toolErrorEffort: mode.toolErrorEffort,
+      record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll },
+    })
+    sessions.touch(sessionId, modelKey)
+    deps.log(`${LOG_PREFIX} adopted model switch to ${modelKey}: ${decision.reason} -> ${applied ?? 'off'}`)
+    applySelection(agent, current, applied, (message) => {
+      deps.log(`${LOG_PREFIX} could not apply effort ${applied} after a model switch: ${message}`)
+    })
+  }
+
   const statePayload = (sessionId: string): StatePayload => {
     const agent = deps.agentOf(sessionId)
     const current = (() => {
@@ -203,6 +250,7 @@ export function createController(deps: ControllerDeps): StepController {
 
   return {
     decideAndApply,
+    adoptModelSwitch,
     statePayload,
     statsPayload() {
       return { ...stats.snapshot(), lastDecision: sessions.lastDecision() }

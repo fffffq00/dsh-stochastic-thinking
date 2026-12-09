@@ -132,6 +132,15 @@ export interface SessionEventDeps {
   decideStep(agent: unknown, firstStep: boolean, where: string): void
   /** Turn Stochastic mode off for one session after a manual pick. */
   detachStochastic(sessionId: string): void
+  /**
+   * The user switched models. When this conversation is sampling, the plugin
+   * takes over the new route: it initializes (or loads) that model's profile and
+   * writes a freshly sampled tier, so the switch behaves exactly like keeping the
+   * model and changing the tier.
+   * @param sessionId - the conversation whose model changed.
+   * @param modelKey - the `provider/model` it switched to.
+   */
+  onModelSwitch?(sessionId: string, modelKey: string): void
 }
 
 /**
@@ -167,25 +176,35 @@ export function handleSessionEvent(
   if (event.type === 'model/selection') {
     const data = (event.data ?? {}) as { reasoningEffort?: unknown; provider?: unknown; model?: unknown }
     const effort = data.reasoningEffort
-    const route = `${typeof data.provider === 'string' ? data.provider : ''}\u0000${typeof data.model === 'string' ? data.model : ''}`
-    const previousRoute = stateOf(agent).lastRoute
-    const previousEffort = stateOf(agent).lastEffort
-    stateOf(agent).lastRoute = route
-    stateOf(agent).lastEffort = typeof effort === 'string' ? effort : null
+    const provider = typeof data.provider === 'string' ? data.provider : ''
+    const model = typeof data.model === 'string' ? data.model : ''
+    const route = `${provider}\u0000${model}`
+    const state = stateOf(agent)
+    const previousRoute = state.lastRoute
+    const routeChanged = previousRoute !== undefined && previousRoute !== null && previousRoute !== route
+    state.lastRoute = route
+    state.lastEffort = typeof effort === 'string' ? effort : null
     const id = sessionIdOf(agent)
+
     // The plugin's own writes only record what they applied.
     if (typeof effort === 'string' && consumeSelfSelection(agent, effort)) {
       noteAppliedEffort(agent, effort)
       return
     }
-    // Switching the MODEL is not picking a tier. The host keeps the current
-    // effort when only the route changes, so that selection event carries a tier
-    // the user never chose — treating it as a hand pick silently turned sampling
-    // off on every model switch. Only a changed EFFORT counts.
-    const routeChanged = previousRoute !== undefined && previousRoute !== null && previousRoute !== route
-    const effortChanged = previousEffort !== undefined && previousEffort !== null
-      && typeof effort === 'string' && previousEffort !== effort
-    if (routeChanged && !effortChanged) return
+
+    // ONE rule for both controls, because the two controls are separate:
+    //
+    //  - the ROUTE changed → the user switched models. The host re-derives the
+    //    effort from the new model, so whatever tier arrives was NOT picked by
+    //    the user (it is usually that model's default). This must never be read
+    //    as a hand pick: doing so turned sampling off on every model switch and
+    //    the tier fell back to a fixed one.
+    //  - the ROUTE is unchanged and the EFFORT changed → the user picked a tier
+    //    in the stock selector, which is the original "stop sampling" signal.
+    if (routeChanged) {
+      if (id !== '') deps.onModelSwitch?.(id, `${provider}/${model}`)
+      return
+    }
     if (typeof effort !== 'string') return
     noteManualEffort(agent, effort)
     if (id !== '') deps.detachStochastic(id)

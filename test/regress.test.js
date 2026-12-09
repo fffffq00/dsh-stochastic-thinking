@@ -123,7 +123,7 @@ test('switching the MODEL keeps Stochastic mode on', async () => {
   assert.equal(plugin.sessions.read(sid, 'p/m2').stochasticActive, true, 'the new model inherits the mode')
 })
 
-test('switching the model AND the tier is still a hand pick', async () => {
+test('a model switch is adopted, never read as a hand-picked tier', async () => {
   const env = fakeContext()
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
@@ -133,12 +133,21 @@ test('switching the model AND the tier is still a hand pick', async () => {
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   await settle()
 
-  // Both halves changed in one event: the user really did pick a tier.
+  // The host re-derives the tier from the NEW model, so the event carries a tier
+  // the user never picked. One rule covers both controls: a route change is a
+  // model switch, and the plugin adopts it instead of turning sampling off.
+  const before = plugin.statePayload(sid).draws
   env.emit('session/event', agent.session, {
     type: 'model/selection',
     data: { provider: 'p', model: 'm2', reasoningEffort: 'low' },
   })
-  assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, false)
+  assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true, 'sampling stays on')
+  const after = plugin.statePayload(sid)
+  assert.equal(after.draws, before + 1, 'the new model got its own draw immediately')
+  // The switch wrote the new model's profile, so it exists in the state file now,
+  // and the conversation's sampling flag applies to it too.
+  assert.equal(plugin.sessions.read(sid, 'p/m2').source, 'session', 'the new model has a stored record')
+  assert.equal(plugin.sessions.read(sid, 'p/m2').stochasticActive, true)
 })
 
 test('a real manual pick still detaches Stochastic mode', async () => {

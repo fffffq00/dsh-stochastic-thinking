@@ -43,6 +43,13 @@ export interface HookDeps {
   extensionEnabled(): boolean
   /** Turn Stochastic mode off for one session after a manual pick. */
   detachStochastic(sessionId: string): void
+  /**
+   * The user switched models: the controller adopts it when the conversation is
+   * sampling, and does nothing when it is on fixed tiers.
+   * @param sessionId - the conversation whose model changed.
+   * @param modelKey - the `provider/model` it switched to.
+   */
+  adoptModelSwitch?(sessionId: string, modelKey: string): void
 }
 
 /** A host that carries the live agent registry directly (`ctx.agents`). */
@@ -102,6 +109,10 @@ export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
     lookupAgent: (id) => deps.lookupAgent(id),
     decideStep: (agent, firstStep) => decideStep(agent as LiveAgent | undefined, firstStep),
     detachStochastic: deps.detachStochastic,
+    onModelSwitch: (sessionId, modelKey) => {
+      if (deps.adoptModelSwitch !== undefined) deps.adoptModelSwitch(sessionId, modelKey)
+      else controller.adoptModelSwitch(sessionId, modelKey)
+    },
   }
 
   // Turn start: the message that just got claimed decides whether this step is
