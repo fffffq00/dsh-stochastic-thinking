@@ -1,300 +1,251 @@
 /**
- * Durable per-session state.
+ * Durable state in ONE json file under the DSH home.
  *
- * The session store is synchronous on purpose (the step controller reads it
- * inside the hot path), so durability is a separate, write-through layer: every
- * patch is applied to memory first and then handed to `ctx.storage.domain`,
- * which queues it on its own write chain and only resolves after the medium
- * holds it. A restart re-opens the domain and replays the stored records into
- * the in-memory store, which is what makes a session keep its switch, its
- * weights and its two forced tiers across reloads.
+ * The file holds two maps, both keyed by `provider/model`:
+ *   - `models`   — the global default of every model, what a new conversation
+ *                  starts from;
+ *   - `sessions` — per-conversation records, created lazily, capped to the most
+ *                  recently active conversations.
  *
- * The domain is opened through `ctx.inject(['storageDomain'], …)` and is
- * OPTIONAL: a host without the storage hub (or a test context) keeps the plugin
- * working with in-memory state only.
+ * Layout: `<DSH_HOME>/dsh-stochastic-thinking.json`, where `DSH_HOME` is
+ * `process.env.DSH_HOME` or `~/.dsh`. Writes are debounced (200 ms) and published
+ * by writing a temporary file and renaming it over the target, so a crash never
+ * leaves a half-written document. A corrupt file is moved aside and rebuilt —
+ * losing state is bad, failing to start is worse.
  */
 
-import type { EffortWeights } from '../shared/types.ts'
-import type { SessionPatch, SessionStore } from './store.ts'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
 
-/**
- * Name of the storage domain holding this plugin's per-session records.
- *
- * Backends accept `^[a-z][a-z0-9_]*$` as a unit name (it doubles as a file name
- * and a SQL identifier segment), so the plugin's hyphenated name cannot be used
- * verbatim — `open()` would reject it before anything is stored.
- */
-export const DOMAIN_NAME = 'dsh_stochastic_thinking'
+import type { ModelProfile } from '../shared/types.ts'
+import type { SessionStore, StoredSessionRecord } from './store.ts'
 
-/** Prefix of the persistence log lines, matching the plugin's own. */
-const LOG_PREFIX_PERSIST = '[stochastic-thinking]'
+/** File name of the state document. */
+export const FILE_NAME = 'dsh-stochastic-thinking.json'
 
-/** One stored session record: only what the user chose, never a derived value. */
-export interface StoredSession {
-  stochasticActive?: boolean
-  weights?: EffortWeights
-  firstTurnEffort?: string
-  toolErrorEffort?: string
+/** How long a burst of writes is collapsed into one file publication. */
+export const DEBOUNCE_MS = 200
+
+/** The document on disk. */
+export interface StateFile {
+  version: number
+  models: Record<string, ModelProfile>
+  sessions: Record<string, StoredSessionRecord>
 }
 
-/**
- * The domain declaration, built here rather than through `defineDomain`.
- *
- * `@deepseek-ai/dsh-storage-domain` belongs to the HOST, not to this bundle, and
- * the host does not install it next to a linked plugin — an `import` of it from
- * this package fails to resolve at runtime and the whole persistence layer used
- * to be skipped silently. `defineDomain` only validates the spec and returns it
- * unchanged (`src/spec.ts`), and `open()` reads exactly one member of a table
- * spec: `valueSchema.parse(raw)`. A plain object with a `parse` method is
- * therefore a complete, honest declaration, and no host package is imported.
- */
-export const SESSIONS_DOMAIN = Object.freeze({
-  name: DOMAIN_NAME,
-  version: 1,
-  tables: {
-    sessions: {
-      valueSchema: {
-        /**
-         * Validate one stored record.
-         * @param raw - the record as the medium holds it.
-         * @returns the record itself (the shape is already the stored shape).
-         */
-        parse(raw: unknown): StoredSession {
-          if (raw === null || typeof raw !== 'object') {
-            throw new Error(`${DOMAIN_NAME}: stored session record is not an object`)
-          }
-          const record = raw as Record<string, unknown>
-          const optional = (key: string, ok: (value: unknown) => boolean): void => {
-            if (record[key] !== undefined && !ok(record[key])) {
-              throw new Error(`${DOMAIN_NAME}: stored session field "${key}" is invalid`)
-            }
-          }
-          optional('stochasticActive', (value) => typeof value === 'boolean')
-          optional('firstTurnEffort', (value) => typeof value === 'string' && value !== '')
-          optional('toolErrorEffort', (value) => typeof value === 'string' && value !== '')
-          optional('weights', (value) => {
-            if (value === null || typeof value !== 'object') return false
-            return Object.values(value as Record<string, unknown>)
-              .every((weight) => typeof weight === 'number' && Number.isFinite(weight) && weight >= 0)
-          })
-          return record as StoredSession
-        },
-      },
-    },
-  },
-})
-
-/** The part of an opened domain this module uses. */
-export interface SessionsTable {
-  get(key: string): StoredSession | undefined
-  put(key: string, value: StoredSession): Promise<void>
-  delete(key: string): Promise<boolean>
-  entries(): IterableIterator<[string, StoredSession]>
-}
-
-/** What a persistence bridge needs from the host. */
-export interface PersistenceDeps {
-  /** The in-memory store the records are replayed into and written from. */
-  store: SessionStore
-  /** Log one line; failures are reported, never thrown at the caller. */
-  log(message: string): void
-}
-
-/** The persistence bridge. */
-export interface SessionPersistence {
-  /** Replay every stored record into the in-memory store. */
-  restore(): void
-  /** Write one session's current state durably (fire-and-forget). */
-  save(sessionId: string): void
-  /** Drop one session's stored record. */
-  forget(sessionId: string): void
-}
-
-/** The subset of a `SessionPatch` worth persisting. */
-function recordOf(patch: SessionPatch): StoredSession | undefined {
-  const record: StoredSession = {}
-  if (typeof patch.stochasticActive === 'boolean') record.stochasticActive = patch.stochasticActive
-  if (patch.weights !== undefined) record.weights = { ...patch.weights }
-  if (typeof patch.firstTurnEffort === 'string') record.firstTurnEffort = patch.firstTurnEffort
-  if (typeof patch.toolErrorEffort === 'string') record.toolErrorEffort = patch.toolErrorEffort
-  return Object.keys(record).length === 0 ? undefined : record
+/** An empty document, used when nothing was ever written. */
+export function emptyState(): StateFile {
+  return { version: 1, models: {}, sessions: {} }
 }
 
 /**
- * Bind the in-memory store to a durable table.
- *
- * `restore()` must run before the first read so a session keeps what it had; the
- * caller owns the domain handle and closes it as its own effect disposer.
- * @param table - the opened `sessions` table.
- * @param deps - the store and the logger.
- * @returns the bridge.
+ * The DSH home directory.
+ * @returns `$DSH_HOME`, or `~/.dsh` when it is not set.
  */
-export function createPersistence(table: SessionsTable, deps: PersistenceDeps): SessionPersistence {
-  const { store, log } = deps
-  /** Session ids whose record is on disk; only those can be forgotten. */
-  const known = new Set<string>()
+export function dshHome(): string {
+  const configured = process.env.DSH_HOME
+  return configured !== undefined && configured !== '' ? configured : join(homedir(), '.dsh')
+}
 
-  const save = (sessionId: string): void => {
-    if (sessionId === '') return
-    const entry = store.read(sessionId)
-    // A session nobody configured has nothing worth writing; leaving it absent
-    // is what lets it follow the settings-page defaults as they change.
-    if (!entry.overridden) return
-    const record: StoredSession = {
-      stochasticActive: entry.stochasticActive,
-      weights: { ...entry.weights },
-      firstTurnEffort: entry.firstTurnEffort,
-      toolErrorEffort: entry.toolErrorEffort,
+/**
+ * Absolute path of the state document.
+ * @param home - overrides {@link dshHome} (tests, and hosts with their own home).
+ * @returns the file path.
+ */
+export function statePath(home?: string): string {
+  return join(home ?? dshHome(), FILE_NAME)
+}
+
+/** Whether a value is a plain object. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Keep only the recognized fields of one profile, dropping everything else. */
+function sanitizeProfile(raw: unknown): ModelProfile | undefined {
+  if (!isRecord(raw)) return undefined
+  const profile: ModelProfile = {}
+  if (typeof raw.stochasticActive === 'boolean') profile.stochasticActive = raw.stochasticActive
+  if (isRecord(raw.weights)) {
+    const weights: Record<string, number> = {}
+    for (const [tier, weight] of Object.entries(raw.weights)) {
+      const number = Number(weight)
+      if (Number.isFinite(number) && number >= 0) weights[tier] = number
     }
-    known.add(sessionId)
-    void table.put(sessionId, record).catch((error: unknown) => {
-      log(`could not persist session ${sessionId}: ${String((error as Error)?.message ?? error)}`)
-    })
+    profile.weights = weights
   }
-
-  return {
-    restore() {
-      try {
-        for (const [sessionId, record] of table.entries()) {
-          known.add(sessionId)
-          // A record stores only what the user chose; replaying it through the
-          // ordinary patch path keeps validation in one place.
-          store.patch(sessionId, {
-            ...(typeof record.stochasticActive === 'boolean' ? { stochasticActive: record.stochasticActive } : {}),
-            ...(record.weights === undefined ? {} : { weights: record.weights }),
-            ...(typeof record.firstTurnEffort === 'string' ? { firstTurnEffort: record.firstTurnEffort } : {}),
-            ...(typeof record.toolErrorEffort === 'string' ? { toolErrorEffort: record.toolErrorEffort } : {}),
-          })
-        }
-      } catch (error) {
-        log(`could not restore sessions: ${String((error as Error)?.message ?? error)}`)
-      }
-    },
-    save,
-    forget(sessionId) {
-      if (!known.delete(sessionId)) return
-      void table.delete(sessionId).catch((error: unknown) => {
-        log(`could not forget session ${sessionId}: ${String((error as Error)?.message ?? error)}`)
-      })
-    },
-  }
+  if (typeof raw.firstTurnEffort === 'string' && raw.firstTurnEffort !== '') profile.firstTurnEffort = raw.firstTurnEffort
+  if (typeof raw.toolErrorEffort === 'string' && raw.toolErrorEffort !== '') profile.toolErrorEffort = raw.toolErrorEffort
+  if (typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)) profile.updatedAt = raw.updatedAt
+  return Object.keys(profile).length === 0 ? undefined : profile
 }
 
-/** The persistence surface the controller and the routes call after a patch. */
-export interface SessionWriter {
-  /** Persist the fields this patch touched. */
-  after(sessionId: string, patch: SessionPatch): void
-  /** Persist whatever the session now holds. */
-  now(sessionId: string): void
-  /** Drop one session's stored record (the reset path). */
-  forget(sessionId: string): void
+/** Keep only the recognized fields of every entry of a map. */
+function sanitizeProfiles(raw: unknown): Record<string, ModelProfile> {
+  const out: Record<string, ModelProfile> = {}
+  if (!isRecord(raw)) return out
+  for (const [key, value] of Object.entries(raw)) {
+    const profile = sanitizeProfile(value)
+    if (profile !== undefined) out[key] = profile
+  }
+  return out
+}
+
+/** Keep only the recognized fields of every conversation record. */
+function sanitizeSessions(raw: unknown): Record<string, StoredSessionRecord> {
+  const out: Record<string, StoredSessionRecord> = {}
+  if (!isRecord(raw)) return out
+  for (const [sessionId, value] of Object.entries(raw)) {
+    if (!isRecord(value)) continue
+    const updatedAt = typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt) ? value.updatedAt : 0
+    out[sessionId] = { updatedAt, models: sanitizeProfiles(value.models) }
+  }
+  return out
 }
 
 /**
- * Wrap a store so every patch is written through to the durable table.
- *
- * The controller and the routes keep calling `patch()`; this writer is the one
- * place that knows a change must also reach the medium, so no call site can
- * forget it.
- * @param persistence - the durable bridge, when the host provides storage.
- * @returns the writer to call after a patch.
+ * Parse one state document, tolerating anything a hand edit may have left.
+ * @param text - the file contents.
+ * @returns the sanitized document.
+ * @throws when the text is not a JSON object at all (the caller backs it up).
  */
-export function createWriter(persistence: SessionPersistence | undefined): SessionWriter {
-  return {
-    after(sessionId, patch) {
-      if (persistence === undefined) return
-      if (recordOf(patch) === undefined) return
-      persistence.save(sessionId)
-    },
-    now(sessionId) {
-      persistence?.save(sessionId)
-    },
-    forget(sessionId) {
-      persistence?.forget(sessionId)
-    },
-  }
+export function parseState(text: string): StateFile {
+  const parsed: unknown = JSON.parse(text)
+  if (!isRecord(parsed)) throw new Error('state file is not a JSON object')
+  return { version: 1, models: sanitizeProfiles(parsed.models), sessions: sanitizeSessions(parsed.sessions) }
 }
 
-/** The host surface the mount needs (the plugin context, narrowed). */
-export interface PersistenceHost {
-  inject?: (deps: string[], callback: (scoped: PersistenceHost) => unknown) => unknown
-  effect?: (callback: () => unknown, label?: string) => unknown
-  storageDomain?: { open?: (spec: unknown) => Promise<unknown> }
+/** What a load found. */
+export interface LoadResult {
+  state: StateFile
+  /** True when the file was absent: a normal first run, not an error. */
+  created: boolean
+  /** The path the corrupt file was moved to, when it had to be replaced. */
+  backup?: string
 }
 
 /**
- * Open the domain when the storage hub appears and replay what it holds.
+ * Read the state document, creating an empty one on first run.
  *
- * Returns immediately: until the domain is open the writer is a no-op, which is
- * exactly the behaviour of a host without storage. Once open, every later write
- * is queued behind the same promise, so nothing is lost while it settles.
- * @param host - the plugin context.
- * @param store - the in-memory session store.
- * @param log - one line per failure; never throws.
- * @returns the writer to call after each patch.
+ * A corrupt document is renamed to `<file>.corrupt-<timestamp>` and replaced by
+ * an empty one: the plugin must always start, and the user keeps the bytes.
+ * @param home - overrides {@link dshHome}.
+ * @param now - timestamp used in the backup name (injectable for tests).
+ * @returns the loaded state and what happened to the file.
  */
-export function mountPersistence(host: PersistenceHost, store: SessionStore, log: (line: string) => void): SessionWriter {
-  let persistence: SessionPersistence | undefined
-  /** The opened handle, kept so the fiber can close it. */
-  let opened: { close?: () => Promise<void> } | undefined
-  /** Patches applied before the domain finished opening. */
-  const pending = new Set<string>()
-
-  const open = async (scoped: PersistenceHost): Promise<void> => {
-    const domain = scoped.storageDomain
-    if (domain?.open === undefined) return
-    const handle = await domain.open(SESSIONS_DOMAIN)
-    opened = handle as { close?: () => Promise<void> }
-    // The handle exposes tables through `table(name)`, not a `tables` map: an
-    // earlier version read `handle.tables.sessions` and silently got
-    // `undefined`, so nothing was ever stored.
-    const table = (handle as { table?: (name: string) => SessionsTable | undefined }).table?.('sessions')
-    if (table === undefined) {
-      log(`${LOG_PREFIX_PERSIST} storage domain opened without a "sessions" table`)
-      return
+export function loadState(home?: string, now: number = Date.now()): LoadResult {
+  const path = statePath(home)
+  let text: string
+  try {
+    text = readFileSync(path, 'utf8')
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'ENOENT') throw error
+    return { state: emptyState(), created: true }
+  }
+  try {
+    return { state: parseState(text), created: false }
+  } catch {
+    const backup = `${path}.corrupt-${now}`
+    try {
+      renameSync(path, backup)
+      return { state: emptyState(), created: true, backup }
+    } catch {
+      // Renaming failed (locked file, read-only directory): still start clean.
+      return { state: emptyState(), created: true }
     }
-    const bridge = createPersistence(table, { store, log })
-    bridge.restore()
-    persistence = bridge
-    // Anything configured while the domain was still opening is written now.
-    for (const sessionId of pending) bridge.save(sessionId)
-    pending.clear()
   }
+}
 
-  const mount = (scoped: PersistenceHost): (() => void) | undefined => {
-    if (scoped.storageDomain?.open === undefined) return undefined
-    void open(scoped).catch((error: unknown) => {
-      log(`storage unavailable, sessions stay in memory: ${String((error as Error)?.message ?? error)}`)
-    })
-    // The fiber owns the handle: closing it is what flushes the write chain.
-    return () => {
-      persistence = undefined
-      void opened?.close?.().catch(() => undefined)
-      opened = undefined
+/**
+ * Publish one document atomically.
+ *
+ * The new bytes are written to a sibling temporary file and renamed over the
+ * target, so a reader (or a crash) sees either the old document or the new one.
+ * @param path - the target file.
+ * @param state - the document.
+ */
+export function writeStateNow(path: string, state: StateFile): void {
+  mkdirSync(dirname(path), { recursive: true })
+  const temp = `${path}.${process.pid}.tmp`
+  writeFileSync(temp, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
+  renameSync(temp, path)
+}
+
+/** The persistence handle the plugin holds. */
+export interface Persistence {
+  /** The file this handle owns. */
+  path: string
+  /** Queue a debounced flush of the store's current state. */
+  save(): void
+  /** Flush immediately (shutdown, and tests). */
+  flush(): void
+  /** Stop the pending timer without writing. */
+  dispose(): void
+}
+
+/**
+ * Bind a store to its document.
+ *
+ * `flush` is serialized by the caller's own event loop: two saves never publish
+ * concurrently, and a save that arrives while one is running simply replaces the
+ * pending timer.
+ * @param store - the live session store.
+ * @param options - home directory, debounce override and a log sink.
+ * @returns the handle.
+ */
+export function createPersistence(
+  store: SessionStore,
+  options: { home?: string; debounceMs?: number; log?: (line: string) => void } = {},
+): Persistence {
+  const path = statePath(options.home)
+  const debounceMs = options.debounceMs ?? DEBOUNCE_MS
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const flush = (): void => {
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      timer = undefined
+    }
+    try {
+      writeStateNow(path, { version: 1, models: store.modelProfiles(), sessions: store.sessionRecords() })
+    } catch (error) {
+      options.log?.(`could not write ${path}: ${String((error as Error)?.message ?? error)}`)
     }
   }
 
-  if (typeof host.inject === 'function') {
-    host.inject(['storageDomain'], (scoped) => {
-      const dispose = mount(scoped as PersistenceHost)
-      if (dispose === undefined) return
-      const effect = (scoped as PersistenceHost).effect
-      if (typeof effect === 'function') effect(() => dispose, `${DOMAIN_NAME}: persistence`)
-    })
-  }
-
   return {
-    after(sessionId, patch) {
-      if (persistence !== undefined) persistence.save(sessionId)
-      else if (recordOf(patch) !== undefined) pending.add(sessionId)
+    path,
+    save() {
+      if (timer !== undefined) clearTimeout(timer)
+      const handle = setTimeout(flush, debounceMs)
+      // A pending flush must not keep the process alive.
+      ;(handle as unknown as NodeTimer).unref?.()
+      timer = handle
     },
-    now(sessionId) {
-      if (persistence !== undefined) persistence.save(sessionId)
-      else pending.add(sessionId)
-    },
-    forget(sessionId) {
-      pending.delete(sessionId)
-      persistence?.forget(sessionId)
+    flush,
+    dispose() {
+      if (timer !== undefined) clearTimeout(timer)
+      timer = undefined
     },
   }
+}
+
+/**
+ * Load the document into a store.
+ * @param store - the store to fill.
+ * @param options - home directory and a log sink.
+ * @returns what the load found.
+ */
+export function restorePersistence(
+  store: SessionStore,
+  options: { home?: string; log?: (line: string) => void } = {},
+): LoadResult {
+  const result = loadState(options.home)
+  store.loadModels(result.state.models)
+  store.loadSessions(result.state.sessions)
+  if (result.backup !== undefined) {
+    options.log?.(`state file was corrupt, moved to ${result.backup} and rebuilt`)
+  }
+  return result
 }

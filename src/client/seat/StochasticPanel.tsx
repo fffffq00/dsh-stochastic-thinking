@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { stateStore } from '../api.ts'
 import { percentLabel, type Translate } from '../display.ts'
-import { effectiveWeights, normalizeWeightsOver } from '../../shared/math.ts'
+import { normalizeWeightsOver } from '../../shared/math.ts'
 import type { StatePayload } from '../../shared/types.ts'
 import type { TierChoice } from './tiers.ts'
 
@@ -40,9 +40,9 @@ export interface StochasticPanelProps {
  */
 export function StochasticPanel(props: StochasticPanelProps): React.ReactElement {
   const { sessionId, t, data, efforts, fallbackLabel, current } = props
-  // A session with no table of its own follows the configured defaults; both may
-  // be empty, which means "split equally over whatever this model advertises".
-  const weights = effectiveWeights(data?.weights, data?.defaultWeights)
+  // The server resolves the profile (session → model → init) and reports where it
+  // came from; the panel only projects it onto the tiers this model advertises.
+  const weights = data?.weights ?? {}
   const ids = efforts.map((effort) => effort.id)
   const normalized = normalizeWeightsOver(weights, ids)
   const labels = Object.fromEntries(efforts.map((effort) => [effort.id, effort.name]))

@@ -151,10 +151,33 @@ export interface SessionEntry {
   toolErrorEffort: TierId
   /** The session holds an explicit override instead of the config defaults. */
   overridden: boolean
+  /** Where the effective profile came from. */
+  source: ProfileSource
   lastEffort: TierId | null
   lastReason: DecisionReason | null
   lastRoll: number | null
   draws: number
+}
+
+/**
+ * Where a resolved profile came from.
+ *
+ * `session` — this conversation customized it; `model` — the provider/model's
+ * global default; `init` — neither exists, so the value is a preview computed
+ * from the model's own tier list and the plugin's `weightInitMode` (never stored).
+ */
+export type ProfileSource = 'session' | 'model' | 'init'
+
+/** How a profile with no stored record is initialized, per model. */
+export type WeightInitMode = 'equal' | 'last-used' | 'random'
+
+/** The stored settings of one model, for one conversation or globally. */
+export interface ModelProfile {
+  stochasticActive?: boolean
+  weights?: EffortWeights
+  firstTurnEffort?: TierId
+  toolErrorEffort?: TierId
+  updatedAt?: number
 }
 
 /** The last decision applied anywhere, for the stats card. */
@@ -191,9 +214,14 @@ export interface TierRow {
 export interface StatePayload {
   enabled: boolean
   sessionId: string
+  /** `provider/model` of the route this payload describes; '' when none is known. */
+  modelKey: string
   stochasticActive: boolean
   overridden: boolean
+  /** Where the effective profile came from: this session, the model default, or a live preview. */
+  source: ProfileSource
   weights: EffortWeights
+  /** The plugin-wide tier weights, when the config still carries them. */
   defaultWeights: EffortWeights
   /** The tier a first step runs at. */
   firstTurnEffort: TierId

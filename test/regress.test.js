@@ -83,16 +83,17 @@ const human = { role: 'user', source: { kind: 'user' } }
 
 test('the plugin does not detach Stochastic mode when it writes the selection itself', async () => {
   const env = fakeContext()
-  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { high: 1 } })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
   const sid = agent.session.id
+  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
 
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   await settle()
   assert.equal(agent.model.current().reasoningEffort, 'max', 'the first step used its configured tier')
   assert.equal(
-    plugin.sessions.read(sid).stochasticActive,
+    plugin.sessions.read(sid, 'p/m').stochasticActive,
     true,
     'its own model/selection echo must not turn the mode off',
   )
@@ -100,25 +101,27 @@ test('the plugin does not detach Stochastic mode when it writes the selection it
 
 test('a real manual pick still detaches Stochastic mode', async () => {
   const env = fakeContext()
-  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { high: 1 } })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
   const sid = agent.session.id
+  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   await settle()
-  assert.equal(plugin.sessions.read(sid).stochasticActive, true)
+  assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true)
 
   // The user picks `low` in the stock selector: a `model/selection` event with
   // no marker left by this plugin.
   env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'low' } })
-  assert.equal(plugin.sessions.read(sid).stochasticActive, false)
+  assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, false)
 })
 
 test('a rejected write is retried on a macrotask instead of losing the draw', async () => {
   const env = fakeContext()
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { high: 1 } })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent({ appending: true })
+  plugin.sessions.patch(agent.session.id, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
 
   // The first attempt happens inside another append's publication.
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })

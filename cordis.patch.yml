@@ -4,8 +4,9 @@
 # 因此 dsh-config-manager 重写 profile 的 cordis.patch.yml 不会删掉这一行。
 # 卸载 = 移除依赖 + profile package.json 里的 bundles 条目（或 `dsh plugin remove`）。
 #
-# 下面每一行都是一个可调项，与设置页编辑的是同一个 `config` 对象：
-# 这里写的是「出厂默认值」，用户在设置页改动后会覆盖它们（存进 profile 的 patch）。
+# 注意：这里只放「与具体模型无关」的配置。
+# 各模型的档位、权重、首步档位、报错档位都是「按模型」的状态，
+# 存在 <DSH_HOME>/dsh-stochastic-thinking.json 里，由输入框的模型菜单编辑。
 - insert:
     - id: stochastic-thinking
       name: dsh-stochastic-thinking
@@ -13,29 +14,11 @@
         # 插件总开关：关闭后完全不介入任何请求。
         enabled: true
 
-        # 用户新消息的第 1 步使用的推理档位（定方向、拆解任务）。
-        # 取值必须来自当前模型实际支持的档位（如 off / low / high / max）。
-        firstTurnEffort: max
-
-        # 上一条工具调用报错或返回非 0 退出码时，下一步使用的推理档位。
-        toolErrorEffort: high
-
-        # 新建会话是否默认进入 Stochastic 多档位采样。
-        # false = 默认不介入，用户在某个会话里手动打开才生效（推荐）。
-        # 注意：这是「会话级」状态的初始值，改成 true 会让所有未配置过的
-        # 历史会话都被判定为采样模式。
-        stochasticActive: false
-
-        # Stochastic 模式下各推理档位的权重（相对值，不必和为 1）。
-        # 键名就是模型声明的档位 ID，不同模型并不统一
-        # （如 none/medium/high、none/low/high/max、minimal/low/high/max）。
-        #
-        # 留空 `{}` = 不做预设：对当前模型声明的「全部档位」自动等权
-        # （三档各 1/3，四档各 1/4）。这是默认值，也是推荐值。
-        #
-        # 填了具体键名 = 按所填权重归一化；没列出的档位权重为 0。
-        # 显式写 0 表示该档位不参与抽签（但全部为 0 时会退回最低档）。
-        weights: {}
+        # 某个模型还没有保存过任何配置时，初始权重的算法：
+        #   equal     = 该模型声明的档位等权（推荐，三档各 1/3，四档各 1/4）
+        #   last-used = 沿用上一次用过的权重
+        #   random    = 在该模型的档位里随机取权重
+        weightInitMode: equal
 
         # 打印每次抽签结果，便于观察实际命中率。
         log: true

@@ -57,6 +57,7 @@ export function decideWeighted(
   state: StepState | undefined,
   random: Random = Math.random,
 ): WeightedDecision {
+  // An empty table means "no opinion": every advertised tier is weighted equally.
   const normalized = normalizeWeightsOver(effectiveWeights(mode?.weights, DEFAULT_WEIGHTS), offered)
   const draw = drawWeighted(normalized.entries, random)
   const forced = (reason: DecisionReason, tier: TierId): WeightedDecision => ({

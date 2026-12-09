@@ -1,39 +1,28 @@
 /**
  * Plugin configuration, and the bridge into the settings form.
  *
- * The same schema is the `cordis.patch.yml` row's `config`, the settings form the
- * host renders, and the record the composer panel writes through — so one object
- * defines every tunable exactly once.
+ * Only MODEL-INDEPENDENT settings live here: which tier a model offers, and what
+ * its weights are, is per-model state and belongs in the state file, not in a
+ * plugin-wide config that would carry one model's tier names to another.
  */
 
 import Schema from '@deepseek-ai/schemastery'
 
-import { normalizeWeights } from '../shared/math.ts'
-import { DEFAULT_WEIGHTS, type EffortWeights, type TierId } from '../shared/types.ts'
+import type { WeightInitMode } from '../shared/types.ts'
 
 /** The plugin configuration after normalization. */
 export interface PluginConfig {
   enabled: boolean
-  /** The tier a first step of a human message runs at. */
-  firstTurnEffort: TierId
-  /** The tier a step after a failed tool runs at. */
-  toolErrorEffort: TierId
+  /** How a model with no stored profile initializes its weights. */
+  weightInitMode: WeightInitMode
   log: boolean
-  stochasticActive: boolean
-  weights: EffortWeights
 }
 
 /** Values used when a key is absent from the config. */
 export const DEFAULT_CONFIG: Readonly<PluginConfig> = Object.freeze({
   enabled: true,
-  firstTurnEffort: 'max',
-  toolErrorEffort: 'high',
+  weightInitMode: 'equal',
   log: true,
-  // OFF by default: the mode belongs to a SESSION, and a session that never
-  // asked for sampling must keep the user's own tier. Defaulting this to `true`
-  // turned every pre-existing conversation into a sampling one.
-  stochasticActive: false,
-  weights: DEFAULT_WEIGHTS,
 })
 
 /** Plugin configuration; also the settings-page form. */
@@ -41,52 +30,35 @@ export const Config = Schema.object({
   enabled: Schema.boolean()
     .default(true)
     .description('插件总开关；关闭后不介入任何请求。'),
-  firstTurnEffort: Schema.string()
-    .default('max')
-    .description('用户新消息的第 1 步使用的推理档位（定方向、拆解任务）。'),
-  toolErrorEffort: Schema.string()
-    .default('high')
-    .description('上一条工具调用报错或返回非 0 退出码时，下一步使用的推理档位。'),
+  weightInitMode: Schema.union(['equal', 'last-used', 'random'])
+    .default('equal')
+    .description('某个模型还没有任何保存过的配置时，初始权重的算法：equal = 该模型支持的档位等权；last-used = 沿用上一次用过的权重；random = 该模型档位随机取权重。'),
   log: Schema.boolean()
     .default(true)
     .description('打印每次抽签结果，便于观察实际命中率。'),
-  stochasticActive: Schema.boolean()
-    .default(false)
-    .description('新建会话是否默认进入 Stochastic 多档位采样（各会话可单独开关）。'),
-  weights: Schema.dict(Schema.number().min(0))
-    .default({ ...DEFAULT_WEIGHTS })
-    .description('各档位权重，键名即模型声明的档位 ID（如 none / medium / high）。留空时对当前模型声明的全部档位自动等权；填写时按所填档位归一化，显式 0 表示该档位不参与抽签。'),
 }).description('基于概率采样的动态思考控制器：每步按权重抽签决定推理档位。')
 
 /**
  * Coerce partial or hand-edited config into a complete one.
  *
- * Tier ids are kept verbatim: the only real constraint is what the current model
- * advertises, and that list is not known here. A tier this model lacks is simply
- * resolved to the nearest one it does offer, or the selection is left alone.
+ * Tier ids and weight tables are gone from this schema on purpose: they are
+ * per-model state, read from the state file. A leftover value from an older
+ * `cordis.patch.yml` is simply ignored rather than half-honored.
  * @param raw - config from `cordis.patch.yml` or the settings page.
  * @returns a complete config.
  */
 export function normalizeConfig(raw: unknown): PluginConfig {
   const value = (raw ?? {}) as Partial<Record<keyof PluginConfig, unknown>>
-  const flag = (key: 'enabled' | 'log' | 'stochasticActive'): boolean => (typeof value[key] === 'boolean'
+  const flag = (key: 'enabled' | 'log'): boolean => (typeof value[key] === 'boolean'
     ? value[key] as boolean
     : DEFAULT_CONFIG[key])
-  const tier = (key: 'firstTurnEffort' | 'toolErrorEffort'): TierId => (typeof value[key] === 'string' && value[key] !== ''
-    ? value[key] as string
-    : DEFAULT_CONFIG[key])
+  const mode = value.weightInitMode
   return {
     enabled: flag('enabled'),
-    firstTurnEffort: tier('firstTurnEffort'),
-    toolErrorEffort: tier('toolErrorEffort'),
     log: flag('log'),
-    stochasticActive: flag('stochasticActive'),
-    // A weight table is a WHOLE distribution: merging it into anything would
-    // silently dilute `<tier>: 1` into `<tier>: 1 of 1.95`. Keys are kept verbatim
-    // because a tier vocabulary belongs to the model, not to this plugin; an empty
-    // table is meaningful ("no opinion" → equal weights over whatever the current
-    // model advertises), so it is NOT replaced by invented tier names.
-    weights: normalizeWeights(value.weights),
+    weightInitMode: mode === 'equal' || mode === 'last-used' || mode === 'random'
+      ? mode
+      : DEFAULT_CONFIG.weightInitMode,
   }
 }
 
@@ -111,7 +83,7 @@ export interface SettingsHost {
 export type ConfigWriter = (patch: Record<string, unknown>) => void
 
 /** The keys the panel may write through the form. */
-const WRITABLE = new Set(['enabled', 'firstTurnEffort', 'toolErrorEffort', 'log', 'stochasticActive', 'weights'])
+const WRITABLE = new Set(['enabled', 'weightInitMode', 'log'])
 
 /**
  * Mount the settings-form bridge and return its writer.

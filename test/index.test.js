@@ -163,27 +163,29 @@ test('formatDecision prints one observable line per draw', () => {
 // 4. Config normalization / schema
 // ---------------------------------------------------------------------------
 
-test('normalizeConfig keeps tier ids verbatim and sanitizes the rest', () => {
-  assert.equal(normalizeConfig({}).firstTurnEffort, 'max')
-  assert.equal(normalizeConfig({ firstTurnEffort: 'low' }).firstTurnEffort, 'low')
-  // The tier list is the model's business, not the config's: an exotic id is
-  // kept here and resolved against the adapter when a step runs.
-  assert.equal(normalizeConfig({ firstTurnEffort: 'turbo' }).firstTurnEffort, 'turbo')
-  // A stale boolean from an older settings row falls back to the default.
-  assert.equal(normalizeConfig({ firstTurnEffort: true }).firstTurnEffort, 'max')
-  assert.deepEqual(normalizeConfig({ weights: { high: 2, low: -1 } }).weights.high, 2)
-  assert.equal(normalizeConfig({ weights: { low: -1 } }).weights.low, DEFAULT_CONFIG.weights.low)
+test('normalizeConfig keeps only the model-independent settings', () => {
+  assert.equal(normalizeConfig({}).weightInitMode, 'equal')
+  assert.equal(normalizeConfig({ enabled: false }).enabled, false)
+  assert.equal(normalizeConfig({ weightInitMode: 'random' }).weightInitMode, 'random')
+  assert.equal(normalizeConfig({ weightInitMode: 'last-used' }).weightInitMode, 'last-used')
+  // An unknown strategy falls back instead of reaching the sampler.
+  assert.equal(normalizeConfig({ weightInitMode: 'nonsense' }).weightInitMode, 'equal')
+  // A tier list left over from an older patch file is ignored, not half-honored:
+  // tiers are per-model state now, never plugin config.
+  const stale = normalizeConfig({ firstTurnEffort: 'turbo', weights: { high: 2 }, stochasticActive: true })
+  assert.equal(stale.firstTurnEffort, undefined)
+  assert.equal(stale.weights, undefined)
+  assert.equal(stale.stochasticActive, undefined)
 })
 
 test('the exported Schema validates and defaults every setting', () => {
   assert.deepEqual({ ...Config() }, DEFAULT_CONFIG)
-  assert.equal(Config({ firstTurnEffort: 'low' }).firstTurnEffort, 'low')
-  // The weight schema is a free-form dictionary: tier ids are the model's
-  // vocabulary, so the only constraint is a non-negative number per key.
-  assert.equal(Config({ weights: { medium: 2, high: 0 } }).weights.medium, 2)
-  assert.equal(Config({ weights: { medium: 2, high: 0 } }).weights.high, 0)
-  const meta = Config.dict.weights.inner.meta
-  assert.equal(meta.min, 0)
+  assert.equal(Config({ weightInitMode: 'random' }).weightInitMode, 'random')
+  assert.equal(Config({ enabled: false }).enabled, false)
+  // No tier or weight field is left in the plugin config.
+  const value = Config()
+  assert.equal(value.firstTurnEffort, undefined)
+  assert.equal(value.weights, undefined)
 })
 
 // ---------------------------------------------------------------------------
@@ -253,13 +255,25 @@ const human = { role: 'user', source: { kind: 'user' } }
 /** Injected context (AGENTS.md, skill content, ?. */
 const injected = { role: 'user', source: { kind: 'runtime-context' } }
 
+/**
+ * Configure one session's profile the way the panel does.
+ *
+ * State is per (session, model) now, so a test must say WHICH model it means;
+ * `p/m` is the route `fakeContext` advertises.
+ */
+function configure(plugin, agent, profile) {
+  plugin.sessions.patch(agent.session.id, 'p/m', profile)
+  return plugin
+}
+
 test('apply() samples the offered tiers and never invents one', async () => {
   // A SKIP step falls to the lowest advertised tier; nothing writes a hard-coded
   // "off", because this model does not advertise one.
   const skip = fakeContext()
-  apply(skip.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { minimal: 1 } })
+  const plugin = apply(skip.ctx, { ...DEFAULT_CONFIG, log: false })
   await skip.ready()
   const agent = skip.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 } })
   skip.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
   skip.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   const r1 = skip.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
@@ -272,9 +286,10 @@ test('apply() samples the offered tiers and never invents one', async () => {
 test('apply() samples the weighted tiers a session is configured for', async () => {
   for (const tier of ['low', 'max']) {
     const env = fakeContext()
-    apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { [tier]: 1 } })
+    const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
     await env.ready()
     const agent = env.makeAgent()
+    configure(plugin, agent, { stochasticActive: true, weights: { [tier]: 1 } })
     // A continuation step: no forced first step and no pending tool error.
     env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
     env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
@@ -285,9 +300,10 @@ test('apply() samples the weighted tiers a session is configured for', async () 
 
 test('apply() runs the first step of a human message at its own tier, then samples', async () => {
   const env = fakeContext()
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { minimal: 1 }, firstTurnEffort: 'max' })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 }, firstTurnEffort: 'max' })
   env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'max', 'the first step uses its configured tier')
@@ -300,9 +316,10 @@ test('apply() runs the first step of a human message at its own tier, then sampl
 
 test('apply() forces THINK on the step after a failed tool call, exactly once', async () => {
   const env = fakeContext()
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'low' })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'low' })
   env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 }) // first step: its own tier
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
@@ -321,9 +338,10 @@ test('apply() forces THINK on the step after a failed tool call, exactly once', 
 
 test('apply() treats a non-zero exit code as a tool failure', async () => {
   const env = fakeContext()
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { minimal: 1 } })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 } })
   env.emit('session/event', agent.session, {
     type: 'tool/result',
     data: { message: { content: [{ type: 'text', text: '[Command finished with exit code 3]' }] } },
@@ -334,9 +352,10 @@ test('apply() treats a non-zero exit code as a tool failure', async () => {
 
 test('apply() leaves the selection alone when the model offers no reasoning', async () => {
   const env = fakeContext({ efforts: [] })
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { minimal: 1 } })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 } })
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'minimal')
 })
@@ -356,9 +375,10 @@ test('apply() does not treat injected context as a new human turn', async () => 
   const env = fakeContext()
   // A table naming an advertised tier is honored verbatim, so this draw is
   // deterministic: only `low` carries weight, and `max` can never be selected.
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { low: 1 } })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { low: 1 } })
   env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
   env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'low', 'injected context is not a human first step')
@@ -380,9 +400,10 @@ test('apply() sends one line per decision to ctx.logger and writes nothing to st
       error: () => {},
       debug: () => {},
     })
-    apply(env.ctx, { ...DEFAULT_CONFIG, log: true, stochasticActive: true, weights: { minimal: 1 }, firstTurnEffort: 'max' })
+    const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: true })
     await env.ready()
     const agent = env.makeAgent()
+    configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 }, firstTurnEffort: 'max' })
     env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
     env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
     env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
@@ -399,9 +420,10 @@ test('apply() sends one line per decision to ctx.logger and writes nothing to st
 
 test('apply() never rewrites messages, so historical reasoning survives intact', async () => {
   const env = fakeContext()
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { high: 1 } })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { high: 1 } })
   // The plugin only ever touches `agent.model`; message history is untouched.
   const history = [{
     role: 'assistant',
@@ -550,23 +572,31 @@ test('a sampled lowest tier disables the DeepSeek extension, every other tier en
 })
 
 test('session store keeps Stochastic state independent of the model selection', () => {
-  const store = createSessionStore({ stochasticActive: false, weights: DEFAULT_WEIGHTS })
-  assert.equal(store.read('a').stochasticActive, false)
-  store.patch('a', { stochasticActive: true })
-  assert.equal(store.read('a').stochasticActive, true)
-  assert.equal(store.read('b').stochasticActive, false, 'sessions are independent')
-  store.patch('a', { weights: { max: 0.9 } })
-  assert.equal(store.read('a').weights.max, 0.9)
-  assert.equal(store.read('a').weights.minimal, DEFAULT_WEIGHTS.minimal, 'weights merge, not replace')
-  const normalized = normalizeWeights({ minimal: -1, low: 'x', high: 0.4 })
-  assert.deepEqual(normalized, { high: 0.4 })
+  const store = createSessionStore()
+  assert.equal(store.read('a', 'p/m').stochasticActive, false)
+  store.patch('a', 'p/m', { stochasticActive: true })
+  assert.equal(store.read('a', 'p/m').stochasticActive, true)
+  // A conversation that customized the model also updates the model's GLOBAL
+  // default, which is exactly what a new conversation then inherits.
+  assert.equal(store.read('b', 'p/m').stochasticActive, true, 'the model default is shared')
+  assert.equal(store.read('b', 'p/m').source, 'model', 'and is reported as the model layer')
+  // Another model is untouched by that write.
+  assert.equal(store.read('b', 'other/m').stochasticActive, false, 'models are independent')
+  store.patch('a', 'p/m', { weights: { max: 0.9 } })
+  assert.equal(store.read('a', 'p/m').weights.max, 0.9)
+  // A patch REPLACES the table: the panel always sends the model's whole list,
+  // and merging would keep keys from a model the session no longer uses.
+  assert.equal(store.read('a', 'p/m').weights.minimal, undefined, 'weights replace, not merge')
+  const normalized = normalizeWeights({ minimal: -1, low: 'x', high: 0.4, max: 0 })
+  assert.deepEqual(normalized, { high: 0.4, max: 0 }, 'an explicit 0 is kept, negatives are dropped')
 })
 
 test('apply() samples weighted tiers only while the session is in Stochastic mode', async () => {
   const env = fakeContext()
-  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { max: 1 }, firstTurnEffort: 'max' })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { max: 1 }, firstTurnEffort: 'max' })
   // A continuation step (injected context, not a human prompt) so the draw runs.
   env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'max')
@@ -583,24 +613,25 @@ test('apply() samples weighted tiers only while the session is in Stochastic mod
 
 test('apply() turns Stochastic off when the composer picks a fixed tier', async () => {
   const env = fakeContext()
-  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { high: 1 } })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
+  configure(plugin, agent, { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
-  assert.equal(plugin.sessions.read(agent.session.id).stochasticActive, true)
+  assert.equal(plugin.sessions.read(agent.session.id, 'p/m').stochasticActive, true)
   assert.equal(agent.model.current().reasoningEffort, 'max', 'the first step uses its configured tier')
 
   // The user manually selects `low` in the reasoning menu.
   agent.model.select({ provider: 'p', model: 'm', reasoningEffort: 'low' })
   env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'low' } })
-  assert.equal(plugin.sessions.read(agent.session.id).stochasticActive, false)
+  assert.equal(plugin.sessions.read(agent.session.id, 'p/m').stochasticActive, false)
 
   // The next step is left alone (the selection stays where the user put it), and
   // a later run may re-enable the mode explicitly.
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   assert.equal(agent.model.current().reasoningEffort, 'low', 'nothing overwrites a hand pick')
-  plugin.sessions.patch(agent.session.id, { stochasticActive: true })
-  assert.equal(plugin.sessions.read(agent.session.id).stochasticActive, true)
+  plugin.sessions.patch(agent.session.id, 'p/m', { stochasticActive: true })
+  assert.equal(plugin.sessions.read(agent.session.id, 'p/m').stochasticActive, true)
   // Back in Stochastic mode the hand-picked tier is a ceiling: the draw of
   // `high` cannot raise the selection the user just chose (`low`).
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
@@ -609,10 +640,10 @@ test('apply() turns Stochastic off when the composer picks a fixed tier', async 
 
 test('the state payload reports normalized percentages and switches the mode', async () => {
   const env = fakeContext()
-  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: false })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
-  plugin.sessions.patch(agent.session.id, { stochasticActive: false })
+  plugin.sessions.patch(agent.session.id, 'p/m', { stochasticActive: false })
 
   const before = plugin.statePayload(agent.session.id)
   assert.equal(before.stochasticActive, false)
@@ -625,9 +656,11 @@ test('the state payload reports normalized percentages and switches the mode', a
   const percent = after.tiers.reduce((sum, row) => sum + row.percent, 0)
   assert.ok(Math.abs(percent - 100) < 0.5, `percentages should normalize to ~100, got ${percent}`)
 
+  // A reset drops this conversation's own record, so the model default applies
+  // again: the value the double write just stored for `p/m`.
   const reset = plugin.applyStatePatch(agent.session.id, { reset: true })
-  assert.equal(reset.weights.minimal, DEFAULT_WEIGHTS.minimal)
-  assert.equal(reset.weights.max, DEFAULT_WEIGHTS.max)
+  assert.equal(reset.source, 'model')
+  assert.equal(reset.weights.max, 0.5, 'the model default survives the reset')
 })
 
 test('the Stochastic log line names the tier and why it was chosen', () => {

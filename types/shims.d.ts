@@ -35,39 +35,36 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-declare module 'zod' {
-  /** The zod subset this plugin declares its storage records with. */
-  interface ZodType<T = unknown> {
-    readonly _type?: T
-    optional(): ZodType<T | undefined>
-  }
-  const z: {
-    object(shape: Record<string, unknown>): ZodType<Record<string, unknown>>
-    string(): ZodType<string>
-    number(): ZodType<number>
-    boolean(): ZodType<boolean>
-    record(key: ZodType<string>, value: ZodType<number>): ZodType<Record<string, number>>
-  }
-  export default z
+/**
+ * The Node standard library, narrowed to what this plugin uses.
+ *
+ * `@types/node` is not a dependency of this package (it ships a browser bundle
+ * from the same `src/`, which must not see Node globals), so the handful of
+ * functions `persistence.ts` needs are declared here instead.
+ */
+declare module 'node:fs' {
+  export function readFileSync(path: string, encoding: 'utf8'): string
+  export function writeFileSync(path: string, data: string, encoding: 'utf8'): void
+  export function renameSync(from: string, to: string): void
+  export function mkdirSync(path: string, options: { recursive: boolean; mode?: number }): string | undefined
 }
 
-declare module '@deepseek-ai/dsh-storage-domain' {
-  /** One declared table; only its schema matters to the type surface here. */
-  interface TableSpec {
-    valueSchema: unknown
-  }
-  /** A domain declaration, opaque to this plugin beyond `name`. */
-  interface DomainSpec {
-    name: string
-  }
-  /**
-   * Declare one storage domain.
-   * @param spec - name, version and table schemas.
-   * @returns the declaration handed to `storageDomain.open`.
-   */
-  export function defineDomain(spec: {
-    name: string
-    version: number
-    tables: Record<string, TableSpec>
-  }): DomainSpec
+declare module 'node:os' {
+  export function homedir(): string
+}
+
+declare module 'node:path' {
+  export function join(...parts: string[]): string
+  export function dirname(path: string): string
+}
+
+/** The subset of `process` used outside the browser bundle. */
+declare const process: {
+  env: Record<string, string | undefined>
+  pid: number
+}
+
+/** The subset of Node's timer handle type. */
+interface NodeTimer {
+  unref?: () => void
 }

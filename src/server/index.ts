@@ -22,7 +22,8 @@ import { createLogger, createStats, formatDecision, pluginLogger, SILENT_LOGGER 
 import type { PluginLogger, Sink } from './log.ts'
 import { decideWeighted, applySelection, SELECT_RETRIES } from './sampler.ts'
 import type { CurrentSelection } from './sampler.ts'
-import { createSessionStore } from './store.ts'
+import { createSessionStore, modelKeyOf } from './store.ts'
+import { resolveProfile } from './profile.ts'
 import type { SessionPatch, SessionStore } from './store.ts'
 import { createController, sessionIdOf } from './controller.ts'
 import type { LiveAgent, StepController } from './controller.ts'
@@ -32,7 +33,7 @@ import { createAgentLookup, registerAgentHooks, registerStreamHook } from './hoo
 import { forward, forwardProduced, isChunkStream } from './stream.ts'
 import type { ChunkStream } from './stream.ts'
 import { registerRoutes } from './routes.ts'
-import { createPersistence, mountPersistence, SESSIONS_DOMAIN } from './persistence.ts'
+import { createPersistence, restorePersistence } from './persistence.ts'
 import type { WebServer } from './routes.ts'
 import { DEFAULT_WEIGHTS, LOG_PREFIX, name, NS, SKIP_EFFORTS } from '../shared/types.ts'
 
@@ -66,12 +67,14 @@ interface PluginHost extends SettingsHost {
 export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   const host = ctx as unknown as PluginHost
   const config = normalizeConfig(rawConfig)
-  const sessions = createSessionStore({
-    stochasticActive: config.stochasticActive,
-    weights: config.weights,
-    firstTurnEffort: config.firstTurnEffort,
-    toolErrorEffort: config.toolErrorEffort,
-  })
+  const sessions = createSessionStore({ weightInitMode: config.weightInitMode })
+  // Every line goes through the host's own logger, exactly like DSH's plugins:
+  // nothing here writes to stdout.
+  const log: Sink = createLogger(config.log, pluginLogger(host, NS))
+  // Load the state file once, before anything can read a profile. A corrupt file
+  // is moved aside and rebuilt inside `restorePersistence`; this never throws.
+  const loaded = restorePersistence(sessions, { log: (line) => log(line) })
+  const durable = createPersistence(sessions, { log: (line) => log(line) })
   const stats = createStats()
   /** Services may be resolved lazily through ctx.get(name) instead of off the context. */
   const service = <T>(serviceName: string): T | undefined => {
@@ -94,20 +97,10 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   function syncForm(): void {
     writeConfig({
       enabled: config.enabled,
-      firstTurnEffort: config.firstTurnEffort,
-      toolErrorEffort: config.toolErrorEffort,
+      weightInitMode: config.weightInitMode,
       log: config.log,
-      stochasticActive: config.stochasticActive,
-      weights: config.weights,
     })
   }
-  // Every line goes through the host's own logger, exactly like DSH's plugins:
-  // nothing here writes to stdout.
-  const log: Sink = createLogger(config.log, pluginLogger(host, NS))
-  // Durability is optional and arrives asynchronously: the domain is opened
-  // through a deferred injection and every write is queued behind it, so the
-  // synchronous step path never waits for the medium.
-  const durable = mountPersistence(host, sessions, log)
   const controller = createController({
     config,
     sessions,
@@ -115,16 +108,24 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     capabilities,
     log,
     agentOf: lookupAgent,
-    persist: (sessionId, patch) => durable.after(sessionId, patch),
+    // Every user edit is written through to the state file, debounced.
+    persist: () => durable.save(),
   })
   const hooks = {
     lookupAgent,
     controller,
     extensionEnabled: (): boolean => config.enabled,
     detachStochastic: (sessionId: string): void => {
-      const patch = { stochasticActive: false }
-      sessions.patch(sessionId, patch)
-      durable.after(sessionId, patch)
+      const agent = lookupAgent(sessionId)
+      const current = (() => {
+        try {
+          return agent?.model?.current?.()
+        } catch {
+          return undefined
+        }
+      })()
+      sessions.patch(sessionId, modelKeyOf(current?.provider, current?.model), { stochasticActive: false })
+      durable.save()
     },
   }
 
@@ -143,10 +144,10 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
         controller,
         enabled: () => config.enabled,
         reset: () => {
-          // Every session is dropped in memory AND on disk, so a reset survives
-          // a reload instead of being undone by the stored records.
-          for (const entry of sessions.entries()) durable.forget(entry.id)
+          // Every conversation record is dropped in memory AND on disk, so a
+          // reset survives a reload instead of being undone by the file.
           sessions.clear()
+          durable.flush()
         },
       })
       if (scope.effect === undefined) {
@@ -162,7 +163,27 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   ctx.on('llm/models-updated', () => { void capabilities.refresh() })
   ctx.on('llm/adapters-updated', () => { void capabilities.refresh() })
 
-  log(`${LOG_PREFIX} loaded: first=${config.firstTurnEffort} error=${config.toolErrorEffort} log=${config.log}`)
+  // Model cleanup: once the catalog has loaded NON-EMPTY, drop the records of
+  // models that no longer exist. An empty or failed catalog must never delete.
+  const pruneRemovedModels = (): void => {
+    const known = capabilities.modelKeys()
+    if (known.length === 0) return
+    const alive = new Set(known)
+    for (const key of Object.keys(sessions.modelProfiles())) {
+      if (!alive.has(key)) sessions.dropModel(key)
+    }
+  }
+  void Promise.resolve().then(() => pruneRemovedModels())
+  ctx.on('llm/models-updated', () => { pruneRemovedModels() })
+
+  // Write whatever is pending before the fiber goes away. A context without
+  // `effect` (a test double, or an older host) simply has no teardown hook; the
+  // debounced write still lands on its own.
+  if (typeof (host as { effect?: unknown }).effect === 'function') {
+    ctx.effect(() => () => durable.flush(), `${NS}: flush state`)
+  }
+
+  log(`${LOG_PREFIX} loaded: init=${config.weightInitMode} log=${config.log} state=${durable.path}${loaded.created ? ' (new)' : ''}`)
 
   return {
     sessions,
@@ -189,6 +210,8 @@ export { forward, forwardProduced, isChunkStream }
 export type { ChunkStream }
 export { STATE_KEY, stateOf, consumeSelfSelection, manualEffortOf, noteManualEffort, noteAppliedEffort }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
-export { createSessionStore, createController, sessionIdOf, registerRoutes }
-export { mountPersistence, createPersistence, SESSIONS_DOMAIN }
+export { createSessionStore, createController, sessionIdOf, registerRoutes, modelKeyOf, resolveProfile }
+export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS } from './persistence.ts'
+export { SESSION_LIMIT } from './store.ts'
+export type { StateFile, LoadResult, Persistence } from './persistence.ts'
 export { createAgentLookup, registerAgentHooks, registerStreamHook }

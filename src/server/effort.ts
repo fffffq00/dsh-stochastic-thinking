@@ -38,6 +38,13 @@ export interface CapabilityTable {
    * EMPTY ARRAY means the adapter really exposes no selectable effort.
    */
   offered(provider: string | undefined, model: string | undefined): TierId[] | undefined
+  /**
+   * Every `provider/model` key the catalog currently knows, for the cleanup pass.
+   *
+   * An EMPTY result means the catalog never loaded (or loaded nothing), which the
+   * caller must treat as "do not delete anything" rather than "every model is gone".
+   */
+  modelKeys(): string[]
   /** @returns true once at least one route was resolved. */
   primed(): boolean
 }
@@ -146,7 +153,12 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
     }
   }
 
-  return { refresh, offered, primed: () => capabilities.size > 0 || listedRoutes.size > 0 }
+  return {
+    refresh,
+    offered,
+    modelKeys: () => [...capabilities.keys()].map((key) => key.replace('\u0000', '/')),
+    primed: () => capabilities.size > 0 || listedRoutes.size > 0,
+  }
 }
 
 /**

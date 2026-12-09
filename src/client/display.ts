@@ -7,7 +7,7 @@
  * renders as something meaningful instead of throwing inside a slot.
  */
 
-import { effectiveWeights, normalizeWeightsOver } from '../shared/math.ts'
+import { normalizeWeightsOver } from '../shared/math.ts'
 import { DEFAULT_WEIGHTS, type EffortWeights, type StatePayload, type TierId, type TierRow } from '../shared/types.ts'
 
 /** A locale lookup bound to the plugin namespace. */
@@ -100,7 +100,9 @@ export function tiersOf(data: StatePayload | null | undefined, efforts: Readonly
     ? efforts
     : Array.isArray(data?.tiers) ? data.tiers.map((row: TierRow) => row.tier) : []
   if (ids.length === 0) return []
-  return normalizeWeightsOver(effectiveWeights(data?.weights, data?.defaultWeights), ids).entries.map((entry) => ({
+  // The server already resolved the profile (session → model → init), so this is
+  // just the projection onto the tiers this model advertises.
+  return normalizeWeightsOver(data?.weights, ids).entries.map((entry) => ({
     tier: entry.tier,
     label: entry.tier,
     weight: entry.weight,

@@ -10,7 +10,7 @@
  * after the event that triggers it.
  */
 
-import { effectiveWeights, normalizeWeightsOver } from '../shared/math.ts'
+import { normalizeWeightsOver } from '../shared/math.ts'
 import { LOG_PREFIX, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
 import { manualEffortOf, stateOf } from './session-state.ts'
 import type { CapabilityTable } from './effort.ts'
@@ -18,7 +18,7 @@ import { resolveEffort } from './effort.ts'
 import type { PluginConfig } from './config.ts'
 import { formatDecision, type Sink, type StatsRecorder } from './log.ts'
 import { applySelection, decideWeighted } from './sampler.ts'
-import type { SessionPatch, SessionStore } from './store.ts'
+import { modelKeyOf, type SessionPatch, type SessionStore } from './store.ts'
 
 /** The fields of the live agent this controller touches. */
 export interface LiveAgent {
@@ -47,11 +47,11 @@ export interface ControllerDeps {
   /** Look up the live agent driving a session. */
   agentOf(sessionId: string): LiveAgent | undefined
   /**
-   * Write-through hook: called with the patch that was just applied, so the
-   * session's choice reaches durable storage. Omitted by tests and by hosts
-   * without a storage backend, where state simply stays in memory.
+   * Write-through hook: called after a patch, so the change reaches the state
+   * file. Omitted by tests and by hosts without a home directory, where state
+   * simply stays in memory.
    */
-  persist?(sessionId: string, patch: SessionPatch): void
+  persist?(sessionId: string, modelKey: string): void
 }
 
 /** The step controller. */
@@ -74,13 +74,25 @@ export interface StepController {
 export function createController(deps: ControllerDeps): StepController {
   const { config, sessions, stats, capabilities } = deps
 
+  /** The `provider/model` key of a step's agent. */
+  const modelKeyOfAgent = (agent: LiveAgent | undefined): string => modelKeyOf(
+    agent?.model?.current?.()?.provider,
+    agent?.model?.current?.()?.model,
+  )
+
   const decideAndApply = (agent: LiveAgent | undefined, firstStep: boolean): void => {
     if (!config.enabled || agent === undefined || agent === null) return
     const current = agent.model?.current?.()
     if (current === undefined) return
 
     const sessionId = sessionIdOf(agent)
-    const mode = sessions.mode(sessionId, config)
+    const modelKey = modelKeyOf(current.provider, current.model)
+    // The draw may only use the efforts the adapter really advertises for this
+    // exact route. `undefined` means "not resolved yet" and `[]` means "this
+    // model exposes no selectable effort": in both cases the step runs with the
+    // selection it already has.
+    const offered = capabilities.offered(current.provider, current.model)
+    const mode = sessions.mode(sessionId, modelKey, { offered })
     // Read the one-shot failure flag, then clear it: a failure informs exactly
     // one step, and the read must happen before the clear.
     const state = stateOf(agent)
@@ -89,11 +101,6 @@ export function createController(deps: ControllerDeps): StepController {
     // A session that is not sampling keeps whatever the user selected: the
     // plugin only ever rewrites the selection for a session that asked for it.
     if (!mode.stochasticActive) return
-    // The draw may only use the efforts the adapter really advertises for this
-    // exact route. `undefined` means "not resolved yet" and `[]` means "this
-    // model exposes no selectable effort": in both cases the step runs with the
-    // selection it already has.
-    const offered = capabilities.offered(current.provider, current.model)
     if (offered === undefined || offered.length === 0) {
       deps.log(`${LOG_PREFIX} no advertised reasoning effort for ${current.provider}/${current.model} — leaving the selection untouched`)
       return
@@ -107,7 +114,7 @@ export function createController(deps: ControllerDeps): StepController {
     const applied = resolveEffort(wanted, offered)
 
     stats.record(decision)
-    sessions.patch(sessionId, { record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll } })
+    sessions.patch(sessionId, modelKey, { record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll } })
     sessions.remember({
       mode: 'stochastic',
       sessionId,
@@ -138,7 +145,6 @@ export function createController(deps: ControllerDeps): StepController {
   }
 
   const statePayload = (sessionId: string): StatePayload => {
-    const entry = sessions.read(sessionId)
     const agent = deps.agentOf(sessionId)
     const current = (() => {
       try {
@@ -150,9 +156,9 @@ export function createController(deps: ControllerDeps): StepController {
     // The picker lists exactly what the model advertises; an unknown or missing
     // route therefore reports no tiers instead of inventing a fallback set.
     const offered = capabilities.offered(current?.provider, current?.model)
-    const normalized = offered === undefined
-      ? undefined
-      : normalizeWeightsOver(effectiveWeights(entry.weights, config.weights), offered)
+    const modelKey = modelKeyOf(current?.provider, current?.model)
+    const entry = sessions.read(sessionId, modelKey, { offered })
+    const normalized = offered === undefined ? undefined : normalizeWeightsOver(entry.weights, offered)
     const tiers: TierId[] = Array.isArray(offered) ? offered : []
     const rows = (normalized?.entries
       ?? tiers.map(tier => ({ tier, weight: Number(entry.weights[tier]) || 0, probability: 0 })))
@@ -165,10 +171,12 @@ export function createController(deps: ControllerDeps): StepController {
     return {
       enabled: config.enabled,
       sessionId,
+      modelKey,
       stochasticActive: entry.stochasticActive,
       overridden: entry.overridden,
+      source: entry.source,
       weights: entry.weights,
-      defaultWeights: config.weights,
+      defaultWeights: {},
       firstTurnEffort: entry.firstTurnEffort,
       toolErrorEffort: entry.toolErrorEffort,
       model: current?.model ?? null,
@@ -201,6 +209,7 @@ export function createController(deps: ControllerDeps): StepController {
         firstTurnEffort?: unknown
         toolErrorEffort?: unknown
         reset?: boolean
+        modelKey?: unknown
       }
       const patch: SessionPatch = {}
       if (typeof input.stochasticActive === 'boolean') patch.stochasticActive = input.stochasticActive
@@ -210,11 +219,22 @@ export function createController(deps: ControllerDeps): StepController {
       // tiers the current model advertises.
       if (typeof input.firstTurnEffort === 'string') patch.firstTurnEffort = input.firstTurnEffort
       if (typeof input.toolErrorEffort === 'string') patch.toolErrorEffort = input.toolErrorEffort
-      // A reset drops the session's own table, so the configured defaults (or the
-      // per-model equal split, when those are empty) apply again.
-      if (input.reset === true) patch.weights = { ...config.weights }
-      sessions.patch(sessionId, patch)
-      deps.persist?.(sessionId, patch)
+      // A reset drops the conversation's own record for this model, so the model
+      // default (or the dynamic initialization) applies again.
+      const agent = deps.agentOf(sessionId)
+      const modelKey = typeof input.modelKey === 'string' && input.modelKey !== ''
+        ? input.modelKey
+        : modelKeyOfAgent(agent)
+      const offered = capabilities.offered(
+        agent?.model?.current?.()?.provider,
+        agent?.model?.current?.()?.model,
+      )
+      if (input.reset === true) {
+        sessions.dropSessionModel(sessionId, modelKey)
+      } else {
+        sessions.patch(sessionId, modelKey, patch, { offered })
+      }
+      deps.persist?.(sessionId, modelKey)
       return statePayload(sessionId)
     },
   }

@@ -1,60 +1,19 @@
 /**
  * Plugin settings card (`plugins.item`): the stochastic controller's form,
  * with a compact statistics block fed by `GET /stats`.
+ *
+ * Only model-independent settings appear here. A model's tiers, weights and
+ * forced steps are per-model state, edited in the composer's own panel where the
+ * model is actually known.
  */
 
 import * as React from 'react'
 import { pct, reasonLabel, type Translate } from './display.ts'
 import { useStats } from './hooks.ts'
-import type { TierId } from '../shared/types.ts'
+import type { WeightInitMode } from '../shared/types.ts'
 
-/**
- * Equal weights for the given tiers.
- *
- * The default distribution is "every tier the same share", not a tuned table:
- * a four-tier route then draws 25% each, a three-tier route 33% each.
- * @param tiers - the tier ids to weigh equally.
- * @returns a weight table with one equal weight per tier.
- */
-export function evenWeights(tiers: ReadonlyArray<string>): Record<string, number> {
-  return Object.fromEntries(tiers.map((tier) => [tier, 1]))
-}
-
-/**
- * The tier ids the settings form offers a slider for.
- *
- * A weight table is keyed by whatever tier vocabulary the model declares, and
- * that vocabulary is not known here — this form has no session, so it cannot ask
- * the catalog. The list is therefore the union of the keys already configured and
- * whatever the live state payload reports as advertised, which covers both "the
- * user configured these" and "the current model offers these". An empty result
- * means the plugin has no opinion yet and samples every tier equally.
- * @param configured - the keys of the current weight table.
- * @param offered - tiers reported by the live state payload, when there is one.
- * @returns the tier ids to render, in a stable order.
- */
-export function settingTiers(
-  configured: Record<string, number>,
-  offered: ReadonlyArray<string> | undefined,
-): string[] {
-  const seen = new Set<string>()
-  for (const tier of Object.keys(configured)) seen.add(tier)
-  for (const tier of Array.isArray(offered) ? offered : []) seen.add(tier)
-  return [...seen]
-}
-
-/**
- * One tier's share of the whole table, for the caption beside its slider.
- * @param weights - the weight table.
- * @param tier - the tier to read.
- * @returns the 0..1 share, or 0 when the table is empty.
- */
-export function shareOf(weights: Record<string, number>, tier: string): number {
-  const total = Object.values(weights).reduce((sum, weight) => sum + (Number(weight) || 0), 0)
-  return total <= 0 ? 0 : (Number(weights[tier]) || 0) / total
-}
-
-export const EFFORTS = ['low', 'high', 'max'] as const
+/** The initialization strategies a model without stored state may use. */
+export const WEIGHT_INIT_MODES: ReadonlyArray<WeightInitMode> = Object.freeze(['equal', 'last-used', 'random'])
 
 /** Card props given by the host's plugin settings page. */
 export interface CardProps {
@@ -144,26 +103,7 @@ export function StochasticCard(props: CardProps): React.ReactElement {
   const set = (key: string, next: unknown): void => {
     void form.mutate([{ op: 'set', path: [key], value: next }], form.state.revision)
   }
-  const weights = (value.weights ?? {}) as Record<string, number>
-  // The settings card has no session, so it cannot ask the catalog which tiers the
-  // active model advertises. It renders the configured keys verbatim and lets the
-  // user add a tier by name: the vocabulary belongs to the model, not to this form.
-  const tiers = settingTiers(weights, undefined)
-  const [draft, setDraft] = React.useState('')
-  const addTier = (): void => {
-    const tier = draft.trim()
-    if (tier === '' || Object.prototype.hasOwnProperty.call(weights, tier)) return
-    set('weights', { ...weights, [tier]: 1 })
-    setDraft('')
-  }
-  /** One tier dropdown; the three effort fields differ only in key and default. */
-  const effortRow = (key: string, fallback: TierId, label: string, hint: string): React.ReactElement => (
-    <Row label={label} hint={hint}>
-      <select value={String(value[key] ?? fallback)} onChange={(event) => set(key, event.target.value)}>
-        {EFFORTS.map((effort) => <option key={effort} value={effort}>{t(`field.thinkEffort.${effort}`)}</option>)}
-      </select>
-    </Row>
-  )
+  const mode = String(value.weightInitMode ?? 'equal')
   return (
     <div className="dsh-st-card" style={{ border: '1px solid var(--dsw-alias-line-1, #ddd)', borderRadius: 10, padding: 12 }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'baseline', marginBottom: 8 }}>
@@ -174,45 +114,17 @@ export function StochasticCard(props: CardProps): React.ReactElement {
       </div>
       {view === 'summary' ? <div className="dsh-st-sub">{t('st.subtitle')}</div> : null}
       <StatsBlock t={t} />
-      {effortRow('firstTurnEffort', 'max', t('field.firstTurn'), t('field.firstTurn.hint'))}
-      {effortRow('toolErrorEffort', 'high', t('field.toolError'), t('field.toolError.hint'))}
+      <Row label={t('field.weightInitMode')} hint={t('field.weightInitMode.hint')}>
+        <select value={mode} onChange={(event) => set('weightInitMode', event.target.value)}>
+          {WEIGHT_INIT_MODES.map((option) => (
+            <option key={option} value={option}>{t(`field.weightInitMode.${option}`)}</option>
+          ))}
+        </select>
+      </Row>
       <Row label={t('field.log')}>
         <input type="checkbox" checked={value.log !== false} onChange={() => set('log', value.log === false)} />
       </Row>
-      <div style={{ margin: '8px 0 4px', display: 'flex', gap: 8, alignItems: 'baseline' }}>
-        <Label text={`${t('st.weights')} \u2014 ${t('st.normalized')}`} />
-      </div>
-      {tiers.length === 0 ? <div className="dsh-st-sub">{t('st.weightsEmpty')}</div> : null}
-      {tiers.map((tier) => (
-        <Row key={tier} label={tier}>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={Number(weights[tier] ?? 0)}
-            onChange={(event) => set('weights', { ...weights, [tier]: Number(event.target.value) })}
-          />
-          <Label text={pct(shareOf(weights, tier))} />
-        </Row>
-      ))}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
-        <input
-          className="dsh-st-input"
-          style={{ width: 120 }}
-          value={draft}
-          placeholder={t('st.tierPlaceholder')}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') addTier()
-          }}
-        />
-        <button type="button" className="dsh-st-btn" onClick={addTier}>{t('st.addTier')}</button>
-        <button type="button" className="dsh-st-btn" onClick={() => set('weights', evenWeights(tiers))}>
-          {t('st.evenWeights')}
-        </button>
-        <Label text={t('st.evenWeights.hint')} />
-      </div>
+      <div className="dsh-st-sub" style={{ marginTop: 8 }}>{t('st.perModelNote')}</div>
     </div>
   )
 }
