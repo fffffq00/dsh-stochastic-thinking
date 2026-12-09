@@ -107,14 +107,17 @@ another-model
 ## 安装
 
 ```bash
-dsh plugin --profile web add link:E:\GitHub\dsh-stochastic-thinking
+dsh plugin --profile web add github:fffffq00/dsh-stochastic-thinking
 ```
 
-从 npm 或 Git 安装：
+也可以先克隆到本地，再从路径安装（把下面的路径换成你自己的克隆位置）：
 
 ```bash
-dsh plugin --profile web add dsh-stochastic-thinking
+git clone https://github.com/fffffq00/dsh-stochastic-thinking.git
+dsh plugin --profile web add link:/path/to/dsh-stochastic-thinking
 ```
+
+Windows 下路径形如 `link:E:\path\to\dsh-stochastic-thinking`。
 
 ## 开发
 
