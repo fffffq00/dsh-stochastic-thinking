@@ -219,6 +219,28 @@ export interface LastDecision {
   probability?: number | null
 }
 
+/**
+ * How often each tier was actually hit, for one model in one conversation.
+ *
+ * The breakdown is per model because the tier vocabularies differ: a `max` drawn
+ * on one model means nothing on another, so a single merged histogram would
+ * report tiers the current model cannot even offer.
+ */
+export interface ModelTierHits {
+  /** `provider/model`. */
+  modelKey: string
+  /** Tier id → how many times a step ran at exactly that tier. */
+  tiers: Record<string, number>
+  /** Total draws for this model, which is the sum of `tiers` plus any unknown. */
+  draws: number
+}
+
+/** The per-model hit breakdown of one conversation, most recently used first. */
+export interface SessionTierHits {
+  sessionId: string
+  models: ModelTierHits[]
+}
+
 /** Running draw counters behind both the log and the browser card. */
 export interface StatsSnapshot {
   draws: number
@@ -264,6 +286,13 @@ export interface StatePayload {
   draws: number
   stats: StatsSnapshot
   lastDecision: LastDecision | null
+  /**
+   * Which tier this conversation actually landed on, per model.
+   *
+   * Ordered most recently used first, so the badge's popover can show the current
+   * model on top and stop there when the conversation only ever used one.
+   */
+  hits: SessionTierHits
 }
 
 /** The payload served on `GET /api/dsh-stochastic-thinking/stats`. */

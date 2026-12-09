@@ -8,7 +8,7 @@
  */
 
 import { Mount, REGISTERED_SLOTS, SLOTS } from '../../src/client/entries.tsx'
-import { StochasticBadge, StochasticDock } from '../../src/client/ComposerDockBadge.tsx'
+import { HitBreakdown, StochasticBadge, StochasticDock } from '../../src/client/ComposerDockBadge.tsx'
 import { ModelLabel } from '../../src/client/ModelLabel.tsx'
 import { ModelSeat, MODEL_SEAT_PRIORITY } from '../../src/client/seat/ModelSeat.tsx'
 import { ModelPane } from '../../src/client/seat/ModelPane.tsx'
@@ -40,6 +40,7 @@ import { sessionIdOf as seatSessionIdOf } from '../../src/client/seat/session.ts
 import { LABEL_PRIORITY, SEAT_SERVICES } from '../../src/client/index.tsx'
 import {
   dockText,
+  tierHitRows,
   modelNameOf,
   modelReasoningOf,
   pct,
@@ -59,6 +60,7 @@ export const components = {
   ModelLabel,
   StochasticDock,
   StochasticBadge,
+  HitBreakdown,
   ModelSeat,
   ModelPane,
   EffortPane,
@@ -74,6 +76,7 @@ export const helpers = {
   withSession,
   SESSION_QUERY,
   tiersOf,
+  tierHitRows,
   modelNameOf,
   modelReasoningOf,
   previewPatch,

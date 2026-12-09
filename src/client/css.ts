@@ -84,7 +84,14 @@ export const CSS = `
  */
 export const DOCK_ROW_CSS = [
   '.dsh-st-dockrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}',
-  '.dsh-st-dockrow>.dsh-st-pill{flex:0 0 auto}',
+  '.dsh-st-dockrow>.dsh-st-badgewrap{flex:0 0 auto}',
+  '.dsh-st-badgewrap{position:relative;display:inline-flex;align-items:center;min-width:0}',
+  '.dsh-st-pill{border:0;background:transparent;font:inherit;padding:0}',
+  '.dsh-st-hits{position:absolute;left:0;bottom:calc(100% + 6px);z-index:40;min-width:180px;max-width:320px;max-height:280px;overflow:auto;padding:8px;border-radius:8px;border:1px solid var(--dsw-alias-line-1,rgba(127,127,127,.25));background:var(--dsw-alias-bg-elevated,#fff);box-shadow:0 6px 20px rgba(0,0,0,.16);text-align:left}',
+  '.dsh-st-hitsgroup+.dsh-st-hitsgroup{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-line-1,rgba(127,127,127,.18))}',
+  '.dsh-st-hitsmodel{font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);font-weight:600;color:var(--dsw-alias-label-primary,inherit);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.dsh-st-hitsrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);color:var(--dsw-alias-label-secondary,#666);line-height:1.6}',
+  '.dsh-st-hitscount{font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-primary,inherit)}',
   '.dsh-st-pill[data-mode="stochastic"]{font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}',
 ].join('\n')
 

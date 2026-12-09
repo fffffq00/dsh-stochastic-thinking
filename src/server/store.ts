@@ -21,6 +21,7 @@ import type {
   ModelProfile,
   SessionEntry,
   SessionMode,
+  SessionTierHits,
   TierId,
 } from '../shared/types.ts'
 import {
@@ -53,6 +54,15 @@ interface RuntimeState {
   lastReason: SessionEntry['lastReason']
   lastRoll: number | null
   draws: number
+  /**
+   * `modelKey → tier → hits`, plus the model order (most recently used first).
+   *
+   * Keyed by model because tier vocabularies differ between models: merging them
+   * would report tiers the current model cannot even offer.
+   */
+  hits: Map<string, Map<string, number>>
+  /** Model keys in the order they were last used, newest first. */
+  order: string[]
 }
 
 /** The plugin-owned session store. */
@@ -83,6 +93,13 @@ export interface SessionStore {
    * when one exists. Memory only: the next configuration change writes it out.
    */
   touch(sessionId: string, modelKey: string): void
+  /**
+   * Which tier one conversation actually landed on, per model, most recently
+   * used first.
+   * @param sessionId - the conversation.
+   * @returns the breakdown, empty when the conversation never sampled.
+   */
+  hits(sessionId: string): SessionTierHits
   /** @returns the `provider/model` key of a selection. */
   keyOf(provider: string | undefined, model: string | undefined): string
 }
@@ -148,6 +165,23 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
 
   return {
     keyOf: modelKeyOf,
+    hits(sessionId) {
+      const counters = runtime.get(String(sessionId ?? ''))
+      if (counters === undefined) return { sessionId: String(sessionId ?? ''), models: [] }
+      return {
+        sessionId: String(sessionId ?? ''),
+        // Most recently used first, so a popover can show the current model on
+        // top and stop there when the conversation only ever used one.
+        models: counters.order.map((modelKey) => {
+          const tiers = counters.hits.get(modelKey) ?? new Map<string, number>()
+          return {
+            modelKey,
+            tiers: Object.fromEntries(tiers),
+            draws: [...tiers.values()].reduce((sum, count) => sum + count, 0),
+          }
+        }),
+      }
+    },
     read(id, modelKey, context) {
       return entryOf(String(id ?? ''), modelKey ?? '', context)
     },
@@ -164,12 +198,23 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     patch(id, modelKey, patch, context) {
       const sessionId = String(id ?? '')
       const key = modelKey ?? ''
-      const counters = { ...(runtime.get(sessionId) ?? { lastEffort: null, lastReason: null, lastRoll: null, draws: 0 }) }
+      const previous = runtime.get(sessionId)
+      const counters: RuntimeState = previous === undefined
+        ? { lastEffort: null, lastReason: null, lastRoll: null, draws: 0, hits: new Map(), order: [] }
+        : { ...previous, hits: new Map(previous.hits), order: [...previous.order] }
       if (patch.record !== undefined) {
         counters.draws += 1
         counters.lastEffort = patch.record.effort ?? null
         counters.lastReason = patch.record.reason ?? null
         counters.lastRoll = typeof patch.record.roll === 'number' ? patch.record.roll : null
+        // Count which tier this step really ran at, under the model it ran on.
+        const tier = typeof patch.record.effort === 'string' ? patch.record.effort : null
+        if (tier !== null && key !== '') {
+          const perTier = new Map(counters.hits.get(key) ?? [])
+          perTier.set(tier, (perTier.get(tier) ?? 0) + 1)
+          counters.hits.set(key, perTier)
+          counters.order = [key, ...counters.order.filter((entry) => entry !== key)]
+        }
         runtime.set(sessionId, counters)
       }
       // A draw is not a preference: it updates the counters and nothing else.

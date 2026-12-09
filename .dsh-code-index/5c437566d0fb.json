@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "root": "E:\\GitHub\\dsh-stochastic-thinking",
-  "generatedAt": 1796810164816,
+  "generatedAt": 1796810662699,
   "files": [
     {
       "path": "_dbg.mjs",
@@ -1736,13 +1736,13 @@
     {
       "path": "src/client/ComposerDockBadge.tsx",
       "lang": "typescript",
-      "mtimeMs": 1796799918484.1755,
+      "mtimeMs": 1796810537482.3562,
       "symbols": [
         {
           "name": "BadgeProps",
           "kind": "interface",
-          "line": 16,
-          "endLine": 20,
+          "line": 20,
+          "endLine": 24,
           "exported": true,
           "signature": "BadgeProps",
           "file": "src/client/ComposerDockBadge.tsx",
@@ -1753,12 +1753,24 @@
         {
           "name": "DockProps",
           "kind": "interface",
-          "line": 23,
-          "endLine": 26,
+          "line": 27,
+          "endLine": 30,
           "exported": true,
           "signature": "DockProps",
           "file": "src/client/ComposerDockBadge.tsx",
           "id": "sym:v1:src%2Fclient%2FComposerDockBadge.tsx#interface:DockProps@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
+          "name": "StochasticDock",
+          "kind": "function",
+          "line": 108,
+          "endLine": 118,
+          "exported": true,
+          "signature": "StochasticDock(props: DockProps)",
+          "file": "src/client/ComposerDockBadge.tsx",
+          "id": "sym:v1:src%2Fclient%2FComposerDockBadge.tsx#function:StochasticDock@1",
           "scope": [],
           "ordinal": 1
         }
@@ -1772,7 +1784,7 @@
       "importDetails": [
         {
           "specifier": "react",
-          "line": 10,
+          "line": 14,
           "kind": "import",
           "bindings": [
             {
@@ -1784,7 +1796,7 @@
         },
         {
           "specifier": "../shared/types.ts",
-          "line": 11,
+          "line": 15,
           "kind": "import",
           "bindings": [
             {
@@ -1796,7 +1808,7 @@
         },
         {
           "specifier": "./display.ts",
-          "line": 12,
+          "line": 16,
           "kind": "import",
           "bindings": [
             {
@@ -1810,6 +1822,11 @@
               "kind": "named"
             },
             {
+              "imported": "tierHitRows",
+              "local": "tierHitRows",
+              "kind": "named"
+            },
+            {
               "imported": "Translate",
               "local": "Translate",
               "kind": "named"
@@ -1818,7 +1835,7 @@
         },
         {
           "specifier": "./hooks.ts",
-          "line": 13,
+          "line": 17,
           "kind": "import",
           "bindings": [
             {
@@ -1841,31 +1858,59 @@
       ],
       "calls": [
         {
+          "name": "tierHitRows",
+          "line": 43,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "map",
+          "line": 52,
+          "from": "",
+          "fromId": null,
+          "qualifier": "group.rows"
+        },
+        {
           "name": "sessionIdOf",
-          "line": 38,
+          "line": 75,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "useSessionState",
-          "line": 39,
+          "line": 76,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "useState",
+          "line": 79,
+          "from": "",
+          "fromId": null,
+          "qualifier": "React"
+        },
+        {
+          "name": "setOpen",
+          "line": 94,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "renderSlot",
-          "line": 69,
+          "line": 113,
           "from": "StochasticDock",
-          "fromId": null,
+          "fromId": "sym:v1:src%2Fclient%2FComposerDockBadge.tsx#function:StochasticDock@1",
           "qualifier": "props"
         }
       ],
       "diagnostic": {
         "status": "partial",
-        "errorCount": 25,
-        "missingCount": 5,
+        "errorCount": 58,
+        "missingCount": 17,
         "issues": [
           {
             "kind": "ERROR",
@@ -1877,7 +1922,7 @@
           },
           {
             "kind": "ERROR",
-            "line": 47
+            "line": 45
           }
         ]
       }
@@ -1885,7 +1930,7 @@
     {
       "path": "src/client/css.ts",
       "lang": "typescript",
-      "mtimeMs": 1796797663710.1096,
+      "mtimeMs": 1796810574235.2256,
       "symbols": [
         {
           "name": "CSS",
@@ -1903,7 +1948,7 @@
           "name": "DOCK_ROW_CSS",
           "kind": "variable",
           "line": 85,
-          "endLine": 89,
+          "endLine": 96,
           "exported": true,
           "signature": "DOCK_ROW_CSS",
           "file": "src/client/css.ts",
@@ -1914,8 +1959,8 @@
         {
           "name": "injectCss",
           "kind": "function",
-          "line": 91,
-          "endLine": 104,
+          "line": 98,
+          "endLine": 111,
           "exported": true,
           "signature": "injectCss()",
           "file": "src/client/css.ts",
@@ -1929,42 +1974,42 @@
       "calls": [
         {
           "name": "join",
-          "line": 89,
+          "line": 96,
           "from": "",
           "fromId": null,
-          "qualifier": "[ '.dsh-st-dockrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}', '.dsh-st-dockrow>.dsh-st-pill{flex:0 0 auto}', '.dsh-st-pill[data-mode=\"stochastic\"]{font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}', ]"
+          "qualifier": "[ '.dsh-st-dockrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}', '.dsh-st-dockrow>.dsh-st-badgewrap{flex:0 0 auto}', '.dsh-st-badgewrap{position:relative;display:inline-flex;align-items:center;min-width:0}', '.dsh-st-pill{border:0;background:transparent;font:inherit;padding:0}', '.dsh-st-hits{position:absolute;left:0;bottom:calc(100% + 6px);z-index:40;min-width:180px;max-width:320px;max-height:280px;overflow:auto;padding:8px;border-radius:8px;border:1px solid var(--dsw-alias-line-1,rgba(127,127,127,.25));background:var(--dsw-alias-bg-elevated,#fff);box-shadow:0 6px 20px rgba(0,0,0,.16);text-align:left}', '.dsh-st-hitsgroup+.dsh-st-hitsgroup{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-line-1,rgba(127,127,127,.18))}', '.dsh-st-hitsmodel{font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);font-weight:600;color:var(--dsw-alias-label-primary,inherit);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}', '.dsh-st-hitsrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);color:var(--dsw-alias-label-secondary,#666);line-height:1.6}', '.dsh-st-hitscount{font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-primary,inherit)}', '.dsh-st-pill[data-mode=\"stochastic\"]{font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}', ]"
         },
         {
           "name": "querySelector",
-          "line": 93,
+          "line": 100,
           "from": "injectCss",
           "fromId": "sym:v1:src%2Fclient%2Fcss.ts#function:injectCss@1",
           "qualifier": "document"
         },
         {
           "name": "createElement",
-          "line": 94,
+          "line": 101,
           "from": "injectCss",
           "fromId": "sym:v1:src%2Fclient%2Fcss.ts#function:injectCss@1",
           "qualifier": "document"
         },
         {
           "name": "appendChild",
-          "line": 98,
+          "line": 105,
           "from": "injectCss",
           "fromId": "sym:v1:src%2Fclient%2Fcss.ts#function:injectCss@1",
           "qualifier": "document.head"
         },
         {
           "name": "createElement",
-          "line": 99,
+          "line": 106,
           "from": "injectCss",
           "fromId": "sym:v1:src%2Fclient%2Fcss.ts#function:injectCss@1",
           "qualifier": "document"
         },
         {
           "name": "appendChild",
-          "line": 103,
+          "line": 110,
           "from": "injectCss",
           "fromId": "sym:v1:src%2Fclient%2Fcss.ts#function:injectCss@1",
           "qualifier": "document.head"
@@ -1980,7 +2025,7 @@
     {
       "path": "src/client/display.ts",
       "lang": "typescript",
-      "mtimeMs": 1796806397224.8293,
+      "mtimeMs": 1796810558485.3083,
       "symbols": [
         {
           "name": "Translate",
@@ -2173,6 +2218,30 @@
           "id": "sym:v1:src%2Fclient%2Fdisplay.ts#function:dockText@1",
           "scope": [],
           "ordinal": 1
+        },
+        {
+          "name": "TierHitGroup",
+          "kind": "interface",
+          "line": 211,
+          "endLine": 216,
+          "exported": true,
+          "signature": "TierHitGroup",
+          "file": "src/client/display.ts",
+          "id": "sym:v1:src%2Fclient%2Fdisplay.ts#interface:TierHitGroup@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
+          "name": "tierHitRows",
+          "kind": "function",
+          "line": 228,
+          "endLine": 239,
+          "exported": true,
+          "signature": "tierHitRows(hits: SessionTierHits | null | undefined)",
+          "file": "src/client/display.ts",
+          "id": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "scope": [],
+          "ordinal": 1
         }
       ],
       "imports": [
@@ -2205,6 +2274,11 @@
             {
               "imported": "EffortWeights",
               "local": "EffortWeights",
+              "kind": "named"
+            },
+            {
+              "imported": "SessionTierHits",
+              "local": "SessionTierHits",
               "kind": "named"
             },
             {
@@ -2470,6 +2544,69 @@
           "from": "dockText",
           "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:dockText@1",
           "qualifier": null
+        },
+        {
+          "name": "map",
+          "line": 230,
+          "from": "tierHitRows",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "(hits?.models ?? [])"
+        },
+        {
+          "name": "includes",
+          "line": 233,
+          "from": "",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "model.modelKey"
+        },
+        {
+          "name": "indexOf",
+          "line": 233,
+          "from": "",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "model.modelKey"
+        },
+        {
+          "name": "slice",
+          "line": 233,
+          "from": "",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "model.modelKey"
+        },
+        {
+          "name": "entries",
+          "line": 234,
+          "from": "",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "Object"
+        },
+        {
+          "name": "map",
+          "line": 235,
+          "from": "",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "Object.entries(model.tiers ?? {})"
+        },
+        {
+          "name": "localeCompare",
+          "line": 236,
+          "from": "",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "left.tier"
+        },
+        {
+          "name": "sort",
+          "line": 236,
+          "from": "",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "Object.entries(model.tiers ?? {}) .map(([tier, count]) => ({ tier, count }))"
+        },
+        {
+          "name": "filter",
+          "line": 238,
+          "from": "tierHitRows",
+          "fromId": "sym:v1:src%2Fclient%2Fdisplay.ts#function:tierHitRows@1",
+          "qualifier": "(hits?.models ?? []) .map((model) => ({ modelKey: model.modelKey, // `provider/model` — the popover names the model, not the provider route. label: model.modelKey.includes('/') ? model.modelKey.slice(model.modelKey.indexOf('/') + 1) : model.modelKey, rows: Object.entries(model.tiers ?? {}) .map(([tier, count]) => ({ tier, count })) .sort((left, right) => right.count - left.count || left.tier.localeCompare(right.tier)), }))"
         }
       ],
       "diagnostic": {
@@ -3222,13 +3359,13 @@
     {
       "path": "src/client/locale.ts",
       "lang": "typescript",
-      "mtimeMs": 1796807932279.8123,
+      "mtimeMs": 1796810567809.4724,
       "symbols": [
         {
           "name": "zh",
           "kind": "variable",
           "line": 9,
-          "endLine": 93,
+          "endLine": 95,
           "exported": true,
           "signature": "zh",
           "file": "src/client/locale.ts",
@@ -3239,8 +3376,8 @@
         {
           "name": "en",
           "kind": "variable",
-          "line": 94,
-          "endLine": 178,
+          "line": 96,
+          "endLine": 182,
           "exported": true,
           "signature": "en",
           "file": "src/client/locale.ts",
@@ -6808,7 +6945,7 @@
     {
       "path": "src/server/controller.ts",
       "lang": "typescript",
-      "mtimeMs": 1796809747676.8765,
+      "mtimeMs": 1796810529991.6514,
       "symbols": [
         {
           "name": "LiveAgent",
@@ -6862,7 +6999,7 @@
           "name": "createController",
           "kind": "function",
           "line": 76,
-          "endLine": 297,
+          "endLine": 298,
           "exported": true,
           "signature": "createController(deps: ControllerDeps)",
           "file": "src/server/controller.ts",
@@ -6873,8 +7010,8 @@
         {
           "name": "statsPayload",
           "kind": "method",
-          "line": 263,
-          "endLine": 265,
+          "line": 264,
+          "endLine": 266,
           "exported": false,
           "signature": "statsPayload()",
           "file": "src/server/controller.ts",
@@ -6891,8 +7028,8 @@
         {
           "name": "applyStatePatch",
           "kind": "method",
-          "line": 266,
-          "endLine": 295,
+          "line": 267,
+          "endLine": 296,
           "exported": false,
           "signature": "applyStatePatch(sessionId, body)",
           "file": "src/server/controller.ts",
@@ -7442,46 +7579,46 @@
           "qualifier": "sessions"
         },
         {
+          "name": "hits",
+          "line": 256,
+          "from": "statePayload",
+          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1",
+          "qualifier": "sessions"
+        },
+        {
           "name": "lastDecision",
-          "line": 264,
+          "line": 265,
           "from": "statsPayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:statsPayload@1",
           "qualifier": "sessions"
         },
         {
           "name": "snapshot",
-          "line": 264,
+          "line": 265,
           "from": "statsPayload",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:statsPayload@1",
           "qualifier": "stats"
         },
         {
           "name": "agentOf",
-          "line": 284,
+          "line": 285,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "deps"
         },
         {
           "name": "modelKeyOfAgent",
-          "line": 287,
+          "line": 288,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": null
         },
         {
           "name": "offered",
-          "line": 288,
-          "from": "applyStatePatch",
-          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
-          "qualifier": "capabilities"
-        },
-        {
-          "name": "current",
           "line": 289,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
-          "qualifier": "agent?.model"
+          "qualifier": "capabilities"
         },
         {
           "name": "current",
@@ -7491,22 +7628,29 @@
           "qualifier": "agent?.model"
         },
         {
+          "name": "current",
+          "line": 291,
+          "from": "applyStatePatch",
+          "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
+          "qualifier": "agent?.model"
+        },
+        {
           "name": "patch",
-          "line": 292,
+          "line": 293,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "sessions"
         },
         {
           "name": "persist",
-          "line": 293,
+          "line": 294,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": "deps"
         },
         {
           "name": "statePayload",
-          "line": 294,
+          "line": 295,
           "from": "applyStatePatch",
           "fromId": "sym:v1:src%2Fserver%2Fcontroller.ts#function:createController@1/method:applyStatePatch@1",
           "qualifier": null
@@ -12196,13 +12340,13 @@
     {
       "path": "src/server/store.ts",
       "lang": "typescript",
-      "mtimeMs": 1796810164627.3318,
+      "mtimeMs": 1796810529991.6514,
       "symbols": [
         {
           "name": "SessionPatch",
           "kind": "interface",
-          "line": 39,
-          "endLine": 48,
+          "line": 40,
+          "endLine": 49,
           "exported": true,
           "signature": "SessionPatch",
           "file": "src/server/store.ts",
@@ -12213,8 +12357,8 @@
         {
           "name": "RuntimeState",
           "kind": "interface",
-          "line": 51,
-          "endLine": 56,
+          "line": 52,
+          "endLine": 66,
           "exported": false,
           "signature": "RuntimeState",
           "file": "src/server/store.ts",
@@ -12225,8 +12369,8 @@
         {
           "name": "SessionStore",
           "kind": "interface",
-          "line": 59,
-          "endLine": 88,
+          "line": 69,
+          "endLine": 105,
           "exported": true,
           "signature": "SessionStore",
           "file": "src/server/store.ts",
@@ -12237,8 +12381,8 @@
         {
           "name": "createSessionStore",
           "kind": "function",
-          "line": 95,
-          "endLine": 267,
+          "line": 112,
+          "endLine": 312,
           "exported": true,
           "signature": "createSessionStore(defaults: StoreDefaults = {})",
           "file": "src/server/store.ts",
@@ -12247,10 +12391,28 @@
           "ordinal": 1
         },
         {
+          "name": "hits",
+          "kind": "method",
+          "line": 168,
+          "endLine": 184,
+          "exported": false,
+          "signature": "hits(sessionId)",
+          "file": "src/server/store.ts",
+          "id": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
+          "scope": [
+            {
+              "kind": "function",
+              "name": "createSessionStore",
+              "ordinal": 1
+            }
+          ],
+          "ordinal": 1
+        },
+        {
           "name": "read",
           "kind": "method",
-          "line": 151,
-          "endLine": 153,
+          "line": 185,
+          "endLine": 187,
           "exported": false,
           "signature": "read(id, modelKey, context)",
           "file": "src/server/store.ts",
@@ -12267,8 +12429,8 @@
         {
           "name": "mode",
           "kind": "method",
-          "line": 154,
-          "endLine": 163,
+          "line": 188,
+          "endLine": 197,
           "exported": false,
           "signature": "mode(id, modelKey, context)",
           "file": "src/server/store.ts",
@@ -12285,8 +12447,8 @@
         {
           "name": "patch",
           "kind": "method",
-          "line": 164,
-          "endLine": 214,
+          "line": 198,
+          "endLine": 259,
           "exported": false,
           "signature": "patch(id, modelKey, patch, context)",
           "file": "src/server/store.ts",
@@ -12303,8 +12465,8 @@
         {
           "name": "clear",
           "kind": "method",
-          "line": 215,
-          "endLine": 219,
+          "line": 260,
+          "endLine": 264,
           "exported": false,
           "signature": "clear()",
           "file": "src/server/store.ts",
@@ -12321,8 +12483,8 @@
         {
           "name": "setDefaults",
           "kind": "method",
-          "line": 220,
-          "endLine": 226,
+          "line": 265,
+          "endLine": 271,
           "exported": false,
           "signature": "setDefaults(next)",
           "file": "src/server/store.ts",
@@ -12339,8 +12501,8 @@
         {
           "name": "lastDecision",
           "kind": "method",
-          "line": 227,
-          "endLine": 229,
+          "line": 272,
+          "endLine": 274,
           "exported": false,
           "signature": "lastDecision()",
           "file": "src/server/store.ts",
@@ -12357,8 +12519,8 @@
         {
           "name": "remember",
           "kind": "method",
-          "line": 230,
-          "endLine": 232,
+          "line": 275,
+          "endLine": 277,
           "exported": false,
           "signature": "remember(decision)",
           "file": "src/server/store.ts",
@@ -12375,8 +12537,8 @@
         {
           "name": "modelNodes",
           "kind": "method",
-          "line": 233,
-          "endLine": 235,
+          "line": 278,
+          "endLine": 280,
           "exported": false,
           "signature": "modelNodes()",
           "file": "src/server/store.ts",
@@ -12393,8 +12555,8 @@
         {
           "name": "loadModels",
           "kind": "method",
-          "line": 236,
-          "endLine": 246,
+          "line": 281,
+          "endLine": 291,
           "exported": false,
           "signature": "loadModels(loaded)",
           "file": "src/server/store.ts",
@@ -12411,8 +12573,8 @@
         {
           "name": "touch",
           "kind": "method",
-          "line": 248,
-          "endLine": 265,
+          "line": 293,
+          "endLine": 310,
           "exported": false,
           "signature": "touch(sessionId, modelKey)",
           "file": "src/server/store.ts",
@@ -12468,6 +12630,11 @@
               "kind": "named"
             },
             {
+              "imported": "SessionTierHits",
+              "local": "SessionTierHits",
+              "kind": "named"
+            },
+            {
               "imported": "TierId",
               "local": "TierId",
               "kind": "named"
@@ -12476,7 +12643,7 @@
         },
         {
           "specifier": "./profile.ts",
-          "line": 26,
+          "line": 27,
           "kind": "import",
           "bindings": [
             {
@@ -12515,217 +12682,343 @@
       "calls": [
         {
           "name": "Map",
-          "line": 105,
+          "line": 122,
           "from": "createSessionStore",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "Map",
-          "line": 107,
+          "line": 124,
           "from": "createSessionStore",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "resolveProfile",
-          "line": 121,
+          "line": 138,
           "from": "resolve",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 125,
+          "line": 142,
           "from": "resolve",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "resolve",
-          "line": 132,
+          "line": 149,
           "from": "entryOf",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 133,
+          "line": 150,
           "from": "entryOf",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": "runtime"
         },
         {
-          "name": "entryOf",
-          "line": 152,
-          "from": "read",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
+          "name": "get",
+          "line": 169,
+          "from": "hits",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
+          "qualifier": "runtime"
+        },
+        {
+          "name": "String",
+          "line": 169,
+          "from": "hits",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 152,
-          "from": "read",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
-          "qualifier": null
-        },
-        {
-          "name": "resolve",
-          "line": 155,
-          "from": "mode",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
+          "line": 170,
+          "from": "hits",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 155,
-          "from": "mode",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
+          "line": 172,
+          "from": "hits",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
           "qualifier": null
         },
         {
-          "name": "String",
-          "line": 165,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": null
+          "name": "map",
+          "line": 175,
+          "from": "hits",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
+          "qualifier": "counters.order"
         },
         {
           "name": "get",
-          "line": 167,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": "runtime"
+          "line": 176,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
+          "qualifier": "counters.hits"
         },
         {
-          "name": "set",
-          "line": 173,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": "runtime"
-        },
-        {
-          "name": "isTier",
-          "line": 178,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "name": "Map",
+          "line": 176,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
           "qualifier": null
         },
         {
-          "name": "isTier",
+          "name": "fromEntries",
           "line": 179,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": null
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
+          "qualifier": "Object"
         },
         {
-          "name": "set",
-          "line": 182,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": "sessionFlags"
+          "name": "reduce",
+          "line": 180,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
+          "qualifier": "[...tiers.values()]"
+        },
+        {
+          "name": "values",
+          "line": 180,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:hits@1",
+          "qualifier": "tiers"
         },
         {
           "name": "entryOf",
-          "line": 183,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "line": 186,
+          "from": "read",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
+          "qualifier": null
+        },
+        {
+          "name": "String",
+          "line": 186,
+          "from": "read",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
           "qualifier": null
         },
         {
           "name": "resolve",
-          "line": 187,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "line": 189,
+          "from": "mode",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
-          "name": "isTier",
-          "line": 198,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "name": "String",
+          "line": 189,
+          "from": "mode",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
-          "name": "isTier",
+          "name": "String",
           "line": 199,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
-          "name": "now",
+          "name": "get",
+          "line": 201,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "runtime"
+        },
+        {
+          "name": "Map",
           "line": 203,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": "Date"
+          "qualifier": null
         },
         {
-          "name": "entryOf",
+          "name": "Map",
+          "line": 204,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "get",
+          "line": 213,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "counters.hits"
+        },
+        {
+          "name": "Map",
           "line": 213,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
+          "name": "get",
+          "line": 214,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "perTier"
+        },
+        {
+          "name": "set",
+          "line": 214,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "perTier"
+        },
+        {
+          "name": "set",
+          "line": 215,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "counters.hits"
+        },
+        {
+          "name": "filter",
+          "line": 216,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "counters.order"
+        },
+        {
+          "name": "set",
+          "line": 218,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "runtime"
+        },
+        {
+          "name": "isTier",
+          "line": 223,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "isTier",
+          "line": 224,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "set",
+          "line": 227,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "sessionFlags"
+        },
+        {
+          "name": "entryOf",
+          "line": 228,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "resolve",
+          "line": 232,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "isTier",
+          "line": 243,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "isTier",
+          "line": 244,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "now",
+          "line": 248,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": "Date"
+        },
+        {
+          "name": "entryOf",
+          "line": 258,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
           "name": "clear",
-          "line": 217,
+          "line": 262,
           "from": "clear",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:clear@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "clear",
-          "line": 218,
+          "line": 263,
           "from": "clear",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:clear@1",
           "qualifier": "runtime"
         },
         {
           "name": "isTier",
-          "line": 223,
+          "line": 268,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 224,
+          "line": 269,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
         },
         {
           "name": "clear",
-          "line": 240,
+          "line": 285,
           "from": "loadModels",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "values",
-          "line": 241,
+          "line": 286,
           "from": "loadModels",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
           "qualifier": "Object"
         },
         {
           "name": "entries",
-          "line": 242,
+          "line": 287,
           "from": "loadModels",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
           "qualifier": "Object"
         },
         {
           "name": "set",
-          "line": 243,
+          "line": 288,
           "from": "loadModels",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "now",
-          "line": 251,
+          "line": 296,
           "from": "touch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:touch@1",
           "qualifier": "Date"
@@ -13195,7 +13488,7 @@
     {
       "path": "src/shared/types.ts",
       "lang": "typescript",
-      "mtimeMs": 1796807913998.9663,
+      "mtimeMs": 1796810504398.6592,
       "symbols": [
         {
           "name": "NS",
@@ -13546,10 +13839,34 @@
           "ordinal": 1
         },
         {
+          "name": "ModelTierHits",
+          "kind": "interface",
+          "line": 229,
+          "endLine": 236,
+          "exported": true,
+          "signature": "ModelTierHits",
+          "file": "src/shared/types.ts",
+          "id": "sym:v1:src%2Fshared%2Ftypes.ts#interface:ModelTierHits@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
+          "name": "SessionTierHits",
+          "kind": "interface",
+          "line": 239,
+          "endLine": 242,
+          "exported": true,
+          "signature": "SessionTierHits",
+          "file": "src/shared/types.ts",
+          "id": "sym:v1:src%2Fshared%2Ftypes.ts#interface:SessionTierHits@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
           "name": "StatsSnapshot",
           "kind": "interface",
-          "line": 223,
-          "endLine": 230,
+          "line": 245,
+          "endLine": 252,
           "exported": true,
           "signature": "StatsSnapshot",
           "file": "src/shared/types.ts",
@@ -13560,8 +13877,8 @@
         {
           "name": "TierRow",
           "kind": "interface",
-          "line": 233,
-          "endLine": 238,
+          "line": 255,
+          "endLine": 260,
           "exported": true,
           "signature": "TierRow",
           "file": "src/shared/types.ts",
@@ -13572,8 +13889,8 @@
         {
           "name": "StatePayload",
           "kind": "interface",
-          "line": 241,
-          "endLine": 267,
+          "line": 263,
+          "endLine": 296,
           "exported": true,
           "signature": "StatePayload",
           "file": "src/shared/types.ts",
@@ -13584,8 +13901,8 @@
         {
           "name": "StatsPayload",
           "kind": "interface",
-          "line": 270,
-          "endLine": 275,
+          "line": 299,
+          "endLine": 304,
           "exported": true,
           "signature": "StatsPayload",
           "file": "src/shared/types.ts",
@@ -14129,7 +14446,7 @@
     {
       "path": "test/client.test.js",
       "lang": "javascript",
-      "mtimeMs": 1796808103924.1445,
+      "mtimeMs": 1796810599483.6226,
       "symbols": [
         {
           "name": "here",
@@ -14970,143 +15287,129 @@
         },
         {
           "name": "includes",
-          "line": 275,
+          "line": 276,
           "from": "",
           "fromId": null,
           "qualifier": "badge"
         },
         {
           "name": "ok",
-          "line": 275,
+          "line": 276,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "endsWith",
-          "line": 276,
+          "line": 277,
           "from": "",
           "fromId": null,
           "qualifier": "badge.trimEnd()"
         },
         {
           "name": "ok",
-          "line": 276,
+          "line": 277,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "trimEnd",
-          "line": 276,
+          "line": 277,
           "from": "",
           "fromId": null,
           "qualifier": "badge"
         },
         {
           "name": "includes",
-          "line": 277,
+          "line": 278,
           "from": "",
           "fromId": null,
           "qualifier": "badge"
         },
         {
           "name": "ok",
-          "line": 277,
+          "line": 278,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "test",
-          "line": 280,
+          "line": 281,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "prime",
-          "line": 281,
+          "line": 282,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "stateData",
-          "line": 281,
+          "line": 282,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "includes",
-          "line": 282,
+          "line": 283,
           "from": "",
           "fromId": null,
           "qualifier": "render(components.StochasticBadge, { sessionId: 'session-1' })"
         },
         {
           "name": "ok",
-          "line": 282,
+          "line": 283,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "render",
-          "line": 282,
+          "line": 283,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "prime",
-          "line": 284,
+          "line": 285,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "stateData",
-          "line": 284,
+          "line": 285,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "equal",
-          "line": 285,
+          "line": 286,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
           "name": "render",
-          "line": 285,
+          "line": 286,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "test",
-          "line": 292,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "dockText",
           "line": 293,
           "from": "",
           "fromId": null,
-          "qualifier": "helpers"
-        },
-        {
-          "name": "equal",
-          "line": 293,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
+          "qualifier": null
         },
         {
           "name": "dockText",
@@ -15121,13 +15424,6 @@
           "from": "",
           "fromId": null,
           "qualifier": "assert"
-        },
-        {
-          "name": "stateData",
-          "line": 294,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
         },
         {
           "name": "dockText",
@@ -15167,55 +15463,76 @@
         {
           "name": "stateData",
           "line": 296,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "dockText",
+          "line": 297,
+          "from": "",
+          "fromId": null,
+          "qualifier": "helpers"
+        },
+        {
+          "name": "equal",
+          "line": 297,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "stateData",
+          "line": 297,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "test",
-          "line": 299,
-          "from": "",
-          "fromId": null,
-          "qualifier": null
-        },
-        {
-          "name": "stateData",
           "line": 300,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "stateData",
+          "line": 301,
           "from": "",
           "fromId": null,
           "qualifier": null
         },
         {
           "name": "tiersOf",
-          "line": 300,
+          "line": 301,
           "from": "",
           "fromId": null,
           "qualifier": "helpers"
         },
         {
           "name": "deepEqual",
-          "line": 301,
-          "from": "",
-          "fromId": null,
-          "qualifier": "assert"
-        },
-        {
-          "name": "map",
-          "line": 301,
-          "from": "",
-          "fromId": null,
-          "qualifier": "rows"
-        },
-        {
-          "name": "equal",
           "line": 302,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
         },
         {
+          "name": "map",
+          "line": 302,
+          "from": "",
+          "fromId": null,
+          "qualifier": "rows"
+        },
+        {
           "name": "equal",
           "line": 303,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 304,
           "from": "",
           "fromId": null,
           "qualifier": "assert"
@@ -15497,13 +15814,13 @@
     {
       "path": "test/helpers/client-test-api.tsx",
       "lang": "typescript",
-      "mtimeMs": 1796808083863.837,
+      "mtimeMs": 1796810662406.1072,
       "symbols": [
         {
           "name": "components",
           "kind": "variable",
-          "line": 55,
-          "endLine": 66,
+          "line": 56,
+          "endLine": 68,
           "exported": true,
           "signature": "components",
           "file": "test/helpers/client-test-api.tsx",
@@ -15514,8 +15831,8 @@
         {
           "name": "helpers",
           "kind": "variable",
-          "line": 69,
-          "endLine": 85,
+          "line": 71,
+          "endLine": 88,
           "exported": true,
           "signature": "helpers",
           "file": "test/helpers/client-test-api.tsx",
@@ -15526,8 +15843,8 @@
         {
           "name": "seat",
           "kind": "variable",
-          "line": 88,
-          "endLine": 113,
+          "line": 91,
+          "endLine": 116,
           "exported": true,
           "signature": "seat",
           "file": "test/helpers/client-test-api.tsx",
@@ -15538,8 +15855,8 @@
         {
           "name": "__st_test_exports",
           "kind": "variable",
-          "line": 116,
-          "endLine": 116,
+          "line": 119,
+          "endLine": 119,
           "exported": true,
           "signature": "__st_test_exports",
           "file": "test/helpers/client-test-api.tsx",
@@ -15594,6 +15911,11 @@
           "line": 11,
           "kind": "import",
           "bindings": [
+            {
+              "imported": "HitBreakdown",
+              "local": "HitBreakdown",
+              "kind": "named"
+            },
             {
               "imported": "StochasticBadge",
               "local": "StochasticBadge",
@@ -15839,6 +16161,11 @@
               "kind": "named"
             },
             {
+              "imported": "tierHitRows",
+              "local": "tierHitRows",
+              "kind": "named"
+            },
+            {
               "imported": "modelNameOf",
               "local": "modelNameOf",
               "kind": "named"
@@ -15877,7 +16204,7 @@
         },
         {
           "specifier": "../../src/client/api.ts",
-          "line": 51,
+          "line": 52,
           "kind": "import",
           "bindings": [
             {
@@ -15914,7 +16241,7 @@
         },
         {
           "specifier": "../../src/shared/math.ts",
-          "line": 52,
+          "line": 53,
           "kind": "import",
           "bindings": [
             {
@@ -15926,6 +16253,740 @@
         }
       ],
       "calls": [],
+      "diagnostic": {
+        "status": "parsed",
+        "errorCount": 0,
+        "missingCount": 0,
+        "issues": []
+      }
+    },
+    {
+      "path": "test/hits.test.js",
+      "lang": "javascript",
+      "mtimeMs": 1796810629713.7449,
+      "symbols": [
+        {
+          "name": "require",
+          "kind": "variable",
+          "line": 13,
+          "endLine": 13,
+          "exported": false,
+          "signature": "require",
+          "file": "test/hits.test.js",
+          "id": "sym:v1:test%2Fhits.test.js#owner:require@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
+          "name": "fakeContext",
+          "kind": "function",
+          "line": 18,
+          "endLine": 43,
+          "exported": false,
+          "signature": "fakeContext(efforts = ['off', 'low', 'high', 'max'])",
+          "file": "test/hits.test.js",
+          "id": "sym:v1:test%2Fhits.test.js#function:fakeContext@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
+          "name": "on",
+          "kind": "method",
+          "line": 22,
+          "endLine": 22,
+          "exported": false,
+          "signature": "on(event, listener)",
+          "file": "test/hits.test.js",
+          "id": "sym:v1:test%2Fhits.test.js#function:fakeContext@1/method:on@1",
+          "scope": [
+            {
+              "kind": "function",
+              "name": "fakeContext",
+              "ordinal": 1
+            }
+          ],
+          "ordinal": 1
+        },
+        {
+          "name": "effect",
+          "kind": "method",
+          "line": 23,
+          "endLine": 23,
+          "exported": false,
+          "signature": "effect(fn)",
+          "file": "test/hits.test.js",
+          "id": "sym:v1:test%2Fhits.test.js#function:fakeContext@1/method:effect@1",
+          "scope": [
+            {
+              "kind": "function",
+              "name": "fakeContext",
+              "ordinal": 1
+            }
+          ],
+          "ordinal": 1
+        },
+        {
+          "name": "get",
+          "kind": "method",
+          "line": 24,
+          "endLine": 39,
+          "exported": false,
+          "signature": "get(service)",
+          "file": "test/hits.test.js",
+          "id": "sym:v1:test%2Fhits.test.js#function:fakeContext@1/method:get@1",
+          "scope": [
+            {
+              "kind": "function",
+              "name": "fakeContext",
+              "ordinal": 1
+            }
+          ],
+          "ordinal": 1
+        },
+        {
+          "name": "human",
+          "kind": "variable",
+          "line": 45,
+          "endLine": 45,
+          "exported": false,
+          "signature": "human",
+          "file": "test/hits.test.js",
+          "id": "sym:v1:test%2Fhits.test.js#owner:human@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
+          "name": "settle",
+          "kind": "variable",
+          "line": 46,
+          "endLine": 46,
+          "exported": false,
+          "signature": "settle",
+          "file": "test/hits.test.js",
+          "id": "sym:v1:test%2Fhits.test.js#owner:settle@1",
+          "scope": [],
+          "ordinal": 1
+        },
+        {
+          "name": "clientHelpers",
+          "kind": "function",
+          "line": 137,
+          "endLine": 161,
+          "exported": false,
+          "signature": "clientHelpers()",
+          "file": "test/hits.test.js",
+          "id": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "scope": [],
+          "ordinal": 1
+        }
+      ],
+      "imports": [
+        "node:assert/strict",
+        "node:module",
+        "node:test",
+        "../dist/index.js"
+      ],
+      "importDetails": [
+        {
+          "specifier": "node:assert/strict",
+          "line": 9,
+          "kind": "import",
+          "bindings": [
+            {
+              "imported": "default",
+              "local": "assert",
+              "kind": "default"
+            }
+          ]
+        },
+        {
+          "specifier": "node:module",
+          "line": 10,
+          "kind": "import",
+          "bindings": [
+            {
+              "imported": "createRequire",
+              "local": "createRequire",
+              "kind": "named"
+            }
+          ]
+        },
+        {
+          "specifier": "node:test",
+          "line": 11,
+          "kind": "import",
+          "bindings": [
+            {
+              "imported": "test",
+              "local": "test",
+              "kind": "named"
+            }
+          ]
+        },
+        {
+          "specifier": "../dist/index.js",
+          "line": 15,
+          "kind": "import",
+          "bindings": [
+            {
+              "imported": "apply",
+              "local": "apply",
+              "kind": "named"
+            },
+            {
+              "imported": "DEFAULT_CONFIG",
+              "local": "DEFAULT_CONFIG",
+              "kind": "named"
+            },
+            {
+              "imported": "createSessionStore",
+              "local": "createSessionStore",
+              "kind": "named"
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "name": "createRequire",
+          "line": 13,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "push",
+          "line": 22,
+          "from": "on",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:fakeContext@1/method:on@1",
+          "qualifier": "(listeners[event] ??= [])"
+        },
+        {
+          "name": "fn",
+          "line": 23,
+          "from": "effect",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:fakeContext@1/method:effect@1",
+          "qualifier": null
+        },
+        {
+          "name": "find",
+          "line": 25,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:fakeContext@1/method:get@1",
+          "qualifier": "agents"
+        },
+        {
+          "name": "map",
+          "line": 34,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:fakeContext@1/method:get@1",
+          "qualifier": "efforts"
+        },
+        {
+          "name": "l",
+          "line": 41,
+          "from": "emit",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:fakeContext@1",
+          "qualifier": null
+        },
+        {
+          "name": "Promise",
+          "line": 46,
+          "from": "settle",
+          "fromId": "sym:v1:test%2Fhits.test.js#owner:settle@1",
+          "qualifier": null
+        },
+        {
+          "name": "setTimeout",
+          "line": 46,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#owner:settle@1",
+          "qualifier": null
+        },
+        {
+          "name": "test",
+          "line": 48,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "createSessionStore",
+          "line": 49,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "patch",
+          "line": 50,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "patch",
+          "line": 52,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "patch",
+          "line": 53,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "patch",
+          "line": 54,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "hits",
+          "line": 56,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "equal",
+          "line": 57,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 58,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 60,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 61,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "deepEqual",
+          "line": 62,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "deepEqual",
+          "line": 63,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 64,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "test",
+          "line": 67,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "createSessionStore",
+          "line": 68,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "deepEqual",
+          "line": 69,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "hits",
+          "line": 69,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "test",
+          "line": 72,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "createSessionStore",
+          "line": 73,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "patch",
+          "line": 74,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "patch",
+          "line": 75,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "deepEqual",
+          "line": 76,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "hits",
+          "line": 76,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "deepEqual",
+          "line": 77,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "hits",
+          "line": 77,
+          "from": "",
+          "fromId": null,
+          "qualifier": "store"
+        },
+        {
+          "name": "test",
+          "line": 80,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "fakeContext",
+          "line": 81,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "apply",
+          "line": 82,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "settle",
+          "line": 83,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "emit",
+          "line": 94,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "push",
+          "line": 98,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env.agents"
+        },
+        {
+          "name": "patch",
+          "line": 99,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin.sessions"
+        },
+        {
+          "name": "emit",
+          "line": 100,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 101,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "statePayload",
+          "line": 103,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "equal",
+          "line": 104,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 105,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 106,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "emit",
+          "line": 111,
+          "from": "",
+          "fromId": null,
+          "qualifier": "env"
+        },
+        {
+          "name": "settle",
+          "line": 112,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "statePayload",
+          "line": 113,
+          "from": "",
+          "fromId": null,
+          "qualifier": "plugin"
+        },
+        {
+          "name": "equal",
+          "line": 114,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "ok",
+          "line": 115,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "some",
+          "line": 115,
+          "from": "",
+          "fromId": null,
+          "qualifier": "after.models"
+        },
+        {
+          "name": "ok",
+          "line": 116,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "some",
+          "line": 116,
+          "from": "",
+          "fromId": null,
+          "qualifier": "after.models"
+        },
+        {
+          "name": "test",
+          "line": 119,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "clientHelpers",
+          "line": 121,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "tierHitRows",
+          "line": 122,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "equal",
+          "line": 129,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "equal",
+          "line": 130,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "deepEqual",
+          "line": 131,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "map",
+          "line": 131,
+          "from": "",
+          "fromId": null,
+          "qualifier": "rows[0].rows"
+        },
+        {
+          "name": "deepEqual",
+          "line": 132,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "tierHitRows",
+          "line": 132,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "deepEqual",
+          "line": 133,
+          "from": "",
+          "fromId": null,
+          "qualifier": "assert"
+        },
+        {
+          "name": "tierHitRows",
+          "line": 133,
+          "from": "",
+          "fromId": null,
+          "qualifier": null
+        },
+        {
+          "name": "require",
+          "line": 138,
+          "from": "clientHelpers",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": null
+        },
+        {
+          "name": "readFileSync",
+          "line": 139,
+          "from": "clientHelpers",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": null
+        },
+        {
+          "name": "URL",
+          "line": 139,
+          "from": "clientHelpers",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": null
+        },
+        {
+          "name": "factory",
+          "line": 149,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": "definition"
+        },
+        {
+          "name": "require",
+          "line": 150,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": null
+        },
+        {
+          "name": "startsWith",
+          "line": 150,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": "specifier"
+        },
+        {
+          "name": "Error",
+          "line": 151,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": null
+        },
+        {
+          "name": "Function",
+          "line": 155,
+          "from": "clientHelpers",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": null
+        },
+        {
+          "name": "Error",
+          "line": 158,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": null
+        },
+        {
+          "name": "reject",
+          "line": 158,
+          "from": "",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": "Promise"
+        },
+        {
+          "name": "ok",
+          "line": 159,
+          "from": "clientHelpers",
+          "fromId": "sym:v1:test%2Fhits.test.js#function:clientHelpers@1",
+          "qualifier": "assert"
+        }
+      ],
       "diagnostic": {
         "status": "parsed",
         "errorCount": 0,

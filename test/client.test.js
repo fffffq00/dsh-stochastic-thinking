@@ -272,8 +272,9 @@ test('the dock slot contribution is exactly the badge', () => {
   const badge = render(components.StochasticDock, { sessionId: 'session-1' })
   // The dock slot owns its row (the host's own dock + this badge), so the badge is the last child.
   assert.ok(badge.includes('data-stochastic-thinking="dock-row"'), badge)
-  assert.ok(badge.includes('<span class="dsh-st-pill"'), badge)
-  assert.ok(badge.trimEnd().endsWith('</span></div>'), badge)
+  // The pill is a BUTTON now: clicking it opens the per-tier hit breakdown.
+  assert.ok(badge.includes('<button type="button" class="dsh-st-pill"'), badge)
+  assert.ok(badge.trimEnd().endsWith('</button></span></div>'), badge)
   assert.ok(badge.includes('This step: high (10%)'), badge)
 })
 

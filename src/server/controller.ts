@@ -253,6 +253,7 @@ export function createController(deps: ControllerDeps): StepController {
       draws: entry.draws,
       stats: stats.snapshot(),
       lastDecision: sessions.lastDecision(),
+      hits: sessions.hits(sessionId),
     }
   }
 

@@ -8,7 +8,7 @@
  */
 
 import { normalizeWeightsOver } from '../shared/math.ts'
-import { DEFAULT_WEIGHTS, type EffortWeights, type StatePayload, type TierId, type TierRow } from '../shared/types.ts'
+import { DEFAULT_WEIGHTS, type EffortWeights, type SessionTierHits, type StatePayload, type TierId, type TierRow } from '../shared/types.ts'
 
 /** A locale lookup bound to the plugin namespace. */
 export type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -205,4 +205,35 @@ export function dockText(t: Translate, data: StatePayload | null | undefined): s
   const row = Array.isArray(data.tiers) ? data.tiers.find((entry) => entry.tier === tier) : undefined
   const share = row ? ` (${percentLabel(row.percent)})` : ''
   return `\u{1F3B2} ${t('st.last')}: ${tier}${share} \u00B7 ${reason}`
+}
+
+/** One model's block in the hit breakdown. */
+export interface TierHitGroup {
+  modelKey: string
+  /** The model id alone, without the provider prefix. */
+  label: string
+  rows: Array<{ tier: string; count: number }>
+}
+
+/**
+ * Project the hit breakdown into the rows the popover prints.
+ *
+ * Models are kept in the order the server reports them (most recently used
+ * first), and each model's tiers are listed heaviest-first so the tier that
+ * dominates is read first. A conversation that only ever ran on one model
+ * therefore yields exactly one group.
+ * @param hits - the per-model breakdown from the payload.
+ * @returns one group per model that actually recorded a hit.
+ */
+export function tierHitRows(hits: SessionTierHits | null | undefined): TierHitGroup[] {
+  return (hits?.models ?? [])
+    .map((model) => ({
+      modelKey: model.modelKey,
+      // `provider/model` — the popover names the model, not the provider route.
+      label: model.modelKey.includes('/') ? model.modelKey.slice(model.modelKey.indexOf('/') + 1) : model.modelKey,
+      rows: Object.entries(model.tiers ?? {})
+        .map(([tier, count]) => ({ tier, count }))
+        .sort((left, right) => right.count - left.count || left.tier.localeCompare(right.tier)),
+    }))
+    .filter((group) => group.rows.length > 0)
 }
