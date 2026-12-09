@@ -8,7 +8,7 @@
 
 /** Panel styles: trigger, badge, tier overlay, model-menu rows and the settings card. */
 export const CSS = `
-.dsh-st-pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--dsw-radius-sm,6px);border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);line-height:1;cursor:pointer;user-select:none;font-family:inherit}
+.dsh-st-pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--dsw-radius-sm,6px);border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);line-height:1;cursor:pointer;user-select:none;font-family:inherit;box-sizing:border-box;font-weight:inherit;text-align:left;-webkit-appearance:none;appearance:none;margin:0}
 .dsh-st-pill:hover{background:var(--dsw-alias-fill-secondary,rgba(127,127,127,.12))}
 .dsh-st-pill[data-think="true"]{color:var(--dsw-alias-label-primary,inherit)}
 .dsh-st-pill .dsh-st-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
@@ -85,13 +85,16 @@ export const CSS = `
 export const DOCK_ROW_CSS = [
   '.dsh-st-dockrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}',
   '.dsh-st-dockrow>.dsh-st-badgewrap{flex:0 0 auto}',
+  // The pill is a <button> now; its own rule above already resets border,
+  // background and padding, so nothing is re-declared here. A `font` shorthand
+  // would wipe the font-size that rule sets and blow the text up.
   '.dsh-st-badgewrap{position:relative;display:inline-flex;align-items:center;min-width:0}',
-  '.dsh-st-pill{border:0;background:transparent;font:inherit;padding:0}',
-  '.dsh-st-hits{position:absolute;left:0;bottom:calc(100% + 6px);z-index:40;min-width:180px;max-width:320px;max-height:280px;overflow:auto;padding:8px;border-radius:8px;border:1px solid var(--dsw-alias-line-1,rgba(127,127,127,.25));background:var(--dsw-alias-bg-elevated,#fff);box-shadow:0 6px 20px rgba(0,0,0,.16);text-align:left}',
-  '.dsh-st-hitsgroup+.dsh-st-hitsgroup{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-line-1,rgba(127,127,127,.18))}',
-  '.dsh-st-hitsmodel{font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);font-weight:600;color:var(--dsw-alias-label-primary,inherit);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-  '.dsh-st-hitsrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);color:var(--dsw-alias-label-secondary,#666);line-height:1.6}',
-  '.dsh-st-hitscount{font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-primary,inherit)}',
+'.dsh-st-hits{position:absolute;left:0;bottom:calc(100% + 8px);z-index:1100;box-sizing:border-box;width:max-content;min-width:min(220px,calc(100vw - 24px));max-width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;padding:16px;border:0;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,#fff);backdrop-filter:var(--dsw-menu-backdrop-filter,none);box-shadow:var(--dsw-elevation-prominent,0 6px 24px rgba(0,0,0,.16));font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#666);cursor:default;text-align:left}',
+  '.dsh-st-hitsgroup+.dsh-st-hitsgroup{margin-top:12px;padding-top:10px;border-top:0.5px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}',
+  '.dsh-st-hitsmodel{display:flex;justify-content:space-between;gap:16px;margin-bottom:8px;color:var(--dsw-alias-label-primary,inherit);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.dsh-st-hitsrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;color:var(--dsw-alias-label-tertiary,#8a8a8a)}',
+  '.dsh-st-hitstier{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.dsh-st-hitscount{color:var(--dsw-alias-label-secondary,#666);font-variant-numeric:tabular-nums;text-align:right}',
   '.dsh-st-pill[data-mode="stochastic"]{font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}',
 ].join('\n')
 

@@ -1,7 +1,7 @@
 {
   "name": "dsh-stochastic-thinking",
   "version": "0.1.0",
-  "description": "DeepSeek Harness bundle plugin: a probability-sampled dynamic thinking controller that decides THINK/SKIP for every model step and rewrites the step's reasoning effort.",
+  "description": "DeepSeek Harness bundle plugin: samples each step's reasoning tier from a per-model weighted table, so cheap steps stay cheap and hard steps still think.",
   "type": "module",
   "main": "dist/index.js",
   "exports": {
