@@ -81,19 +81,6 @@ export function createAgentLookup(
   }
 }
 
-/**
- * Resolve the live agent behind a session object.
- * @param lookup - the session id -> agent lookup.
- * @param session - the session (or agent) an event fired on.
- * @returns the live agent, when the registry can find one.
- */
-export function agentOfSession(
-  lookup: (sessionId: string) => LiveAgent | undefined,
-  session: unknown,
-): LiveAgent | undefined {
-  const id = sessionIdOf(session)
-  return id === '' ? undefined : lookup(id)
-}
 
 /**
  * Register the `agent/inbox/claimed` and `session/event` listeners.

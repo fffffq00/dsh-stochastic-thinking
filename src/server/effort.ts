@@ -50,8 +50,6 @@ export interface CapabilityTable {
    * @returns the advertised tiers, or `undefined` when the adapter cannot answer.
    */
   resolve(provider: string | undefined, model: string | undefined): Promise<TierId[] | undefined>
-  /** @returns true once at least one route was resolved. */
-  primed(): boolean
 }
 
 /**
@@ -83,8 +81,6 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
   const capabilities = new Map<string, TierId[]>()
   /** Routes currently being resolved, so one route is never resolved twice at once. */
   const resolving = new Set<string>()
-  /** Providers that answered `listModels`; used only to know the table is warm. */
-  const listedRoutes = new Set<string>()
   let inflight: Promise<void> | undefined
 
   const refresh = async (): Promise<void> => {
@@ -102,8 +98,6 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
             ?? String(provider as unknown)
           try {
             const models = await llm.listModels?.(route)
-            // Only a provider that actually answered marks its route as listed.
-            listedRoutes.add(route)
             await Promise.all((models ?? []).map(async (entry) => {
               const id = (entry as { id?: string })?.id
               if (typeof id !== 'string' || id === '') return
@@ -169,7 +163,6 @@ export function createCapabilityTable(getLlm: () => LlmService | undefined): Cap
       if (known !== undefined) return known
       return resolveRoute(provider, model)
     },
-    primed: () => capabilities.size > 0 || listedRoutes.size > 0,
   }
 }
 

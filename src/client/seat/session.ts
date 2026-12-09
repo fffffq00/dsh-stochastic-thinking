@@ -23,7 +23,7 @@
 import * as React from 'react'
 import type { DirectoryState, ModelDirectory, ModelSelection } from './types.ts'
 import { EMPTY_DIRECTORY } from './types.ts'
-import { createLazyDirectory, directoryFor, installedModelDirectories, snapshotOf } from './face.ts'
+import { createLazyDirectory, directoryFor, snapshotOf } from './face.ts'
 
 /** The client context shape this module reads. */
 export interface SeatContext {
@@ -58,13 +58,6 @@ export interface SeatProps {
 export function sessionIdOf(props: SeatProps | undefined): string {
   const candidate = props?.sessionId ?? props?.session?.sessionId ?? props?.session?.id
   return typeof candidate === 'string' ? candidate : ''
-}
-
-/** The directory of one session, resolved lazily and defensively. */
-export function directoryOf(props: SeatProps, sessionId: string): ModelDirectory | undefined {
-  if (props.directory !== undefined) return props.directory
-  if (sessionId === '') return undefined
-  return directoryFor(props.ctx, sessionId)
 }
 
 /**
@@ -185,14 +178,6 @@ export function useSelect(props: SeatProps, sessionId: string): (selection: Mode
       return false
     }
   }, [directory, injected])
-}
-
-/**
- * The installed `modelDirectories` service, once the deferred injection fired.
- * @returns the service, or undefined before the host provides it.
- */
-export function useInstalledDirectories(): ReturnType<typeof installedModelDirectories> {
-  return installedModelDirectories()
 }
 
 export { snapshotOf }

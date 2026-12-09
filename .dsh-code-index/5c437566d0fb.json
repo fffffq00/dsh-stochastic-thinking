@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "root": "E:\\GitHub\\dsh-stochastic-thinking",
-  "generatedAt": 1796809830889,
+  "generatedAt": 1796810164816,
   "files": [
     {
       "path": "_dbg.mjs",
@@ -2656,13 +2656,13 @@
     {
       "path": "src/client/hooks.ts",
       "lang": "typescript",
-      "mtimeMs": 1796799956615.9656,
+      "mtimeMs": 1796810107443.0796,
       "symbols": [
         {
           "name": "SlotProps",
           "kind": "interface",
-          "line": 16,
-          "endLine": 24,
+          "line": 15,
+          "endLine": 23,
           "exported": true,
           "signature": "SlotProps",
           "file": "src/client/hooks.ts",
@@ -2673,8 +2673,8 @@
         {
           "name": "sessionIdOf",
           "kind": "function",
-          "line": 35,
-          "endLine": 38,
+          "line": 34,
+          "endLine": 37,
           "exported": true,
           "signature": "sessionIdOf(props: SlotProps | undefined)",
           "file": "src/client/hooks.ts",
@@ -2685,8 +2685,8 @@
         {
           "name": "useStoreValue",
           "kind": "function",
-          "line": 45,
-          "endLine": 49,
+          "line": 44,
+          "endLine": 48,
           "exported": true,
           "signature": "useStoreValue(store: Store<T>)",
           "file": "src/client/hooks.ts",
@@ -2697,8 +2697,8 @@
         {
           "name": "useStats",
           "kind": "function",
-          "line": 56,
-          "endLine": 60,
+          "line": 55,
+          "endLine": 59,
           "exported": true,
           "signature": "useStats(active: boolean)",
           "file": "src/client/hooks.ts",
@@ -2709,24 +2709,12 @@
         {
           "name": "useSessionState",
           "kind": "function",
-          "line": 68,
-          "endLine": 72,
+          "line": 67,
+          "endLine": 71,
           "exported": true,
           "signature": "useSessionState(sessionId: string, load = true)",
           "file": "src/client/hooks.ts",
           "id": "sym:v1:src%2Fclient%2Fhooks.ts#function:useSessionState@1",
-          "scope": [],
-          "ordinal": 1
-        },
-        {
-          "name": "useModelReasoning",
-          "kind": "function",
-          "line": 87,
-          "endLine": 133,
-          "exported": true,
-          "signature": "useModelReasoning(ctx: SlotProps['ctx'], sessionId: string)",
-          "file": "src/client/hooks.ts",
-          "id": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
           "scope": [],
           "ordinal": 1
         }
@@ -2734,7 +2722,6 @@
       "imports": [
         "react",
         "./api.ts",
-        "./display.ts",
         "./seat/face.ts",
         "./api.ts"
       ],
@@ -2789,42 +2776,10 @@
           ]
         },
         {
-          "specifier": "./display.ts",
+          "specifier": "./seat/face.ts",
           "line": 11,
           "kind": "import",
           "bindings": [
-            {
-              "imported": "modelReasoningOf",
-              "local": "modelReasoningOf",
-              "kind": "named"
-            },
-            {
-              "imported": "CatalogModel",
-              "local": "CatalogModel",
-              "kind": "named"
-            },
-            {
-              "imported": "CatalogReasoning",
-              "local": "CatalogReasoning",
-              "kind": "named"
-            }
-          ]
-        },
-        {
-          "specifier": "./seat/face.ts",
-          "line": 12,
-          "kind": "import",
-          "bindings": [
-            {
-              "imported": "directoryFor",
-              "local": "directoryFor",
-              "kind": "named"
-            },
-            {
-              "imported": "snapshotOf",
-              "local": "snapshotOf",
-              "kind": "named"
-            },
             {
               "imported": "FaceHost",
               "local": "FaceHost",
@@ -2834,7 +2789,7 @@
         },
         {
           "specifier": "./api.ts",
-          "line": 13,
+          "line": 12,
           "kind": "import",
           "bindings": [
             {
@@ -2848,185 +2803,87 @@
       "calls": [
         {
           "name": "snapshot",
-          "line": 46,
+          "line": 45,
           "from": "useStoreValue",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStoreValue@1",
           "qualifier": "store"
         },
         {
           "name": "useState",
-          "line": 46,
+          "line": 45,
           "from": "useStoreValue",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStoreValue@1",
           "qualifier": "React"
         },
         {
           "name": "setState",
-          "line": 47,
+          "line": 46,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStoreValue@1",
           "qualifier": null
         },
         {
           "name": "snapshot",
-          "line": 47,
+          "line": 46,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStoreValue@1",
           "qualifier": "store"
         },
         {
           "name": "subscribe",
-          "line": 47,
+          "line": 46,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStoreValue@1",
           "qualifier": "store"
         },
         {
           "name": "useEffect",
-          "line": 47,
+          "line": 46,
           "from": "useStoreValue",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStoreValue@1",
           "qualifier": "React"
         },
         {
           "name": "useStoreValue",
-          "line": 57,
+          "line": 56,
           "from": "useStats",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStats@1",
           "qualifier": null
         },
         {
           "name": "pollStats",
-          "line": 58,
+          "line": 57,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStats@1",
           "qualifier": null
         },
         {
           "name": "useEffect",
-          "line": 58,
+          "line": 57,
           "from": "useStats",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useStats@1",
           "qualifier": "React"
         },
         {
           "name": "useStoreValue",
-          "line": 69,
+          "line": 68,
           "from": "useSessionState",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useSessionState@1",
           "qualifier": null
         },
         {
           "name": "pollSession",
-          "line": 70,
+          "line": 69,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useSessionState@1",
           "qualifier": null
         },
         {
           "name": "useEffect",
-          "line": 70,
+          "line": 69,
           "from": "useSessionState",
           "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useSessionState@1",
           "qualifier": "React"
-        },
-        {
-          "name": "useState",
-          "line": 103,
-          "from": "useModelReasoning",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": "React"
-        },
-        {
-          "name": "useEffect",
-          "line": 104,
-          "from": "useModelReasoning",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": "React"
-        },
-        {
-          "name": "directoryFor",
-          "line": 108,
-          "from": "read",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
-        },
-        {
-          "name": "snapshotOf",
-          "line": 108,
-          "from": "read",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
-        },
-        {
-          "name": "find",
-          "line": 111,
-          "from": "read",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": "(snapshot?.groups ?? [])"
-        },
-        {
-          "name": "find",
-          "line": 112,
-          "from": "read",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": "(group?.models ?? [])"
-        },
-        {
-          "name": "setValue",
-          "line": 114,
-          "from": "read",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
-        },
-        {
-          "name": "modelReasoningOf",
-          "line": 116,
-          "from": "read",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
-        },
-        {
-          "name": "read",
-          "line": 121,
-          "from": "",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
-        },
-        {
-          "name": "directoryFor",
-          "line": 122,
-          "from": "",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
-        },
-        {
-          "name": "subscribe",
-          "line": 123,
-          "from": "",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": "directory?.store"
-        },
-        {
-          "name": "setTimeout",
-          "line": 126,
-          "from": "",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
-        },
-        {
-          "name": "clearTimeout",
-          "line": 128,
-          "from": "",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
-        },
-        {
-          "name": "dispose",
-          "line": 129,
-          "from": "",
-          "fromId": "sym:v1:src%2Fclient%2Fhooks.ts#function:useModelReasoning@1",
-          "qualifier": null
         }
       ],
       "diagnostic": {
@@ -5021,7 +4878,7 @@
     {
       "path": "src/client/seat/session.ts",
       "lang": "typescript",
-      "mtimeMs": 1796795173286.8506,
+      "mtimeMs": 1796810123911.848,
       "symbols": [
         {
           "name": "SeatContext",
@@ -5060,22 +4917,10 @@
           "ordinal": 1
         },
         {
-          "name": "directoryOf",
-          "kind": "function",
-          "line": 64,
-          "endLine": 68,
-          "exported": true,
-          "signature": "directoryOf(props: SeatProps, sessionId: string)",
-          "file": "src/client/seat/session.ts",
-          "id": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:directoryOf@1",
-          "scope": [],
-          "ordinal": 1
-        },
-        {
           "name": "useDirectoryHandle",
           "kind": "function",
-          "line": 76,
-          "endLine": 82,
+          "line": 69,
+          "endLine": 75,
           "exported": true,
           "signature": "useDirectoryHandle(props: SeatProps, sessionId: string)",
           "file": "src/client/seat/session.ts",
@@ -5086,8 +4931,8 @@
         {
           "name": "useDirectory",
           "kind": "function",
-          "line": 94,
-          "endLine": 112,
+          "line": 87,
+          "endLine": 105,
           "exported": true,
           "signature": "useDirectory(props: SeatProps, sessionId: string)",
           "file": "src/client/seat/session.ts",
@@ -5098,8 +4943,8 @@
         {
           "name": "LOAD_RETRY_MS",
           "kind": "variable",
-          "line": 115,
-          "endLine": 115,
+          "line": 108,
+          "endLine": 108,
           "exported": false,
           "signature": "LOAD_RETRY_MS",
           "file": "src/client/seat/session.ts",
@@ -5110,8 +4955,8 @@
         {
           "name": "LOAD_RETRIES",
           "kind": "variable",
-          "line": 117,
-          "endLine": 117,
+          "line": 110,
+          "endLine": 110,
           "exported": false,
           "signature": "LOAD_RETRIES",
           "file": "src/client/seat/session.ts",
@@ -5122,8 +4967,8 @@
         {
           "name": "useDirectoryLoad",
           "kind": "function",
-          "line": 130,
-          "endLine": 160,
+          "line": 123,
+          "endLine": 153,
           "exported": true,
           "signature": "useDirectoryLoad(props: SeatProps, sessionId: string, snapshot?: DirectoryState)",
           "file": "src/client/seat/session.ts",
@@ -5134,24 +4979,12 @@
         {
           "name": "useSelect",
           "kind": "function",
-          "line": 168,
-          "endLine": 188,
+          "line": 161,
+          "endLine": 181,
           "exported": true,
           "signature": "useSelect(props: SeatProps, sessionId: string)",
           "file": "src/client/seat/session.ts",
           "id": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useSelect@1",
-          "scope": [],
-          "ordinal": 1
-        },
-        {
-          "name": "useInstalledDirectories",
-          "kind": "function",
-          "line": 194,
-          "endLine": 196,
-          "exported": true,
-          "signature": "useInstalledDirectories()",
-          "file": "src/client/seat/session.ts",
-          "id": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useInstalledDirectories@1",
           "scope": [],
           "ordinal": 1
         }
@@ -5225,11 +5058,6 @@
               "kind": "named"
             },
             {
-              "imported": "installedModelDirectories",
-              "local": "installedModelDirectories",
-              "kind": "named"
-            },
-            {
               "imported": "snapshotOf",
               "local": "snapshotOf",
               "kind": "named"
@@ -5239,39 +5067,46 @@
       ],
       "calls": [
         {
-          "name": "directoryFor",
-          "line": 67,
-          "from": "directoryOf",
-          "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:directoryOf@1",
-          "qualifier": null
-        },
-        {
           "name": "useMemo",
-          "line": 78,
+          "line": 71,
           "from": "useDirectoryHandle",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryHandle@1",
           "qualifier": "React"
         },
         {
           "name": "createLazyDirectory",
-          "line": 80,
+          "line": 73,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryHandle@1",
           "qualifier": null
         },
         {
           "name": "directoryFor",
-          "line": 80,
+          "line": 73,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryHandle@1",
           "qualifier": null
         },
         {
           "name": "useDirectoryHandle",
-          "line": 95,
+          "line": 88,
           "from": "useDirectory",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectory@1",
           "qualifier": null
+        },
+        {
+          "name": "useCallback",
+          "line": 90,
+          "from": "useDirectory",
+          "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectory@1",
+          "qualifier": "React"
+        },
+        {
+          "name": "subscribe",
+          "line": 92,
+          "from": "",
+          "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectory@1",
+          "qualifier": "store"
         },
         {
           "name": "useCallback",
@@ -5281,144 +5116,123 @@
           "qualifier": "React"
         },
         {
-          "name": "subscribe",
+          "name": "getSnapshot",
           "line": 99,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectory@1",
           "qualifier": "store"
         },
         {
-          "name": "useCallback",
+          "name": "useSyncExternalStore",
           "line": 104,
           "from": "useDirectory",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectory@1",
           "qualifier": "React"
         },
         {
-          "name": "getSnapshot",
-          "line": 106,
-          "from": "",
-          "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectory@1",
-          "qualifier": "store"
-        },
-        {
-          "name": "useSyncExternalStore",
-          "line": 111,
-          "from": "useDirectory",
-          "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectory@1",
-          "qualifier": "React"
-        },
-        {
           "name": "useDirectoryHandle",
-          "line": 132,
+          "line": 125,
           "from": "useDirectoryLoad",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": null
         },
         {
           "name": "useRef",
-          "line": 134,
+          "line": 127,
           "from": "useDirectoryLoad",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": "React"
         },
         {
           "name": "useEffect",
-          "line": 136,
+          "line": 129,
           "from": "useDirectoryLoad",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": "React"
         },
         {
           "name": "injected",
-          "line": 145,
+          "line": 138,
           "from": "attempt",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": null
         },
         {
           "name": "catch",
-          "line": 146,
+          "line": 139,
           "from": "attempt",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": "Promise.resolve(directory.load?.())"
         },
         {
           "name": "load",
-          "line": 146,
+          "line": 139,
           "from": "attempt",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": "directory"
         },
         {
           "name": "resolve",
-          "line": 146,
+          "line": 139,
           "from": "attempt",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": "Promise"
         },
         {
           "name": "setTimeout",
-          "line": 152,
+          "line": 145,
           "from": "attempt",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": null
         },
         {
           "name": "attempt",
-          "line": 154,
+          "line": 147,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": null
         },
         {
           "name": "clearTimeout",
-          "line": 157,
+          "line": 150,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useDirectoryLoad@1",
           "qualifier": null
         },
         {
           "name": "useDirectoryHandle",
-          "line": 170,
+          "line": 163,
           "from": "useSelect",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useSelect@1",
           "qualifier": null
         },
         {
           "name": "useCallback",
-          "line": 171,
+          "line": 164,
           "from": "useSelect",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useSelect@1",
           "qualifier": "React"
         },
         {
           "name": "injected",
-          "line": 174,
+          "line": 167,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useSelect@1",
           "qualifier": null
         },
         {
           "name": "resolve",
-          "line": 181,
+          "line": 174,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useSelect@1",
           "qualifier": "Promise"
         },
         {
           "name": "select",
-          "line": 181,
+          "line": 174,
           "from": "",
           "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useSelect@1",
           "qualifier": "directory"
-        },
-        {
-          "name": "installedModelDirectories",
-          "line": 195,
-          "from": "useInstalledDirectories",
-          "fromId": "sym:v1:src%2Fclient%2Fseat%2Fsession.ts#function:useInstalledDirectories@1",
-          "qualifier": null
         }
       ],
       "diagnostic": {
@@ -7708,7 +7522,7 @@
     {
       "path": "src/server/effort.ts",
       "lang": "typescript",
-      "mtimeMs": 1796809737443.4802,
+      "mtimeMs": 1796810164627.3318,
       "symbols": [
         {
           "name": "LlmService",
@@ -7726,7 +7540,7 @@
           "name": "CapabilityTable",
           "kind": "interface",
           "line": 31,
-          "endLine": 55,
+          "endLine": 53,
           "exported": true,
           "signature": "CapabilityTable",
           "file": "src/server/effort.ts",
@@ -7737,8 +7551,8 @@
         {
           "name": "capabilityKey",
           "kind": "function",
-          "line": 63,
-          "endLine": 65,
+          "line": 61,
+          "endLine": 63,
           "exported": true,
           "signature": "capabilityKey(provider: string | undefined, model: string | undefined)",
           "file": "src/server/effort.ts",
@@ -7749,8 +7563,8 @@
         {
           "name": "effortsOf",
           "kind": "function",
-          "line": 68,
-          "endLine": 74,
+          "line": 66,
+          "endLine": 72,
           "exported": false,
           "signature": "effortsOf(resolved: unknown)",
           "file": "src/server/effort.ts",
@@ -7761,8 +7575,8 @@
         {
           "name": "createCapabilityTable",
           "kind": "function",
-          "line": 81,
-          "endLine": 174,
+          "line": 79,
+          "endLine": 167,
           "exported": true,
           "signature": "createCapabilityTable(getLlm: () => LlmService | undefined)",
           "file": "src/server/effort.ts",
@@ -7773,8 +7587,8 @@
         {
           "name": "resolveRoute",
           "kind": "function",
-          "line": 144,
-          "endLine": 161,
+          "line": 138,
+          "endLine": 155,
           "exported": false,
           "signature": "resolveRoute(provider: string | undefined, model: string | undefined)",
           "file": "src/server/effort.ts",
@@ -7791,8 +7605,8 @@
         {
           "name": "resolve",
           "kind": "method",
-          "line": 166,
-          "endLine": 171,
+          "line": 160,
+          "endLine": 165,
           "exported": false,
           "signature": "resolve(provider, model)",
           "file": "src/server/effort.ts",
@@ -7809,8 +7623,8 @@
         {
           "name": "isThinkingOff",
           "kind": "function",
-          "line": 181,
-          "endLine": 183,
+          "line": 174,
+          "endLine": 176,
           "exported": true,
           "signature": "isThinkingOff(effort: unknown)",
           "file": "src/server/effort.ts",
@@ -7821,8 +7635,8 @@
         {
           "name": "resolveEffort",
           "kind": "function",
-          "line": 199,
-          "endLine": 218,
+          "line": 192,
+          "endLine": 211,
           "exported": true,
           "signature": "resolveEffort(wanted: TierId | undefined, offered: ReadonlyArray<TierId> | un...",
           "file": "src/server/effort.ts",
@@ -7833,8 +7647,8 @@
         {
           "name": "reasoningRank",
           "kind": "function",
-          "line": 221,
-          "endLine": 223,
+          "line": 214,
+          "endLine": 216,
           "exported": false,
           "signature": "reasoningRank(tier: TierId)",
           "file": "src/server/effort.ts",
@@ -7845,8 +7659,8 @@
         {
           "name": "syncThinkingExtension",
           "kind": "function",
-          "line": 234,
-          "endLine": 250,
+          "line": 227,
+          "endLine": 243,
           "exported": true,
           "signature": "syncThinkingExtension(options: unknown)",
           "file": "src/server/effort.ts",
@@ -7880,322 +7694,308 @@
       "calls": [
         {
           "name": "isArray",
-          "line": 70,
+          "line": 68,
           "from": "effortsOf",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:effortsOf@1",
           "qualifier": "Array"
         },
         {
           "name": "map",
-          "line": 72,
+          "line": 70,
           "from": "effortsOf",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:effortsOf@1",
           "qualifier": "efforts"
         },
         {
           "name": "filter",
-          "line": 73,
+          "line": 71,
           "from": "effortsOf",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:effortsOf@1",
           "qualifier": "efforts .map((effort: unknown) => (typeof effort === 'string' ? effort : (effort as { id?: unknown })?.id))"
         },
         {
           "name": "Map",
+          "line": 81,
+          "from": "createCapabilityTable",
+          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
+          "qualifier": null
+        },
+        {
+          "name": "Set",
           "line": 83,
           "from": "createCapabilityTable",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
-          "name": "Set",
-          "line": 85,
-          "from": "createCapabilityTable",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
-          "qualifier": null
-        },
-        {
-          "name": "Set",
-          "line": 87,
-          "from": "createCapabilityTable",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
-          "qualifier": null
-        },
-        {
           "name": "getLlm",
-          "line": 91,
+          "line": 87,
           "from": "refresh",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "listProviders",
-          "line": 99,
+          "line": 95,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "llm"
         },
         {
           "name": "String",
-          "line": 102,
+          "line": 98,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "listModels",
-          "line": 104,
+          "line": 100,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "llm"
         },
         {
-          "name": "add",
-          "line": 106,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
-          "qualifier": "listedRoutes"
-        },
-        {
           "name": "all",
-          "line": 107,
+          "line": 101,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "Promise"
         },
         {
           "name": "map",
-          "line": 107,
+          "line": 101,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "(models ?? [])"
         },
         {
           "name": "resolveModelInfo",
-          "line": 113,
+          "line": 107,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "llm"
         },
         {
           "name": "capabilityKey",
-          "line": 114,
+          "line": 108,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "effortsOf",
-          "line": 114,
+          "line": 108,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "set",
-          "line": 114,
+          "line": 108,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "capabilities"
         },
         {
           "name": "capabilityKey",
-          "line": 116,
+          "line": 110,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "delete",
-          "line": 116,
+          "line": 110,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "capabilities"
         },
         {
           "name": "capabilityKey",
-          "line": 131,
+          "line": 125,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 132,
+          "line": 126,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "capabilities"
         },
         {
           "name": "has",
-          "line": 136,
+          "line": 130,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": "resolving"
         },
         {
           "name": "llmResolves",
-          "line": 136,
+          "line": 130,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "resolveRoute",
-          "line": 136,
+          "line": 130,
           "from": "offered",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "getLlm",
-          "line": 141,
+          "line": 135,
           "from": "llmResolves",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1",
           "qualifier": null
         },
         {
           "name": "capabilityKey",
-          "line": 146,
+          "line": 140,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": null
         },
         {
           "name": "getLlm",
-          "line": 147,
+          "line": 141,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": null
         },
         {
           "name": "add",
-          "line": 149,
+          "line": 143,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": "resolving"
         },
         {
           "name": "resolveModelInfo",
-          "line": 151,
+          "line": 145,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": "llm"
         },
         {
           "name": "effortsOf",
-          "line": 152,
+          "line": 146,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": null
         },
         {
           "name": "set",
-          "line": 153,
+          "line": 147,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": "capabilities"
         },
         {
           "name": "delete",
-          "line": 159,
+          "line": 153,
           "from": "resolveRoute",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/function:resolveRoute@1",
           "qualifier": "resolving"
         },
         {
           "name": "capabilityKey",
-          "line": 167,
+          "line": 161,
           "from": "resolve",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/method:resolve@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 168,
+          "line": 162,
           "from": "resolve",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/method:resolve@1",
           "qualifier": "capabilities"
         },
         {
           "name": "resolveRoute",
-          "line": 170,
+          "line": 164,
           "from": "resolve",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:createCapabilityTable@1/method:resolve@1",
           "qualifier": null
         },
         {
           "name": "includes",
-          "line": 182,
+          "line": 175,
           "from": "isThinkingOff",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:isThinkingOff@1",
           "qualifier": "SKIP_EFFORTS"
         },
         {
           "name": "includes",
-          "line": 206,
+          "line": 199,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "offered"
         },
         {
           "name": "includes",
-          "line": 210,
+          "line": 203,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "offered"
         },
         {
           "name": "reasoningRank",
-          "line": 213,
+          "line": 206,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": null
         },
         {
           "name": "filter",
-          "line": 214,
+          "line": 207,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "offered"
         },
         {
           "name": "includes",
-          "line": 214,
+          "line": 207,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "SKIP_EFFORTS"
         },
         {
           "name": "find",
-          "line": 215,
+          "line": 208,
           "from": "resolveEffort",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": "candidates"
         },
         {
           "name": "reasoningRank",
-          "line": 215,
+          "line": 208,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:resolveEffort@1",
           "qualifier": null
         },
         {
           "name": "indexOf",
-          "line": 222,
+          "line": 215,
           "from": "reasoningRank",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:reasoningRank@1",
           "qualifier": "['low', 'medium', 'high', 'xhigh', 'max', 'highest']"
         },
         {
           "name": "isFrozen",
-          "line": 237,
+          "line": 230,
           "from": "syncThinkingExtension",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:syncThinkingExtension@1",
           "qualifier": "Object"
         },
         {
           "name": "isThinkingOff",
-          "line": 245,
+          "line": 238,
           "from": "syncThinkingExtension",
           "fromId": "sym:v1:src%2Fserver%2Feffort.ts#function:syncThinkingExtension@1",
           "qualifier": null
@@ -8211,7 +8011,7 @@
     {
       "path": "src/server/hooks.ts",
       "lang": "typescript",
-      "mtimeMs": 1796809752577.6333,
+      "mtimeMs": 1796810113149.063,
       "symbols": [
         {
           "name": "HostCtx",
@@ -8286,22 +8086,10 @@
           "ordinal": 1
         },
         {
-          "name": "agentOfSession",
-          "kind": "function",
-          "line": 90,
-          "endLine": 96,
-          "exported": true,
-          "signature": "agentOfSession(lookup: (sessionId: string) => LiveAgent | undefined, session:...",
-          "file": "src/server/hooks.ts",
-          "id": "sym:v1:src%2Fserver%2Fhooks.ts#function:agentOfSession@1",
-          "scope": [],
-          "ordinal": 1
-        },
-        {
           "name": "registerAgentHooks",
           "kind": "function",
-          "line": 103,
-          "endLine": 137,
+          "line": 90,
+          "endLine": 124,
           "exported": true,
           "signature": "registerAgentHooks(ctx: HostCtx, deps: HookDeps)",
           "file": "src/server/hooks.ts",
@@ -8312,8 +8100,8 @@
         {
           "name": "decideAtStepEnd",
           "kind": "function",
-          "line": 133,
-          "endLine": 136,
+          "line": 120,
+          "endLine": 123,
           "exported": false,
           "signature": "decideAtStepEnd(session: unknown, type: string)",
           "file": "src/server/hooks.ts",
@@ -8330,8 +8118,8 @@
         {
           "name": "registerStreamHook",
           "kind": "function",
-          "line": 150,
-          "endLine": 160,
+          "line": 137,
+          "endLine": 147,
           "exported": true,
           "signature": "registerStreamHook(ctx: HostCtx, deps: HookDeps)",
           "file": "src/server/hooks.ts",
@@ -8342,8 +8130,8 @@
         {
           "name": "emptyStream",
           "kind": "function",
-          "line": 163,
-          "endLine": 165,
+          "line": 150,
+          "endLine": 152,
           "exported": false,
           "signature": "emptyStream()",
           "file": "src/server/hooks.ts",
@@ -8485,32 +8273,53 @@
           "qualifier": null
         },
         {
-          "name": "sessionIdOf",
-          "line": 94,
-          "from": "agentOfSession",
-          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:agentOfSession@1",
-          "qualifier": null
-        },
-        {
-          "name": "lookup",
-          "line": 95,
-          "from": "agentOfSession",
-          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:agentOfSession@1",
-          "qualifier": null
-        },
-        {
           "name": "decideAndApply",
-          "line": 106,
+          "line": 93,
           "from": "decideStep",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
           "qualifier": "controller"
         },
         {
           "name": "lookupAgent",
-          "line": 109,
+          "line": 96,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
           "qualifier": "deps"
+        },
+        {
+          "name": "decideStep",
+          "line": 97,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
+          "qualifier": null
+        },
+        {
+          "name": "adoptModelSwitch",
+          "line": 100,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
+          "qualifier": "deps"
+        },
+        {
+          "name": "adoptModelSwitch",
+          "line": 101,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
+          "qualifier": "controller"
+        },
+        {
+          "name": "on",
+          "line": 107,
+          "from": "registerAgentHooks",
+          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
+          "qualifier": "ctx"
+        },
+        {
+          "name": "asAgent",
+          "line": 110,
+          "from": "",
+          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
+          "qualifier": null
         },
         {
           "name": "decideStep",
@@ -8520,134 +8329,99 @@
           "qualifier": null
         },
         {
-          "name": "adoptModelSwitch",
-          "line": 113,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
-          "qualifier": "deps"
-        },
-        {
-          "name": "adoptModelSwitch",
-          "line": 114,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
-          "qualifier": "controller"
-        },
-        {
-          "name": "on",
-          "line": 120,
-          "from": "registerAgentHooks",
-          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
-          "qualifier": "ctx"
-        },
-        {
-          "name": "asAgent",
-          "line": 123,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
-          "qualifier": null
-        },
-        {
-          "name": "decideStep",
-          "line": 123,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
-          "qualifier": null
-        },
-        {
           "name": "isHumanMessage",
-          "line": 123,
+          "line": 110,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
           "qualifier": null
         },
         {
           "name": "on",
-          "line": 128,
+          "line": 115,
           "from": "registerAgentHooks",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
           "qualifier": "ctx"
         },
         {
           "name": "handleSessionEvent",
-          "line": 129,
+          "line": 116,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1",
           "qualifier": null
         },
         {
           "name": "asAgent",
-          "line": 135,
+          "line": 122,
           "from": "decideAtStepEnd",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1/function:decideAtStepEnd@1",
           "qualifier": null
         },
         {
           "name": "decideStep",
-          "line": 135,
+          "line": 122,
           "from": "decideAtStepEnd",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1/function:decideAtStepEnd@1",
           "qualifier": null
         },
         {
           "name": "lookupAgent",
-          "line": 135,
+          "line": 122,
           "from": "decideAtStepEnd",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1/function:decideAtStepEnd@1",
           "qualifier": "deps"
         },
         {
           "name": "sessionIdOf",
-          "line": 135,
+          "line": 122,
           "from": "decideAtStepEnd",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerAgentHooks@1/function:decideAtStepEnd@1",
           "qualifier": null
         },
         {
           "name": "on",
-          "line": 151,
+          "line": 138,
           "from": "registerStreamHook",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerStreamHook@1",
           "qualifier": "ctx"
         },
         {
           "name": "emptyStream",
-          "line": 156,
+          "line": 143,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerStreamHook@1",
           "qualifier": null
         },
         {
           "name": "forward",
-          "line": 156,
+          "line": 143,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerStreamHook@1",
           "qualifier": null
         },
         {
           "name": "extensionEnabled",
-          "line": 157,
+          "line": 144,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerStreamHook@1",
           "qualifier": "deps"
         },
         {
           "name": "syncThinkingExtension",
-          "line": 157,
+          "line": 144,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerStreamHook@1",
           "qualifier": null
         },
         {
           "name": "forwardProduced",
-          "line": 158,
+          "line": 145,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerStreamHook@1",
           "qualifier": null
         },
         {
           "name": "next",
-          "line": 158,
+          "line": 145,
           "from": "",
           "fromId": "sym:v1:src%2Fserver%2Fhooks.ts#function:registerStreamHook@1",
           "qualifier": null
@@ -12422,7 +12196,7 @@
     {
       "path": "src/server/store.ts",
       "lang": "typescript",
-      "mtimeMs": 1796808767397.5605,
+      "mtimeMs": 1796810164627.3318,
       "symbols": [
         {
           "name": "SessionPatch",
@@ -12452,7 +12226,7 @@
           "name": "SessionStore",
           "kind": "interface",
           "line": 59,
-          "endLine": 90,
+          "endLine": 88,
           "exported": true,
           "signature": "SessionStore",
           "file": "src/server/store.ts",
@@ -12463,8 +12237,8 @@
         {
           "name": "createSessionStore",
           "kind": "function",
-          "line": 97,
-          "endLine": 279,
+          "line": 95,
+          "endLine": 267,
           "exported": true,
           "signature": "createSessionStore(defaults: StoreDefaults = {})",
           "file": "src/server/store.ts",
@@ -12475,8 +12249,8 @@
         {
           "name": "read",
           "kind": "method",
-          "line": 153,
-          "endLine": 155,
+          "line": 151,
+          "endLine": 153,
           "exported": false,
           "signature": "read(id, modelKey, context)",
           "file": "src/server/store.ts",
@@ -12493,8 +12267,8 @@
         {
           "name": "mode",
           "kind": "method",
-          "line": 156,
-          "endLine": 165,
+          "line": 154,
+          "endLine": 163,
           "exported": false,
           "signature": "mode(id, modelKey, context)",
           "file": "src/server/store.ts",
@@ -12511,8 +12285,8 @@
         {
           "name": "patch",
           "kind": "method",
-          "line": 166,
-          "endLine": 216,
+          "line": 164,
+          "endLine": 214,
           "exported": false,
           "signature": "patch(id, modelKey, patch, context)",
           "file": "src/server/store.ts",
@@ -12529,8 +12303,8 @@
         {
           "name": "clear",
           "kind": "method",
-          "line": 217,
-          "endLine": 221,
+          "line": 215,
+          "endLine": 219,
           "exported": false,
           "signature": "clear()",
           "file": "src/server/store.ts",
@@ -12545,28 +12319,10 @@
           "ordinal": 1
         },
         {
-          "name": "entries",
-          "kind": "method",
-          "line": 222,
-          "endLine": 231,
-          "exported": false,
-          "signature": "entries()",
-          "file": "src/server/store.ts",
-          "id": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "scope": [
-            {
-              "kind": "function",
-              "name": "createSessionStore",
-              "ordinal": 1
-            }
-          ],
-          "ordinal": 1
-        },
-        {
           "name": "setDefaults",
           "kind": "method",
-          "line": 232,
-          "endLine": 238,
+          "line": 220,
+          "endLine": 226,
           "exported": false,
           "signature": "setDefaults(next)",
           "file": "src/server/store.ts",
@@ -12583,8 +12339,8 @@
         {
           "name": "lastDecision",
           "kind": "method",
-          "line": 239,
-          "endLine": 241,
+          "line": 227,
+          "endLine": 229,
           "exported": false,
           "signature": "lastDecision()",
           "file": "src/server/store.ts",
@@ -12601,8 +12357,8 @@
         {
           "name": "remember",
           "kind": "method",
-          "line": 242,
-          "endLine": 244,
+          "line": 230,
+          "endLine": 232,
           "exported": false,
           "signature": "remember(decision)",
           "file": "src/server/store.ts",
@@ -12619,8 +12375,8 @@
         {
           "name": "modelNodes",
           "kind": "method",
-          "line": 245,
-          "endLine": 247,
+          "line": 233,
+          "endLine": 235,
           "exported": false,
           "signature": "modelNodes()",
           "file": "src/server/store.ts",
@@ -12637,8 +12393,8 @@
         {
           "name": "loadModels",
           "kind": "method",
-          "line": 248,
-          "endLine": 258,
+          "line": 236,
+          "endLine": 246,
           "exported": false,
           "signature": "loadModels(loaded)",
           "file": "src/server/store.ts",
@@ -12655,8 +12411,8 @@
         {
           "name": "touch",
           "kind": "method",
-          "line": 260,
-          "endLine": 277,
+          "line": 248,
+          "endLine": 265,
           "exported": false,
           "signature": "touch(sessionId, modelKey)",
           "file": "src/server/store.ts",
@@ -12759,280 +12515,217 @@
       "calls": [
         {
           "name": "Map",
-          "line": 107,
+          "line": 105,
           "from": "createSessionStore",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "Map",
-          "line": 109,
+          "line": 107,
           "from": "createSessionStore",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "resolveProfile",
-          "line": 123,
+          "line": 121,
           "from": "resolve",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 127,
+          "line": 125,
           "from": "resolve",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "resolve",
-          "line": 134,
+          "line": 132,
           "from": "entryOf",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": null
         },
         {
           "name": "get",
-          "line": 135,
+          "line": 133,
           "from": "entryOf",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1",
           "qualifier": "runtime"
         },
         {
           "name": "entryOf",
-          "line": 154,
+          "line": 152,
           "from": "read",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 154,
+          "line": 152,
           "from": "read",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:read@1",
           "qualifier": null
         },
         {
           "name": "resolve",
-          "line": 157,
+          "line": 155,
           "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
           "name": "String",
-          "line": 157,
+          "line": 155,
           "from": "mode",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:mode@1",
           "qualifier": null
         },
         {
           "name": "String",
+          "line": 165,
+          "from": "patch",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
+          "qualifier": null
+        },
+        {
+          "name": "get",
           "line": 167,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
-          "qualifier": null
-        },
-        {
-          "name": "get",
-          "line": 169,
-          "from": "patch",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "runtime"
         },
         {
           "name": "set",
-          "line": 175,
+          "line": 173,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "runtime"
         },
         {
           "name": "isTier",
-          "line": 180,
+          "line": 178,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 181,
+          "line": 179,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "set",
-          "line": 184,
+          "line": 182,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "entryOf",
-          "line": 185,
+          "line": 183,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "resolve",
-          "line": 189,
+          "line": 187,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 200,
+          "line": 198,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "isTier",
-          "line": 201,
+          "line": 199,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "now",
-          "line": 205,
+          "line": 203,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": "Date"
         },
         {
           "name": "entryOf",
-          "line": 215,
+          "line": 213,
           "from": "patch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:patch@1",
           "qualifier": null
         },
         {
           "name": "clear",
-          "line": 219,
+          "line": 217,
           "from": "clear",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:clear@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "clear",
-          "line": 220,
+          "line": 218,
           "from": "clear",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:clear@1",
           "qualifier": "runtime"
         },
         {
-          "name": "keys",
+          "name": "isTier",
           "line": 223,
-          "from": "entries",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "qualifier": "runtime"
-        },
-        {
-          "name": "Set",
-          "line": 223,
-          "from": "entries",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
+          "from": "setDefaults",
+          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
         },
         {
-          "name": "values",
+          "name": "isTier",
           "line": 224,
-          "from": "entries",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "qualifier": "Object"
-        },
-        {
-          "name": "add",
-          "line": 225,
-          "from": "entries",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "qualifier": "ids"
-        },
-        {
-          "name": "keys",
-          "line": 225,
-          "from": "entries",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "qualifier": "Object"
-        },
-        {
-          "name": "map",
-          "line": 227,
-          "from": "entries",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "qualifier": "[...ids]"
-        },
-        {
-          "name": "entries",
-          "line": 228,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "qualifier": "Object"
-        },
-        {
-          "name": "find",
-          "line": 228,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "qualifier": "Object.entries(nodes)"
-        },
-        {
-          "name": "entryOf",
-          "line": 229,
-          "from": "",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:entries@1",
-          "qualifier": null
-        },
-        {
-          "name": "isTier",
-          "line": 235,
-          "from": "setDefaults",
-          "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
-          "qualifier": null
-        },
-        {
-          "name": "isTier",
-          "line": 236,
           "from": "setDefaults",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:setDefaults@1",
           "qualifier": null
         },
         {
           "name": "clear",
-          "line": 252,
+          "line": 240,
           "from": "loadModels",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "values",
-          "line": 253,
+          "line": 241,
           "from": "loadModels",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
           "qualifier": "Object"
         },
         {
           "name": "entries",
-          "line": 254,
+          "line": 242,
           "from": "loadModels",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
           "qualifier": "Object"
         },
         {
           "name": "set",
-          "line": 255,
+          "line": 243,
           "from": "loadModels",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:loadModels@1",
           "qualifier": "sessionFlags"
         },
         {
           "name": "now",
-          "line": 263,
+          "line": 251,
           "from": "touch",
           "fromId": "sym:v1:src%2Fserver%2Fstore.ts#function:createSessionStore@1/method:touch@1",
           "qualifier": "Date"

@@ -65,8 +65,6 @@ export interface SessionStore {
   patch(id: string, modelKey: string | undefined, patch: SessionPatch, context?: ResolveContext): SessionEntry
   /** Forget every stored record, model defaults included. */
   clear(): void
-  /** @returns every conversation holding its own record. */
-  entries(): SessionEntry[]
   /** Update the defaults a model without a stored profile falls back to. */
   setDefaults(next: StoreDefaults): void
   /** The last decision applied anywhere, for the stats card. */
@@ -218,16 +216,6 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       nodes = {}
       sessionFlags.clear()
       runtime.clear()
-    },
-    entries() {
-      const ids = new Set(runtime.keys())
-      for (const node of Object.values(nodes)) {
-        for (const sessionId of Object.keys(node.sessions)) ids.add(sessionId)
-      }
-      return [...ids].map((sessionId) => {
-        const first = Object.entries(nodes).find(([, node]) => node.sessions[sessionId] !== undefined)
-        return entryOf(sessionId, first?.[0] ?? '')
-      })
     },
     setDefaults(next) {
       if (typeof next?.stochasticActive === 'boolean') currentDefaults.stochasticActive = next.stochasticActive

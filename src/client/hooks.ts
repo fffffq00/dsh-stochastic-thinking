@@ -8,8 +8,7 @@
 
 import * as React from 'react'
 import { pollSession, pollStats, statsStore, stateStore, type SessionEntry, type StatsEntry } from './api.ts'
-import { modelReasoningOf, type CatalogModel, type CatalogReasoning } from './display.ts'
-import { directoryFor, snapshotOf, type FaceHost } from './seat/face.ts'
+import type { FaceHost } from './seat/face.ts'
 import type { Store } from './api.ts'
 
 /** The slot props every composer slot may carry. */
@@ -71,63 +70,3 @@ export function useSessionState(sessionId: string, load = true): SessionEntry | 
   return all[sessionId]
 }
 
-/**
- * Current reasoning metadata of one session's model route.
- *
- * Read from the host-owned catalog exactly as the official model seat reads it:
- * `ctx.modelDirectories.directoryFor(sessionId).store` →
- * `ModelDirectoryState { current, groups }` → the selected model's
- * `ModelCatalogModel.reasoning`. The service is resolved through
- * {@link modelDirectoriesOf}, so a context that never declared it (and would
- * therefore throw on a bare read) still finds the installed one.
- * @param ctx - the client context.
- * @param sessionId - the session whose directory to read.
- * @returns `{ key, reasoning, model, selection }`; empty while nothing is known.
- */
-export function useModelReasoning(
-  ctx: SlotProps['ctx'],
-  sessionId: string,
-): {
-  key: string
-  reasoning?: CatalogReasoning
-  model?: CatalogModel
-  /** The provider/model/effort the host reports for this session right now. */
-  selection?: { provider?: string; model?: string; reasoningEffort?: string }
-} {
-  const empty: {
-    key: string
-    reasoning?: CatalogReasoning
-    model?: CatalogModel
-    selection?: { provider?: string; model?: string; reasoningEffort?: string }
-  } = { key: '' }
-  const [value, setValue] = React.useState(empty)
-  React.useEffect(() => {
-    // Re-resolved on every read: a session scope that appears after this effect
-    // ran must still be found, otherwise the label would stay on its default.
-    const read = (): void => {
-      const snapshot = snapshotOf(directoryFor(ctx, sessionId))
-      const selection = snapshot?.current
-      if (selection === null || selection === undefined) return
-      const group = (snapshot?.groups ?? []).find((entry) => entry.id === selection.provider)
-      const model = (group?.models ?? []).find((entry) => entry.id === selection.model)
-      if (model === undefined) return
-      setValue({
-        key: `${selection.provider}/${selection.model}`,
-        reasoning: modelReasoningOf(model),
-        model,
-        selection,
-      })
-    }
-    read()
-    const directory = directoryFor(ctx, sessionId)
-    const dispose = directory?.store?.subscribe?.(read)
-    // One deferred read covers a directory that did not exist yet; the
-    // subscription above covers every later publish.
-    const timer = setTimeout(read, 0)
-    return () => {
-      clearTimeout(timer)
-      if (typeof dispose === 'function') dispose()
-    }
-  }, [ctx, sessionId])
-  return value
-}
