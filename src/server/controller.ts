@@ -13,6 +13,7 @@
 import { normalizeWeightsOver } from '../shared/math.ts'
 import { LOG_PREFIX, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
 import { manualEffortOf, noteSelection, stateOf } from './session-state.ts'
+import { appendDraw } from './draw-log.ts'
 import type { CapabilityTable } from './effort.ts'
 import { resolveEffort } from './effort.ts'
 import type { PluginConfig } from './config.ts'
@@ -120,6 +121,16 @@ export function createController(deps: ControllerDeps): StepController {
 
     stats.record(decision)
     sessions.patch(sessionId, modelKey, { record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll } })
+    // Durable copy: the session log outlives the process, which is how the host's
+    // own step counts survive a restart. Memory alone lost the breakdown on every
+    // restart, which is exactly what the badge showed as "no draw yet".
+    appendDraw(agent?.session, {
+      modelKey,
+      effort: applied ?? null,
+      reason: decision.reason,
+      roll: decision.roll,
+      at: Date.now(),
+    })
     // "Use it or lose it": actually drawing on a model refreshes the recency of
     // both the model node and this conversation's record, so the size limits
     // evict what is genuinely idle. Memory only — the next config change writes it.
@@ -200,6 +211,13 @@ export function createController(deps: ControllerDeps): StepController {
       record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll },
     })
     sessions.touch(sessionId, modelKey)
+    appendDraw(agent?.session, {
+      modelKey,
+      effort: applied ?? null,
+      reason: decision.reason,
+      roll: decision.roll,
+      at: Date.now(),
+    })
     deps.log(`${LOG_PREFIX} adopted model switch to ${modelKey}: ${decision.reason} -> ${applied ?? 'off'}`)
     applySelection(agent, current, applied, (message) => {
       deps.log(`${LOG_PREFIX} could not apply effort ${applied} after a model switch: ${message}`)

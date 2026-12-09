@@ -120,6 +120,7 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   const hooks = {
     lookupAgent,
     controller,
+    store: sessions,
     extensionEnabled: (): boolean => config.enabled,
     detachStochastic: (sessionId: string): void => {
       const agent = lookupAgent(sessionId)
@@ -203,6 +204,8 @@ export type { ChunkStream }
 export { STATE_KEY, stateOf, consumeSelfSelection, manualEffortOf, noteManualEffort, noteAppliedEffort, noteSelection }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
 export { createSessionStore, createController, sessionIdOf, registerRoutes, modelKeyOf, resolveProfile }
+export { appendDraw, drawOf, drawsOf, foldDraws, isDrawEvent, RECORD_TYPE } from './draw-log.ts'
+export { replayDraws, eventsOf } from './replay.ts'
 export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS, applyLimits } from './persistence.ts'
 export type { StateFile, StateLimits, LoadResult, Persistence } from './persistence.ts'
 export { createAgentLookup, registerAgentHooks, registerStreamHook }

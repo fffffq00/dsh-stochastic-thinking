@@ -100,6 +100,14 @@ export interface SessionStore {
    * @returns the breakdown, empty when the conversation never sampled.
    */
   hits(sessionId: string): SessionTierHits
+  /**
+   * Replace one conversation's hit breakdown, e.g. after replaying its session
+   * log on startup. Restoring never overwrites a breakdown the live process
+   * already accumulated.
+   * @param sessionId - the conversation.
+   * @param hits - the restored breakdown.
+   */
+  restoreHits(sessionId: string, hits: SessionTierHits): void
   /** @returns the `provider/model` key of a selection. */
   keyOf(provider: string | undefined, model: string | undefined): string
 }
@@ -164,6 +172,34 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
   }
 
   return {
+    restoreHits(sessionId, restored) {
+      const id = String(sessionId ?? '')
+      if (id === '' || restored.models.length === 0) return
+      const existing = runtime.get(id)
+      // The live process is authoritative: replaying a log must not undo draws
+      // that happened after it started.
+      if (existing !== undefined && existing.draws > 0) return
+      const hits = new Map<string, Map<string, number>>()
+      const order: string[] = []
+      for (const model of restored.models) {
+        const tiers = new Map<string, number>()
+        for (const [tier, count] of Object.entries(model.tiers ?? {})) {
+          if (typeof count === 'number' && count > 0) tiers.set(tier, count)
+        }
+        if (tiers.size === 0) continue
+        hits.set(model.modelKey, tiers)
+        order.push(model.modelKey)
+      }
+      if (order.length === 0) return
+      runtime.set(id, {
+        lastEffort: existing?.lastEffort ?? null,
+        lastReason: existing?.lastReason ?? null,
+        lastRoll: existing?.lastRoll ?? null,
+        draws: [...hits.values()].reduce((sum, tiers) => sum + [...tiers.values()].reduce((a, b) => a + b, 0), 0),
+        hits,
+        order,
+      })
+    },
     keyOf: modelKeyOf,
     hits(sessionId) {
       const counters = runtime.get(String(sessionId ?? ''))
