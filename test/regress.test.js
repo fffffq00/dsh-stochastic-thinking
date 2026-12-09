@@ -43,6 +43,12 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
       }
       return undefined
     },
+    /**
+     * Cordis defers a scoped injection until the service exists. This double has
+     * no services to wait for, so the callback never runs and the projection
+     * stays unregistered — the documented degrade path.
+     */
+    inject(_services, _callback) { return () => {} },
   }
   const emit = (event, ...args) => { for (const l of listeners[event]) l(...args) }
   const ready = async () => {

@@ -42,6 +42,14 @@ function fakeHost() {
       if (service === 'agents') return { get: () => undefined, list: () => [] }
       return undefined
     },
+    /**
+     * Cordis defers a scoped injection until the service exists; this double has
+     * no services to wait for, so the callback simply never runs. The projection
+     * then stays unregistered, which is the documented degrade path.
+     */
+    inject(_services, _callback) {
+      return () => {}
+    },
   }
   /**
    * Dispatch the waterfall: each listener wraps the next one's answer.

@@ -81,10 +81,15 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     log: (line) => log(line),
   })
   const stats = createStats()
-  /** Services may be resolved lazily through ctx.get(name) instead of off the context. */
+  /**
+   * Resolve an optional service WITHOUT touching the context property.
+   *
+   * Cordis installs a getter per injectable service that THROWS
+   * (`cannot get property "x" without inject`) when the plugin did not declare it
+   * in `inject`. That applies to a computed read too (`ctx['x']`) — the Proxy
+   * intercepts it the same way — so the ONLY safe probe is `ctx.get(name)`.
+   */
   const service = <T>(serviceName: string): T | undefined => {
-    const direct = (host as Record<string, unknown>)[serviceName]
-    if (direct !== undefined && direct !== null) return direct as T
     try {
       return host.get?.(serviceName) as T | undefined
     } catch {
@@ -175,23 +180,28 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     })
   }
 
-  // Register the projection. The framework replays the log on resume, which is
-  // why the counts survive a restart; a host without the service simply keeps the
-  // in-memory counters, and a failure to register must not break the plugin.
-  void Promise.resolve().then(async () => {
-    const registry = service<{ register?: (definition: unknown) => unknown }>('sessionProjections')
-    if (registry === undefined || typeof registry.register !== 'function') return
-    try {
-      hits = await registry.register({
+  // Register the projection through a SCOPED injection, which is the Cordis way
+  // to depend on a service that may not exist: the callback only runs once the
+  // service is present, and the plugin starts normally without it. Reading
+  // `ctx.sessionProjections` directly here would throw at mount time.
+  ctx.inject(['sessionProjections'], (innerCtx: unknown) => {
+    const registry = (innerCtx as { sessionProjections?: { register?: (definition: unknown) => unknown } }).sessionProjections
+    const register = registry?.register
+    if (typeof register !== 'function') return
+    void Promise.resolve()
+      .then(() => register.call(registry, {
         key: PROJECTION_KEY,
         stateSchema: hitStateSchema,
         init: () => emptyHitState(),
         apply: applyHitEvent,
         stateVersion: 1,
-      }) as { stateOf(session: unknown): unknown }
-    } catch (error) {
-      log(`${LOG_PREFIX} could not register the hit projection: ${String((error as Error)?.message ?? error)}`)
-    }
+      }))
+      .then((handle) => {
+        hits = handle as { stateOf(session: unknown): unknown }
+      })
+      .catch((error: unknown) => {
+        log(`${LOG_PREFIX} could not register the hit projection: ${String((error as Error)?.message ?? error)}`)
+      })
   })
 
   // Prime the capability table and keep it fresh; the hot path reads it synchronously.
