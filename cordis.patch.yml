@@ -1,25 +1,38 @@
-# dsh-stochastic-thinking — bundle patch.
+# dsh-stochastic-thinking —— 插件自带 patch。
 #
-# A bundle patch is composed at boot from this package (not from the profile's
-# cordis.patch.yml), so dsh-config-manager rewriting the profile patch does not
-# remove this row. Uninstall = remove the dependency + the bundles entry from
-# the profile package.json (or `dsh plugin remove`).
+# 这个文件由插件包自己提供，随包分发；它在启动时被合成进 profile，
+# 因此 dsh-config-manager 重写 profile 的 cordis.patch.yml 不会删掉这一行。
+# 卸载 = 移除依赖 + profile package.json 里的 bundles 条目（或 `dsh plugin remove`）。
 #
-# The row mounts the plugin module in this same package. Every tunable lives in
-# `config`, which is the same object the settings page edits.
+# 下面每一行都是一个可调项，与设置页编辑的是同一个 `config` 对象：
+# 这里写的是「出厂默认值」，用户在设置页改动后会覆盖它们（存进 profile 的 patch）。
 - insert:
     - id: stochastic-thinking
       name: dsh-stochastic-thinking
       config:
-        # 插件总开关：关闭后完全不介入请求。
+        # 插件总开关：关闭后完全不介入任何请求。
         enabled: true
-        # 每步开启思考的采样概率（0 = 永不想，1 = 每步都想）。
-        probability: 0.1
-        # 命中思考时使用的推理强度。
-        thinkEffort: high
-        # 用户新消息的第 1 步强制思考（false = 全链路纯随机抽签）。
-        alwaysThinkOnFirstTurn: true
-        # 上一条工具调用报错 / 非 0 退出码时，下一步强制思考。
-        alwaysThinkOnToolError: true
-        # 打印每次抽签结果。
+
+        # 用户新消息的第 1 步使用的推理档位（定方向、拆解任务）。
+        # 取值必须来自当前模型实际支持的档位（如 off / low / high / max）。
+        firstTurnEffort: max
+
+        # 上一条工具调用报错或返回非 0 退出码时，下一步使用的推理档位。
+        toolErrorEffort: high
+
+        # 新建会话是否默认进入 Stochastic 多档位采样。
+        # false = 默认不介入，用户在某个会话里手动打开才生效（推荐）。
+        # 注意：这是「会话级」状态的初始值，改成 true 会让所有未配置过的
+        # 历史会话都被判定为采样模式。
+        stochasticActive: false
+
+        # Stochastic 模式下各推理档位的权重（相对值，不必和为 1）。
+        # 采样时按当前模型实际支持的档位自动归一化，因此四档模型是各 25%。
+        weights:
+          minimal: 1
+          low: 1
+          high: 1
+          max: 1
+
+        # 打印每次抽签结果，便于观察实际命中率。
         log: true
