@@ -1,0 +1,201 @@
+/**
+ * The step controller: draw one decision per model step and write it into the
+ * durable model selection.
+ *
+ * `dsh-agent-loop` reads `agent.model.current()` at the START of its private
+ * `preStep()` and only afterwards dispatches the `agent/pre-step` waterfall, so a
+ * selection written from `agent/pre-step` belongs to the NEXT step. The two
+ * moments that precede that read are used instead (see `hooks.ts`), and this
+ * controller is synchronous by design: the loop reads the selection immediately
+ * after the event that triggers it.
+ */
+
+import { normalizeWeightsOver } from '../shared/math.ts'
+import { LOG_PREFIX, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
+import { manualEffortOf, stateOf } from './session-state.ts'
+import type { CapabilityTable } from './effort.ts'
+import { resolveEffort } from './effort.ts'
+import type { PluginConfig } from './config.ts'
+import { formatDecision, type Sink, type StatsRecorder } from './log.ts'
+import { applySelection, decideWeighted } from './sampler.ts'
+import type { SessionPatch, SessionStore } from './store.ts'
+
+/** The fields of the live agent this controller touches. */
+export interface LiveAgent {
+  id?: string
+  sessionId?: string
+  session?: { id?: string }
+  model?: {
+    current?: () => { provider?: string; model?: string; reasoningEffort?: string } | undefined
+    select?: (selection: { provider?: string; model?: string; reasoningEffort: TierId }) => void
+  }
+}
+
+/** Session id of the step's agent, when it is known. */
+export function sessionIdOf(agent: LiveAgent | undefined): string {
+  const id = agent?.session?.id ?? agent?.sessionId ?? agent?.id
+  return typeof id === 'string' ? id : ''
+}
+
+/** Everything the controller needs from the mounted plugin fiber. */
+export interface ControllerDeps {
+  config: PluginConfig
+  sessions: SessionStore
+  stats: StatsRecorder
+  capabilities: CapabilityTable
+  log: Sink
+  /** Look up the live agent driving a session. */
+  agentOf(sessionId: string): LiveAgent | undefined
+}
+
+/** The step controller. */
+export interface StepController {
+  /** Draw, log, and apply the effort for the step that is about to run. */
+  decideAndApply(agent: LiveAgent | undefined, firstStep: boolean): void
+  /** The live state payload the composer panel reads. */
+  statePayload(sessionId: string): StatePayload
+  /** The draw statistics the `/stats` route serves. */
+  statsPayload(sessionId: string): StatsSnapshot
+  /** Apply one front-end patch to a session's state. */
+  applyStatePatch(sessionId: string, body: unknown): StatePayload
+}
+
+/**
+ * Mount the controller.
+ * @param deps - the mounted fiber's parts.
+ * @returns the controller.
+ */
+export function createController(deps: ControllerDeps): StepController {
+  const { config, sessions, stats, capabilities } = deps
+
+  const decideAndApply = (agent: LiveAgent | undefined, firstStep: boolean): void => {
+    if (!config.enabled || agent === undefined || agent === null) return
+    const current = agent.model?.current?.()
+    if (current === undefined) return
+
+    const sessionId = sessionIdOf(agent)
+    const mode = sessions.mode(sessionId, config)
+    // Read the one-shot failure flag, then clear it: a failure informs exactly
+    // one step, and the read must happen before the clear.
+    const state = stateOf(agent)
+    const toolError = state.toolError
+    state.toolError = false
+    // A session that is not sampling keeps whatever the user selected: the
+    // plugin only ever rewrites the selection for a session that asked for it.
+    if (!mode.stochasticActive) return
+    // The draw may only use the efforts the adapter really advertises for this
+    // exact route. `undefined` means "not resolved yet" and `[]` means "this
+    // model exposes no selectable effort": in both cases the step runs with the
+    // selection it already has.
+    const offered = capabilities.offered(current.provider, current.model)
+    if (offered === undefined || offered.length === 0) {
+      deps.log(`${LOG_PREFIX} no advertised reasoning effort for ${current.provider}/${current.model} — leaving the selection untouched`)
+      return
+    }
+
+    const decision = decideWeighted(mode, offered, { firstStep, toolError })
+    // A step may be LOWERED to a cheaper tier than the one the user picked by
+    // hand, but never raised above it.
+    const manual = manualEffortOf(agent)
+    const wanted = manual !== undefined && decision.think && !decision.forced ? manual : decision.effort
+    const applied = resolveEffort(wanted, offered)
+
+    stats.record(decision)
+    sessions.patch(sessionId, { record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll } })
+    sessions.remember({
+      mode: 'stochastic',
+      sessionId,
+      think: decision.think,
+      reason: decision.reason,
+      roll: decision.roll,
+      effort: applied ?? null,
+      sampled: decision.sampled ?? null,
+      probability: typeof decision.probability === 'number' ? decision.probability : null,
+    })
+    deps.log(formatDecision(decision, applied))
+    applySelection(agent, current, applied, (message) => {
+      deps.log(`${LOG_PREFIX} could not apply effort ${applied}: ${message}`)
+    })
+  }
+
+  const statePayload = (sessionId: string): StatePayload => {
+    const entry = sessions.read(sessionId)
+    const agent = deps.agentOf(sessionId)
+    const current = (() => {
+      try {
+        return agent?.model?.current?.()
+      } catch {
+        return undefined
+      }
+    })()
+    // The picker lists exactly what the model advertises; an unknown or missing
+    // route therefore reports no tiers instead of inventing a fallback set.
+    const offered = capabilities.offered(current?.provider, current?.model)
+    const normalized = offered === undefined ? undefined : normalizeWeightsOver(entry.weights, offered)
+    const tiers: TierId[] = Array.isArray(offered) ? offered : []
+    const rows = (normalized?.entries
+      ?? tiers.map(tier => ({ tier, weight: Number(entry.weights[tier]) || 0, probability: 0 })))
+      .map(row => ({
+        tier: row.tier,
+        weight: row.weight,
+        probability: row.probability,
+        percent: Math.round(row.probability * 1000) / 10,
+      }))
+    return {
+      enabled: config.enabled,
+      sessionId,
+      stochasticActive: entry.stochasticActive,
+      overridden: entry.overridden,
+      weights: entry.weights,
+      defaultWeights: config.weights,
+      firstTurnEffort: entry.firstTurnEffort,
+      toolErrorEffort: entry.toolErrorEffort,
+      model: current?.model ?? null,
+      provider: current?.provider ?? null,
+      reasoningEffort: current?.reasoningEffort ?? null,
+      offered: tiers,
+      fallback: normalized?.fallback === true,
+      tiers: rows,
+      last: entry.lastEffort === null
+        ? null
+        : { effort: entry.lastEffort, reason: entry.lastReason, roll: entry.lastRoll },
+      draws: entry.draws,
+      stats: stats.snapshot(),
+      lastDecision: sessions.lastDecision(),
+    }
+  }
+
+  return {
+    decideAndApply,
+    statePayload,
+    statsPayload() {
+      return { ...stats.snapshot(), lastDecision: sessions.lastDecision() }
+    },
+    applyStatePatch(sessionId, body) {
+      const input = (body ?? {}) as {
+        stochasticActive?: unknown
+        weights?: Record<string, number>
+        tier?: string
+        weight?: number
+        firstTurnEffort?: unknown
+        toolErrorEffort?: unknown
+        reset?: boolean
+      }
+      const patch: SessionPatch = {}
+      if (typeof input.stochasticActive === 'boolean') patch.stochasticActive = input.stochasticActive
+      const weightPatch = input.weights ?? (typeof input.tier === 'string' ? { [input.tier]: input.weight as number } : undefined)
+      if (weightPatch !== undefined && weightPatch !== null && typeof weightPatch === 'object') patch.weights = weightPatch
+      // The two forced steps take a tier id; the client only ever offers the
+      // tiers the current model advertises.
+      if (typeof input.firstTurnEffort === 'string') patch.firstTurnEffort = input.firstTurnEffort
+      if (typeof input.toolErrorEffort === 'string') patch.toolErrorEffort = input.toolErrorEffort
+      // A reset drops the session's clamped table, so the config ratios apply again.
+      if (input.reset === true) patch.weights = { ...config.weights }
+      sessions.patch(sessionId, patch)
+      return statePayload(sessionId)
+    },
+  }
+}
+
+/** The last decision and draw counters the stats card prints. */
+export type { LastDecision }

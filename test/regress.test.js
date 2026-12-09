@@ -1,0 +1,140 @@
+/**
+ * Regressions found by the first real end-to-end run.
+ *
+ * The plugin's own `agent.model.select()` appends a `model/selection` session
+ * event �?the same event a user pick produces. Two things went wrong in the
+ * live log:
+ *   1. the plugin read its own write back and detached Stochastic mode;
+ *   2. the write ran inside another append's publication and was rejected with
+ *      "session append cannot reenter while another append is being published",
+ *      losing the draw.
+ *
+ * Both are pinned here, plus the trace prefix that used to collapse every
+ * session to `session-`.
+ */
+
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { apply, DEFAULT_CONFIG, createSessionStore, DEFAULT_WEIGHTS } from '../dist/index.js'
+import { consumeSelfSelection, stateOf } from '../dist/index.js'
+
+/** A fake context that reproduces the loop's ordering and the append guard. */
+function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
+  const listeners = { 'agent/inbox/claimed': [], 'session/event': [], 'llm/models-updated': [], 'llm/adapters-updated': [], 'llm/stream': [] }
+  const agents = []
+  const ctx = {
+    on(event, listener) { listeners[event].push(listener); return () => {} },
+    get(service) {
+      if (service === 'agents') return { get: id => agents.find(a => a.id === id), list: () => [...agents] }
+      if (service === 'llm') {
+        return {
+          listProviders: () => [{ id: 'p' }],
+          // `listModels` carries NO reasoning metadata (that is the real
+          // contract); the efforts live on `resolveModelInfo`.
+          listModels: async () => [{ id: 'm', name: 'm' }],
+          resolveModelInfo: async (provider, model) => ({
+            provider,
+            id: model,
+            name: model,
+            reasoning: { efforts: efforts.map(id => ({ id, name: id })) },
+          }),
+        }
+      }
+      return undefined
+    },
+  }
+  const emit = (event, ...args) => { for (const l of listeners[event]) l(...args) }
+  const ready = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve()
+    await new Promise(r => setTimeout(r, 5))
+  }
+  /** An agent whose `select()` appends a `model/selection` event, like the host. */
+  const makeAgent = ({ appending = false } = {}) => {
+    let selection = { provider: 'p', model: 'm', reasoningEffort: 'minimal' }
+    const agent = {
+      id: `session-${agents.length + 1}-uuid`,
+      session: { id: `session-${agents.length + 1}-uuid` },
+      appending,
+      model: {
+        current: () => ({ ...selection }),
+        select: next => {
+          if (agent.appending) throw new Error('session append cannot reenter while another append is being published')
+          selection = { ...next }
+          // The host appends the event, which reaches this plugin's listener.
+          emit('session/event', agent.session, {
+            type: 'model/selection',
+            data: { provider: next.provider, model: next.model, reasoningEffort: next.reasoningEffort },
+          })
+        },
+      },
+    }
+    agents.push(agent)
+    return agent
+  }
+  return { ctx, emit, ready, makeAgent }
+}
+
+/** Wait for the retry macrotask to settle. */
+const settle = () => new Promise(r => setTimeout(r, 20))
+
+/** A direct human prompt. */
+const human = { role: 'user', source: { kind: 'user' } }
+
+test('the plugin does not detach Stochastic mode when it writes the selection itself', async () => {
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { high: 1 } })
+  await env.ready()
+  const agent = env.makeAgent()
+  const sid = agent.session.id
+
+  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await settle()
+  assert.equal(agent.model.current().reasoningEffort, 'max', 'the first step used its configured tier')
+  assert.equal(
+    plugin.sessions.read(sid).stochasticActive,
+    true,
+    'its own model/selection echo must not turn the mode off',
+  )
+})
+
+test('a real manual pick still detaches Stochastic mode', async () => {
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { high: 1 } })
+  await env.ready()
+  const agent = env.makeAgent()
+  const sid = agent.session.id
+  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await settle()
+  assert.equal(plugin.sessions.read(sid).stochasticActive, true)
+
+  // The user picks `low` in the stock selector: a `model/selection` event with
+  // no marker left by this plugin.
+  env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'low' } })
+  assert.equal(plugin.sessions.read(sid).stochasticActive, false)
+})
+
+test('a rejected write is retried on a macrotask instead of losing the draw', async () => {
+  const env = fakeContext()
+  apply(env.ctx, { ...DEFAULT_CONFIG, log: false, stochasticActive: true, weights: { high: 1 } })
+  await env.ready()
+  const agent = env.makeAgent({ appending: true })
+
+  // The first attempt happens inside another append's publication.
+  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  assert.equal(agent.model.current().reasoningEffort, 'minimal', 'the first write was refused')
+
+  // The publication finishes; the retry then lands.
+  agent.appending = false
+  await settle()
+  assert.equal(agent.model.current().reasoningEffort, 'max', 'the retry applied the first-step tier')
+})
+
+test('consumeSelfSelection is one-shot, so a later same-tier pick stays manual', () => {
+  const agent = { id: 's', session: { id: 's' } }
+  stateOf(agent).selfSelection = 'high'
+  assert.equal(consumeSelfSelection(agent, 'high'), true, 'the plugin\'s own write is recognised')
+  assert.equal(consumeSelfSelection(agent, 'high'), false, 'the marker is consumed exactly once')
+  assert.equal(consumeSelfSelection(agent, 'low'), false, 'a different tier was never marked')
+  assert.equal(consumeSelfSelection(undefined, 'high'), false, 'a missing agent never matches')
+})
