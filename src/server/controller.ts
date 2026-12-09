@@ -13,8 +13,7 @@
 import { normalizeWeightsOver } from '../shared/math.ts'
 import { LOG_PREFIX, type LastDecision, type SessionTierHits, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
 import { manualEffortOf, noteSelection, stateOf } from './session-state.ts'
-import { appendDraw } from './draw-log.ts'
-import type { RecordSession } from './draw-log.ts'
+import { appendDraw, withRecordWriter } from './draw-log.ts'
 import type { CapabilityTable } from './effort.ts'
 import { resolveEffort } from './effort.ts'
 import type { PluginConfig } from './config.ts'
@@ -26,7 +25,7 @@ import { modelKeyOf, type SessionPatch, type SessionStore } from './store.ts'
 export interface LiveAgent {
   id?: string
   sessionId?: string
-  session?: RecordSession & { id?: string }
+  session?: { id?: string; [key: symbol]: unknown }
   model?: {
     current?: () => { provider?: string; model?: string; reasoningEffort?: string } | undefined
     select?: (selection: { provider?: string; model?: string; reasoningEffort: TierId }) => void
@@ -63,6 +62,25 @@ export interface ControllerDeps {
    * projection is not registered yet, in which case the in-memory counters serve.
    */
   hitsOfSession?(sessionId: string, session: unknown): SessionTierHits | undefined
+  /**
+   * The host's `appendPluginRecord`, captured once from the loaded host module.
+   *
+   * Draw records go into the session log, and this free function is the only
+   * writer that stamps the `ignorable` marker. It is passed in rather than
+   * imported because a plugin bundle cannot resolve host packages, and it is
+   * attached to the session object so `appendDraw` finds it without the
+   * controller having to thread it through every call. Read through a getter:
+   * the module load is still in flight when the first steps run.
+   */
+  recordWriter?(): unknown
+  /**
+   * Report a draw that could not be written to the log.
+   *
+   * Counters that fail silently are the bug this hook exists to prevent: the
+   * badge then says "no draws yet" while the steps clearly ran. Reported as a
+   * warning, independent of the debug `log` switch.
+   */
+  warn?(line: string): void
 }
 
 /** The step controller. */
@@ -103,6 +121,26 @@ function mergeHits(projected: SessionTierHits | undefined, live: SessionTierHits
  */
 export function createController(deps: ControllerDeps): StepController {
   const { config, sessions, stats, capabilities } = deps
+
+  /**
+   * Commit one draw to the session log, reporting a failure.
+   *
+   * The record is the only durable copy of the draw; the in-memory counters die
+   * with the process. A silent failure therefore shows up as an empty breakdown
+   * after every restart, which is indistinguishable from "the plugin never ran".
+   * @param agent - the step's agent, whose session receives the record.
+   * @param event - the draw to commit.
+   */
+  const commitDraw = (agent: LiveAgent | undefined, event: Parameters<typeof appendDraw>[1]): void => {
+    const session = agent?.session
+    if (session === undefined || session === null) {
+      deps.warn?.(`${LOG_PREFIX} draw for ${event.modelKey} not recorded: the step has no session`)
+      return
+    }
+    withRecordWriter(session, deps.recordWriter?.())
+    const failure = appendDraw(session, event)
+    if (failure !== undefined) deps.warn?.(`${LOG_PREFIX} draw for ${event.modelKey} not recorded: ${failure}`)
+  }
 
   /** The `provider/model` key of a step's agent. */
   const modelKeyOfAgent = (agent: LiveAgent | undefined): string => modelKeyOf(
@@ -151,7 +189,7 @@ export function createController(deps: ControllerDeps): StepController {
     // Durable copy: the session log outlives the process, which is how the host's
     // own step counts survive a restart. Memory alone lost the breakdown on every
     // restart, which is exactly what the badge showed as "no draw yet".
-    appendDraw(agent?.session, {
+    commitDraw(agent, {
       modelKey,
       effort: applied ?? null,
       reason: decision.reason,
@@ -238,7 +276,7 @@ export function createController(deps: ControllerDeps): StepController {
       record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll },
     })
     sessions.touch(sessionId, modelKey)
-    appendDraw(agent?.session, {
+    commitDraw(agent, {
       modelKey,
       effort: applied ?? null,
       reason: decision.reason,

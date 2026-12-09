@@ -119,6 +119,26 @@ export function createLogger(enabled: boolean, logger?: PluginLogger): Sink {
   }
 }
 
+/**
+ * Build a WARNING sink that ignores the `log` config switch.
+ *
+ * `log` is a debugging aid: a broken counter is not. Reporting the latter must
+ * therefore not depend on the former, or the default configuration silently
+ * hides exactly the failures nobody can see any other way.
+ * @param logger - the `ctx.logger(name)` facade from the host.
+ * @returns a sink that never throws and never writes to stdout.
+ */
+export function createWarning(logger?: PluginLogger): Sink {
+  const target = logger ?? SILENT_LOGGER
+  return (line: string): void => {
+    try {
+      target.warn('%s', line)
+    } catch {
+      // A disposed logger must never fail a model step.
+    }
+  }
+}
+
 /** Running counters behind both the log and the browser card. */
 export interface StatsRecorder {
   /** Count one draw. */

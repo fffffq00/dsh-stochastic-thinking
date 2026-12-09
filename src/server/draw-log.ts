@@ -41,41 +41,85 @@ export interface DrawEvent {
 }
 
 /**
- * The session shape this module needs.
+ * The writer signature this plugin uses.
  *
- * `append` is deliberately NOT the writer. The host's `Session.append()` builds
- * its envelope from `surfaceOp`/`sourceEventSeqs` only and silently drops
- * everything else, so a record written through it lands WITHOUT the `ignorable`
- * marker. The persistence reader then sees an unknown type with no marker and
- * refuses to interpret the whole log — one plugin counter bricks a conversation.
- * `appendPluginRecord` is the only writer that stamps `ignorable: true`.
+ * The record is committed by the FREE FUNCTION `appendPluginRecord(session, type,
+ * data)` exported by `@deepseek-ai/dsh-session` — NOT by a method on `Session`.
+ * The instance only has `append()`, whose envelope is built from
+ * `surfaceOp`/`sourceEventSeqs` and which silently drops everything else, so a
+ * record written through it lands WITHOUT the `ignorable` marker. The reader then
+ * sees an unknown type with no marker and refuses to interpret the whole log —
+ * one plugin counter would brick a conversation.
  */
-export interface RecordSession {
-  appendPluginRecord?: (type: string, data: unknown) => unknown
+export type RecordWriter = (session: unknown, type: string, data: unknown) => unknown
+
+/** Name of the only writer that marks a record ignorable. */
+export const RECORD_WRITER = 'appendPluginRecord'
+
+/** The non-enumerable property {@link withRecordWriter} installs. */
+const WRITER_KEY = Symbol.for('dsh-stochastic-thinking/appendPluginRecord')
+
+/**
+ * Resolve the writer from the host module.
+ *
+ * The plugin must not `import '@deepseek-ai/dsh-session'` itself: a plugin bundle
+ * is resolved from its own install tree, where host packages are absent, and the
+ * `ERR_MODULE_NOT_FOUND` would be swallowed into the same silent no-op this
+ * function exists to end. The live `Session` object therefore carries the
+ * reference — `withRecordWriter()` attaches it to the session this plugin is
+ * already holding, from the one module instance the host loaded.
+ * @param session - the session to write to.
+ * @returns the writer, or undefined when this session was never equipped.
+ */
+function writerOf(session: unknown): RecordWriter | undefined {
+  const attached = (session as { [WRITER_KEY]?: unknown } | undefined)?.[WRITER_KEY]
+  return typeof attached === 'function' ? (attached as RecordWriter) : undefined
 }
 
-/** The only writer that marks the record ignorable. */
-export const RECORD_WRITER = 'appendPluginRecord'
+/**
+ * Equip one session with the host's plugin-record writer.
+ *
+ * Attaching to the session (instead of importing the package) keeps the plugin
+ * dependency-free and makes the writer impossible to forget: every later
+ * {@link appendDraw} on that session finds it.
+ * @param session - the live session object.
+ * @param write - the host's `appendPluginRecord` function.
+ * @returns the same session, for chaining.
+ */
+export function withRecordWriter<T>(session: T, write: unknown): T {
+  if (session === null || typeof session !== 'object') return session
+  if (typeof write !== 'function') return session
+  try {
+    Object.defineProperty(session, WRITER_KEY, {
+      value: write,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    })
+  } catch {
+    // A frozen session simply keeps no writer; `appendDraw` then reports failure.
+  }
+  return session
+}
 
 /**
  * Append one draw to the session log.
  *
- * Every failure is swallowed: a broken counter must never fail a model step, and
- * an unentered session (a unit test double, or a log that is being replaced)
- * simply keeps its in-memory record. There is no fallback to `append()`: a
- * record that cannot be written as ignorable must not be written at all.
+ * A failure is REPORTED, not swallowed: a counter that silently stops counting is
+ * exactly the bug this function was rewritten for. The caller decides what to do
+ * with the report — the step itself still proceeds either way.
  * @param session - the session whose log receives the record.
  * @param event - the draw.
- * @returns true when the record was committed.
+ * @returns undefined on success, or a short reason the record was not committed.
  */
-export function appendDraw(session: unknown, event: DrawEvent): boolean {
-  const write = (session as RecordSession | undefined)?.appendPluginRecord
-  if (typeof write !== 'function') return false
+export function appendDraw(session: unknown, event: DrawEvent): string | undefined {
+  const write = writerOf(session)
+  if (write === undefined) return 'session carries no plugin-record writer'
   try {
-    write.call(session, RECORD_TYPE, event)
-    return true
-  } catch {
-    return false
+    write(session, RECORD_TYPE, event)
+    return undefined
+  } catch (error) {
+    return (error as Error | undefined)?.message ?? String(error)
   }
 }
 

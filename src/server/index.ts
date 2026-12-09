@@ -18,7 +18,7 @@ import type { SessionTierHits, StatePayload } from '../shared/types.ts'
 import { normalizeWeights, normalizeWeightsOver, leastTier, drawWeighted } from '../shared/math.ts'
 import { Config, DEFAULT_CONFIG, DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL, mountSettingsBridge, normalizeConfig, positiveInt, type PluginConfig, type SettingsHost } from './config.ts'
 import { capabilityKey, createCapabilityTable, isThinkingOff, resolveEffort, syncThinkingExtension, type CapabilityTable, type LlmService } from './effort.ts'
-import { createLogger, createStats, formatDecision, pluginLogger, SILENT_LOGGER } from './log.ts'
+import { createLogger, createStats, createWarning, formatDecision, pluginLogger, SILENT_LOGGER } from './log.ts'
 import type { PluginLogger, Sink } from './log.ts'
 import { decideWeighted, applySelection, SELECT_RETRIES } from './sampler.ts'
 import type { CurrentSelection } from './sampler.ts'
@@ -35,6 +35,7 @@ import { forward, forwardProduced, isChunkStream } from './stream.ts'
 import type { ChunkStream } from './stream.ts'
 import { registerRoutes } from './routes.ts'
 import { createPersistence, restorePersistence } from './persistence.ts'
+import { hostExport } from './host-module.ts'
 import type { WebServer } from './routes.ts'
 import { DEFAULT_WEIGHTS, LOG_PREFIX, name, NS, SKIP_EFFORTS } from '../shared/types.ts'
 
@@ -72,6 +73,9 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   // Every line goes through the host's own logger, exactly like DSH's plugins:
   // nothing here writes to stdout.
   const log: Sink = createLogger(config.log, pluginLogger(host, NS))
+  // Warnings bypass the `log` switch: a broken counter must be visible in the
+  // default configuration, which is the one everyone runs.
+  const warn: Sink = createWarning(pluginLogger(host, NS))
   // Load the state file once, before anything can read a profile. A corrupt file
   // is moved aside and rebuilt inside `restorePersistence`; this never throws.
   // The caps are NOT applied here: they are applied whenever the file is written.
@@ -102,6 +106,19 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   const capabilities = createCapabilityTable(() => service<LlmService>('llm'))
   const lookupAgent = createAgentLookup({ getAgents: () => service<{ get?: (id: string) => unknown; list?: () => ReadonlyArray<unknown> }>('agents') })
   const writeConfig = mountSettingsBridge(host, config)
+
+  /**
+   * The host's `appendPluginRecord`, resolved in the background at load.
+   *
+   * `apply()` is synchronous, so the module load is kicked off and its result
+   * published when it lands; the controller reads it through `recordWriter()`
+   * at commit time. A miss is reported once, and only costs the durable copy of
+   * the breakdown — the in-memory counters keep serving the live turn.
+   */
+  let recordWriter: unknown
+  const recordWriterReady = hostExport('appendPluginRecord').then((found) => {
+    recordWriter = found
+  })
   // Keep the settings form's copy of the writable defaults in step with the
   // config, so the settings page and the composer never disagree.
   ctx.on('llm/models-updated', () => { syncForm() })
@@ -139,10 +156,18 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     stats,
     capabilities,
     log,
+    warn,
+    // Read lazily: the module load is still in flight on the first steps.
+    recordWriter: () => recordWriter,
     hitsOfSession,
     agentOf: lookupAgent,
     // Every user edit is written through to the state file, debounced.
     persist: () => durable.save(),
+  })
+  void recordWriterReady.then(() => {
+    if (recordWriter === undefined) {
+      warn(`${LOG_PREFIX} draw history will not reach the session log: the host session module was not reachable`)
+    }
   })
   const hooks = {
     lookupAgent,
@@ -242,7 +267,7 @@ export type { PluginConfig }
 export { normalizeWeights, normalizeWeightsOver, leastTier, drawWeighted }
 export { decideWeighted, applySelection, SELECT_RETRIES }
 export type { CurrentSelection, LiveAgent, StepController, SessionStore, SessionPatch, AgentState }
-export { formatDecision, createLogger, createStats, SILENT_LOGGER, pluginLogger }
+export { formatDecision, createLogger, createWarning, createStats, SILENT_LOGGER, pluginLogger }
 export type { PluginLogger, Sink }
 export { resolveEffort, isThinkingOff, syncThinkingExtension, capabilityKey, createCapabilityTable }
 export type { CapabilityTable, LlmService }
@@ -251,10 +276,11 @@ export type { ChunkStream }
 export { STATE_KEY, stateOf, consumeSelfSelection, manualEffortOf, noteManualEffort, noteAppliedEffort, noteSelection }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
 export { createSessionStore, createController, sessionIdOf, registerRoutes, modelKeyOf, resolveProfile }
-export { appendDraw, drawOf, drawsOf, foldDraws, isDrawEvent, RECORD_TYPE, RECORD_WRITER } from './draw-log.ts'
+export { appendDraw, drawOf, drawsOf, foldDraws, isDrawEvent, withRecordWriter, RECORD_TYPE, RECORD_WRITER } from './draw-log.ts'
 export { PROJECTION_KEY, applyHitEvent, emptyHitState, hitStateSchema, hitsOf, parseHitState } from './hit-projection.ts'
 export type { HitProjectionState, ProjectionModelState } from './hit-projection.ts'
-export type { DrawEvent, RecordSession } from './draw-log.ts'
+export type { DrawEvent, RecordWriter } from './draw-log.ts'
 export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS, applyLimits } from './persistence.ts'
 export type { StateFile, StateLimits, LoadResult, Persistence } from './persistence.ts'
 export { createAgentLookup, registerAgentHooks, registerStreamHook }
+export { hostExport, hostModuleCandidates } from './host-module.ts'

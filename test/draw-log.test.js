@@ -33,27 +33,32 @@ import {
   hitsOf,
   isDrawEvent,
   parseHitState,
+  withRecordWriter,
 } from '../dist/index.js'
 
 /**
- * A session double that mimics the host: only `appendPluginRecord` stamps the
- * `ignorable` envelope marker. The plain `append()` is present on purpose — it
- * accepts a third argument and silently drops it, which is exactly the host
- * behaviour that once produced a log the reader refused to open.
+ * A session double that mimics the REAL host: `appendPluginRecord` is a free
+ * function in the `@deepseek-ai/dsh-session` module, never a method on the
+ * `Session` instance. Only `append()` lives on the instance, and it silently
+ * drops a third argument — which is exactly how a record once landed without the
+ * `ignorable` marker and made the reader refuse the whole log.
  */
-function sessionLog() {
+function hostModule() {
   const events = []
-  return {
+  const module = {
     events,
-    append(type, data) {
-      events.push({ type, data })
-      return events[events.length - 1]
-    },
-    appendPluginRecord(type, data) {
+    appendPluginRecord(session, type, data) {
       events.push({ type, data, ignorable: true })
       return events.length - 1
     },
   }
+  const session = {
+    id: 's1',
+    append(type, data) {
+      events.push({ type, data })
+    },
+  }
+  return { module, session, events }
 }
 
 /** Fold a list of committed events the way the projection framework would. */
@@ -62,11 +67,11 @@ function fold(events) {
 }
 
 test('a draw is written as an ignorable plugin record', () => {
-  const session = sessionLog()
-  const ok = appendDraw(session, { modelKey: 'p/m', effort: 'high', reason: 'sample', roll: 0.4, at: 100 })
-  assert.equal(ok, true)
-  assert.equal(session.events.length, 1)
-  const [event] = session.events
+  const { module, session, events } = hostModule()
+  withRecordWriter(session, module.appendPluginRecord)
+  assert.equal(appendDraw(session, { modelKey: 'p/m', effort: 'high', reason: 'sample', roll: 0.4, at: 100 }), undefined)
+  assert.equal(events.length, 1)
+  const [event] = events
   assert.equal(event.type, RECORD_TYPE)
   assert.equal(event.type, 'plugin:dsh-stochastic-thinking/draw')
   // A record without this marker makes the persistence reader REFUSE the log, so
@@ -76,38 +81,58 @@ test('a draw is written as an ignorable plugin record', () => {
   assert.equal('surfaceOp' in event, false)
 })
 
-test('a session with only plain append() gets no record at all', () => {
-  // `append()` cannot mark a record ignorable, so writing through it would
-  // corrupt the log. Refusing to write is the only safe outcome.
-  const events = []
-  const session = { append(type, data) { events.push({ type, data }) } }
-  assert.equal(appendDraw(session, { modelKey: 'p/m', effort: null, reason: null, roll: null, at: 0 }), false)
+test('the host writer is a free function, never a session method', () => {
+  // The original bug: the plugin called `session.appendPluginRecord(...)`, which
+  // does not exist on a real Session, so every write returned early and the
+  // breakdown was empty after each restart.
+  const { module, session, events } = hostModule()
+  assert.equal(typeof session.appendPluginRecord, 'undefined', 'the host Session has no such method')
+  assert.equal(appendDraw(session, { modelKey: 'p/m', effort: null, reason: null, roll: null, at: 0 }), 'session carries no plugin-record writer')
   assert.deepEqual(events, [], 'nothing may reach a log that cannot mark it ignorable')
+  withRecordWriter(session, module.appendPluginRecord)
+  assert.equal(appendDraw(session, { modelKey: 'p/m', effort: null, reason: null, roll: null, at: 0 }), undefined)
+  assert.equal(events.length, 1)
 })
 
-test('appending never throws, even on a session that cannot accept writes', () => {
+test('the writer is attached without becoming part of the session shape', () => {
+  const { module, session } = hostModule()
+  withRecordWriter(session, module.appendPluginRecord)
+  assert.deepEqual(Object.keys(session), ['id', 'append'], 'the writer stays out of enumeration')
+  assert.deepEqual(JSON.parse(JSON.stringify(session)), { id: 's1' }, 'and out of any serialization')
+})
+
+test('a write failure is reported instead of swallowed', () => {
+  const session = {}
+  withRecordWriter(session, () => { throw new Error('log closed') })
+  assert.equal(appendDraw(session, { modelKey: 'p/m', effort: null, reason: null, roll: null, at: 0 }), 'log closed')
+})
+
+test('an unequipped session reports why it cannot record', () => {
   const draw = { modelKey: 'p/m', effort: null, reason: null, roll: null, at: 0 }
-  assert.equal(appendDraw(undefined, draw), false)
-  assert.equal(appendDraw({}, draw), false)
-  assert.equal(appendDraw({ appendPluginRecord() { throw new Error('log closed') } }, draw), false)
+  assert.equal(appendDraw(undefined, draw), 'session carries no plugin-record writer')
+  assert.equal(appendDraw({}, draw), 'session carries no plugin-record writer')
+  // Equipping with something that is not a function changes nothing.
+  assert.equal(appendDraw(withRecordWriter({}, undefined), draw), 'session carries no plugin-record writer')
 })
 
 test('a written record reads back with the same fields', () => {
-  const session = sessionLog()
+  const { module, session, events } = hostModule()
+  withRecordWriter(session, module.appendPluginRecord)
   appendDraw(session, { modelKey: 'p/m', effort: 'low', reason: 'first-step', roll: 0.12, at: 42 })
-  const draws = drawsOf(session.events)
+  const draws = drawsOf(events)
   assert.equal(draws.length, 1)
   assert.deepEqual(draws[0], { modelKey: 'p/m', effort: 'low', reason: 'first-step', roll: 0.12, at: 42 })
 })
 
 test('other events in the log are ignored', () => {
-  const session = sessionLog()
+  const { module, session, events } = hostModule()
   session.append('step/end', {})
+  withRecordWriter(session, module.appendPluginRecord)
   appendDraw(session, { modelKey: 'p/m', effort: 'high', reason: 'sample', roll: 0.5, at: 1 })
   session.append('assistant/message', {})
-  assert.equal(drawsOf(session.events).length, 1)
+  assert.equal(drawsOf(events).length, 1)
   assert.equal(isDrawEvent({ type: 'step/end' }), false)
-  assert.equal(isDrawEvent(session.events[1]), true)
+  assert.equal(isDrawEvent(events[1]), true)
 })
 
 test('a malformed record is rejected instead of trusted', () => {
