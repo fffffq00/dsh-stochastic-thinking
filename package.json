@@ -11,8 +11,10 @@
   },
   "files": [
     "dist",
+    "!dist/client-test.js",
     "cordis.patch.yml",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "keywords": [
@@ -62,7 +64,7 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24.9.0"
   },
   "scripts": {
     "build": "node build.mjs",
@@ -77,7 +79,12 @@
     },
     "client": {
       "platform": "web",
-      "inject": []
+      "inject": [
+        "slots",
+        "locale",
+        "remote",
+        "configForms"
+      ]
     }
   }
 }
