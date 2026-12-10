@@ -93,10 +93,52 @@ interface SelectableAgent {
   }
 }
 
+/** The session object the plugin writes draws into. */
+interface AppendableAgent extends SelectableAgent {
+  session?: { append?: (type: string, data: unknown) => unknown }
+}
+
+/**
+ * Record a draw that kept the tier already in force.
+ *
+ * The event is the plugin's own, so the `selfSelection` marker is set first:
+ * without it the selection listener would read this write as a hand pick and
+ * switch sampling off. A host without an appendable session simply keeps the
+ * in-memory counters as its only record.
+ */
+function recordUnchangedDraw(
+  agent: SelectableAgent,
+  current: CurrentSelection,
+  effort: TierId,
+): void {
+  const session = (agent as AppendableAgent).session
+  if (typeof session?.append !== 'function') return
+  try {
+    stateOf(agent).selfSelection = effort
+    noteAppliedEffort(agent, effort)
+    session.append('model/selection', {
+      provider: current.provider,
+      model: current.model,
+      reasoningEffort: effort,
+    })
+  } catch {
+    // A refused append costs one hit count, never the step: the tier is already
+    // the one the request will use.
+    stateOf(agent).selfSelection = null
+  }
+}
+
 /**
  * Write one drawn tier into the durable model selection. A refused append (see
  * the module header) is retried on a macrotask; the retry keeps the drawn tier,
  * so a step still runs at the tier that was drawn.
+ *
+ * When the drawn tier EQUALS the one already in force there is nothing to
+ * change, but the draw still happened: the hit breakdown folds
+ * `model/selection`, so a draw that left no event would be invisible and a
+ * table that keeps landing on the current tier would read as "no draws yet".
+ * The event is appended directly in that case, because `agent.model.select()`
+ * deliberately no-ops on an unchanged selection.
  */
 export function applySelection(
   agent: SelectableAgent,
@@ -105,7 +147,11 @@ export function applySelection(
   onFailure?: (message: string) => void,
   attempt = 0,
 ): void {
-  if (effort === undefined || effort === current.reasoningEffort) return
+  if (effort === undefined) return
+  if (effort === current.reasoningEffort) {
+    recordUnchangedDraw(agent, current, effort)
+    return
+  }
   try {
     // Mark the write first: the resulting `model/selection` event must not be
     // mistaken for a manual pick by this plugin's own listener.

@@ -71,11 +71,10 @@ export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): St
     // in-memory counters cover the window before it registers and a host with
     // no projection service.
     //
-    // An EMPTY projection is not authoritative: it folds `model/selection`, and
-    // that event is only appended when the drawn tier DIFFERS from the current
-    // one. A table that keeps landing on the tier already in force therefore
-    // draws constantly while the projection stays empty, so the counters answer
-    // instead — otherwise a working session reads as "no draws yet".
+    // An empty projection falls back too: it folds `model/selection`, and a host
+    // that predates the unchanged-draw append would report no models for a
+    // conversation that did draw. Reading that as "no draws yet" hides a working
+    // session, so the counters answer instead.
     hits: preferHits(deps.hitsOfSession?.(sessionId, agent?.session), sessions.hits(sessionId)),
   }
 }

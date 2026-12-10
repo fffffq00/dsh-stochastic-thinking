@@ -247,10 +247,22 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
   }
   const makeAgent = () => {
     let selection = { provider: 'p', model: 'm', reasoningEffort: 'minimal' }
+    /** Events the plugin appended straight to the session log. */
+    const appended = []
     const agent = {
       id: `s${agents.length + 1}`,
-      session: { id: `s${agents.length + 1}` },
-      model: { current: () => ({ ...selection }), select: next => { selection = { ...next } } },
+      session: {
+        id: `s${agents.length + 1}`,
+        append: (type, data) => { appended.push({ type, data }) },
+      },
+      model: {
+        current: () => ({ ...selection }),
+        select: next => {
+          // Mirrors the host: an unchanged selection appends nothing.
+          if (next.reasoningEffort !== selection.reasoningEffort) selection = { ...next }
+        },
+      },
+      appended,
     }
     agents.push(agent)
     return agent
@@ -736,6 +748,24 @@ test('the state payload counts draws that keep the tier already in force', async
     [{ low: 2 }],
     'an empty projection falls back to the counters',
   )
+})
+
+test('a draw that keeps the tier still writes a selection event', async () => {
+  const env = fakeContext({ efforts: ['low', 'high'] })
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
+  await env.ready()
+  const agent = env.makeAgent()
+  // The agent already sits on `minimal`, which this model does not advertise;
+  // `low` is the only weighted tier, so every draw keeps whatever is in force.
+  configure(plugin, agent, { stochasticActive: true, weights: { low: 1 } })
+
+  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
+  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+
+  const draws = agent.appended.filter((event) => event.type === 'model/selection')
+  assert.ok(draws.length >= 1, 'the unchanged draw was appended to the session log')
+  assert.equal(draws.at(-1).data.reasoningEffort, 'low', 'the appended event names the drawn tier')
 })
 
 test('the Stochastic log line names the tier and why it was chosen', () => {
