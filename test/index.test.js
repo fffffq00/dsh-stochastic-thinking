@@ -343,6 +343,36 @@ test('apply() forces THINK on the step after a failed tool call, exactly once', 
   assert.equal(agent.model.current().reasoningEffort, 'low', 'the failure informs exactly one step')
 })
 
+test('apply() draws at most once for the same step identity', async () => {
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
+  await env.ready()
+  const agent = env.makeAgent()
+  // Two tiers only: a repeated draw would very likely flip the selection.
+  configure(plugin, agent, { stochasticActive: true, weights: { low: 1, max: 1 } })
+
+  let draws = 0
+  const realSelect = agent.model.select.bind(agent.model)
+  agent.model.select = (selection) => {
+    draws += 1
+    realSelect(selection)
+  }
+
+  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  const afterFirst = agent.model.current().reasoningEffort
+  assert.equal(draws, 1, 'the step drew exactly once')
+
+  // The host may report the same finished step again; that must not redraw.
+  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  assert.equal(draws, 1, 'a repeated step/end for the same step does not draw again')
+  assert.equal(agent.model.current().reasoningEffort, afterFirst, 'the selection is unchanged')
+
+  // A genuinely new step draws again.
+  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
+  assert.equal(draws, 2, 'the next step draws on its own')
+})
+
 test('apply() treats a non-zero exit code as a tool failure', async () => {
   const env = fakeContext()
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })

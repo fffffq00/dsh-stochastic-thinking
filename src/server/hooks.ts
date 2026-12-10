@@ -14,7 +14,7 @@
 import { syncThinkingExtension } from './effort.ts'
 import { forward, forwardProduced } from './stream.ts'
 import { isHumanMessage } from './tool.ts'
-import { handleSessionEvent, sessionIdOf, type SessionEventDeps } from './session-state.ts'
+import { claimDraw, handleSessionEvent, sessionIdOf, type SessionEventDeps } from './session-state.ts'
 import type { LiveAgent, StepController } from './controller.ts'
 import { asObject } from './objects.ts'
 
@@ -78,8 +78,13 @@ export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
   // (a human prompt always is).
   ctx.on('agent/inbox/claimed', (...args: unknown[]) => {
     const payload = (args[0] as { event?: unknown })?.event ?? args[0]
-    const entry = payload as { agent?: unknown; message?: unknown } | undefined
-    decideStep(asAgent(entry?.agent ?? args[0]), isHumanMessage(entry?.message))
+    const entry = payload as { agent?: unknown; message?: unknown; turn?: unknown } | undefined
+    const agent = asAgent(entry?.agent ?? args[0])
+    // A claim opens a turn: its first step is step 0, which no `step/end` has
+    // decided yet. The guard still matters because the host may claim again for
+    // the same turn when input arrives mid-step.
+    if (!claimDraw(agent, entry?.turn, 0)) return
+    decideStep(agent, isHumanMessage(entry?.message))
   })
 
   // Every later step of the same turn begins here, after the previous one ended
@@ -88,9 +93,13 @@ export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
     handleSessionEvent(args, sessionDeps, decideAtStepEnd)
   })
 
-  function decideAtStepEnd(session: unknown, type: string): void {
+  function decideAtStepEnd(session: unknown, type: string, data: unknown): void {
     if (type !== 'step/end') return
-    decideStep(asAgent(deps.lookupAgent(sessionIdOf(asObject(session))) ?? session), false)
+    const agent = asAgent(deps.lookupAgent(sessionIdOf(asObject(session))) ?? session)
+    const step = data as { turn?: unknown; step?: unknown } | undefined
+    // One draw per step: a turn boundary may have decided this very step already.
+    if (!claimDraw(agent, step?.turn, step?.step)) return
+    decideStep(agent, false)
   }
 }
 

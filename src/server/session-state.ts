@@ -26,6 +26,8 @@ export interface AgentState {
   appliedEffort?: string | null
   lastRoute?: string | null
   lastEffort?: string | null
+  /** The `turn:step` a draw was last made for, so one step draws exactly once. */
+  drawnStep?: string | null
 }
 
 export const STATE_KEY = Symbol.for('dsh-stochastic-thinking/state')
@@ -52,6 +54,27 @@ export function consumeSelfSelection(agent: unknown, effort: unknown): boolean {
   const state = stateOf(agent)
   if (state.selfSelection !== effort) return false
   state.selfSelection = null
+  return true
+}
+
+/**
+ * Claim the one draw allowed for a step.
+ *
+ * The host emits `step/end` for a step it has just finished, and the next step
+ * is decided from that event — but a turn boundary can also decide the same step
+ * from `agent/inbox/claimed`, and a retried step re-enters with the same
+ * identity. Drawing twice would write two selections and both would be counted,
+ * so the second claim for the same `turn:step` is refused here.
+ *
+ * @returns true when this caller owns the draw for that step.
+ */
+export function claimDraw(agent: unknown, turn: unknown, step: unknown): boolean {
+  if (agent === undefined || agent === null) return true
+  if (typeof turn !== 'number' || typeof step !== 'number') return true
+  const key = `${turn}:${step}`
+  const state = stateOf(agent)
+  if (state.drawnStep === key) return false
+  state.drawnStep = key
   return true
 }
 
@@ -104,7 +127,7 @@ export interface SessionEventDeps {
 export function handleSessionEvent(
   args: unknown[],
   deps: SessionEventDeps,
-  onStepEnd?: (session: unknown, type: string) => void,
+  onStepEnd?: (session: unknown, type: string, data: unknown) => void,
 ): void {
   const box = args[0] as { this?: unknown; event?: unknown } | undefined
   const boxed = box !== null && typeof box === 'object' && 'this' in box && 'event' in box
@@ -162,8 +185,9 @@ export function handleSessionEvent(
   }
 
   // Everything else is a state change the caller may act on (a step just ended,
-  // so the next one has to be decided).
-  if (typeof event.type === 'string') onStepEnd?.(agent ?? session, event.type)
+  // so the next one has to be decided). The identity travels with it so the
+  // receiver can refuse a second draw for a step it already decided.
+  if (typeof event.type === 'string') onStepEnd?.(agent ?? session, event.type, event.data)
 }
 
 export { hasNonZeroExit, isToolFailure, isHumanMessage }
