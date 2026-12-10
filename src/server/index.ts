@@ -9,10 +9,11 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { StatePayload } from '../shared/types.ts'
 import { normalizeWeights, normalizeWeightsOver, leastTier, drawWeighted } from '../shared/math.ts'
 import { Config, DEFAULT_CONFIG, DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL, mountSettingsBridge, normalizeConfig, positiveInt, type PluginConfig, type SettingsHost } from './config.ts'
-import { capabilityKey, createCapabilityTable, isThinkingOff, resolveEffort, syncThinkingExtension, type CapabilityTable, type LlmService } from './effort.ts'
+import { createCapabilityTable, isThinkingOff, resolveEffort, syncThinkingExtension, type CapabilityTable, type LlmService } from './effort.ts'
 import { createLogger, createStats, formatDecision, pluginLogger, SILENT_LOGGER } from './log.ts'
 import type { PluginLogger, Sink } from './log.ts'
 import { decideWeighted, applySelection, SELECT_RETRIES } from './sampler.ts'
+import { assertConfigMatchesOffered } from './config-check.ts'
 import type { CurrentSelection } from './sampler.ts'
 import { createSessionStore, modelKeyOf } from './store.ts'
 import { resolveProfile } from './profile.ts'
@@ -20,7 +21,7 @@ import type { SessionPatch, SessionStore } from './store.ts'
 import { createController, sessionIdOf } from './controller.ts'
 import { hitProjection } from './hits.ts'
 import type { LiveAgent, StepController } from './controller.ts'
-import { STATE_KEY, claimDraw, consumeSelfSelection, handleSessionEvent, hasNonZeroExit, isHumanMessage, isToolFailure, manualEffortOf, noteAppliedEffort, noteManualEffort, noteSelection, noteSelfSelection, stateOf } from './session-state.ts'
+import { STATE_KEY, claimDraw, consumeSelfSelection, handleSessionEvent, hasNonZeroExit, isHumanMessage, isToolFailure, manualEffortOf, noteAppliedEffort, noteManualEffort, noteSelection, noteSelfSelection, stateOf, streakOf, noteStreak, resetStreak } from './session-state.ts'
 import type { AgentState } from './session-state.ts'
 import { createAgentLookup, registerAgentHooks, registerStreamHook } from './hooks.ts'
 import { forward, forwardProduced, isChunkStream } from './stream.ts'
@@ -28,7 +29,8 @@ import type { ChunkStream } from './stream.ts'
 import { registerRoutes } from './routes.ts'
 import { createPersistence, restorePersistence } from './persistence.ts'
 import type { WebServer } from './routes.ts'
-import { DEFAULT_WEIGHTS, LOG_PREFIX, name, NS, SKIP_EFFORTS } from '../shared/types.ts'
+import { DEFAULT_WEIGHTS, LOG_PREFIX, name, NS, SKIP_EFFORTS, DEFAULT_PITY, PITY_STREAK_CHOICES, PITY_MIN_STREAK, PITY_MAX_STREAK, normalizePity, resolveOfferedTier, resolveFirstTurnEffort, resolveToolErrorEffort, resolvePityFrom, resolvePityTo, isConfigConsistent } from '../shared/types.ts'
+import type { PityRule, TierFallback } from '../shared/types.ts'
 
 /** Services the plugin needs before it mounts. */
 export const inject = ['llm', 'agents']
@@ -37,9 +39,9 @@ interface PluginRuntime {
   sessions: SessionStore
   stats: ReturnType<typeof createStats>
   controller: StepController
-  statePayload: (sessionId: string) => StatePayload
-  applyStatePatch: (sessionId: string, body: unknown) => StatePayload
-  decideAndApply: (agent: LiveAgent | undefined, firstStep: boolean) => void
+  statePayload: (sessionId: string) => Promise<StatePayload>
+  applyStatePatch: (sessionId: string, body: unknown) => Promise<StatePayload>
+  decideAndApply: (agent: LiveAgent | undefined, firstStep: boolean) => Promise<void>
 }
 
 interface PluginHost extends SettingsHost {
@@ -114,6 +116,9 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     lookupAgent,
     controller,
     extensionEnabled: (): boolean => config.enabled,
+    capabilities,
+    sessions,
+    assertConfig: assertConfigMatchesOffered,
     detachStochastic: (sessionId: string): void => {
       const agent = lookupAgent(sessionId)
       const current = (() => {
@@ -170,10 +175,10 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
       })
   })
 
-  // Prime the capability table and keep it fresh; the hot path reads it synchronously.
-  void Promise.resolve().then(() => capabilities.refresh())
-  ctx.on('llm/models-updated', () => { void capabilities.refresh() })
-  ctx.on('llm/adapters-updated', () => { void capabilities.refresh() })
+  // No capability cache and no refresh subscription: the adapter resolves tiers
+  // from memory on every call, so asking it each time is both cheaper than
+  // keeping a cache coherent and the only way to be right — the host publishes
+  // no event when a user edits `reasoningEfforts`.
 
   // Write whatever is pending before the fiber goes away. The state file is NEVER
   // deleted here: unloading the plugin must not destroy the user's saved models.
@@ -196,18 +201,21 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
 export default { name, inject, Config, apply }
 
 export { name, NS, Config, DEFAULT_CONFIG, normalizeConfig, DEFAULT_WEIGHTS, SKIP_EFFORTS, LOG_PREFIX }
+export { DEFAULT_PITY, PITY_STREAK_CHOICES, PITY_MIN_STREAK, PITY_MAX_STREAK, normalizePity, resolveOfferedTier, resolveFirstTurnEffort, resolveToolErrorEffort, resolvePityFrom, resolvePityTo, isConfigConsistent }
+export type { PityRule, TierFallback }
 export { DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL, positiveInt }
 export type { PluginConfig }
 export { normalizeWeights, normalizeWeightsOver, leastTier, drawWeighted }
 export { decideWeighted, applySelection, SELECT_RETRIES }
+export { assertConfigMatchesOffered } from './config-check.ts'
 export type { CurrentSelection, LiveAgent, StepController, SessionStore, SessionPatch, AgentState }
 export { formatDecision, createLogger, createStats, SILENT_LOGGER, pluginLogger }
 export type { PluginLogger, Sink }
-export { resolveEffort, isThinkingOff, syncThinkingExtension, capabilityKey, createCapabilityTable }
+export { resolveEffort, isThinkingOff, syncThinkingExtension, createCapabilityTable }
 export type { CapabilityTable, LlmService }
 export { forward, forwardProduced, isChunkStream }
 export type { ChunkStream }
-export { STATE_KEY, stateOf, consumeSelfSelection, noteSelfSelection, claimDraw, manualEffortOf, noteManualEffort, noteAppliedEffort, noteSelection }
+export { STATE_KEY, stateOf, consumeSelfSelection, noteSelfSelection, claimDraw, manualEffortOf, noteManualEffort, noteAppliedEffort, noteSelection, streakOf, noteStreak, resetStreak }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
 export { createSessionStore, createController, sessionIdOf, registerRoutes, modelKeyOf, resolveProfile }
 export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS, applyLimits } from './persistence.ts'

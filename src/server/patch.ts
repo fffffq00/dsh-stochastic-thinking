@@ -5,6 +5,7 @@
  * profile that the store would later have to defend against.
  */
 
+import { normalizePity } from '../shared/types.ts'
 import type { SessionPatch } from './store.ts'
 
 export function parseStatePatch(body: unknown): SessionPatch {
@@ -15,6 +16,7 @@ export function parseStatePatch(body: unknown): SessionPatch {
     weight?: number
     firstTurnEffort?: unknown
     toolErrorEffort?: unknown
+    pity?: unknown
     modelKey?: unknown
   }
   const patch: SessionPatch = {}
@@ -23,5 +25,11 @@ export function parseStatePatch(body: unknown): SessionPatch {
   if (weightPatch !== undefined && weightPatch !== null && typeof weightPatch === 'object') patch.weights = weightPatch
   if (typeof input.firstTurnEffort === 'string') patch.firstTurnEffort = input.firstTurnEffort
   if (typeof input.toolErrorEffort === 'string') patch.toolErrorEffort = input.toolErrorEffort
+  // The rule is normalized here, not in the store: a body that is not an object
+  // says nothing about the rule, and turning that into `enabled: false` would
+  // silently switch off a guard the user had configured.
+  if (input.pity !== null && typeof input.pity === 'object' && !Array.isArray(input.pity)) {
+    patch.pity = normalizePity(input.pity)
+  }
   return patch
 }

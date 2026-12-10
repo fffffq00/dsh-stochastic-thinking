@@ -26,6 +26,7 @@ import { drawWeighted, effectiveWeights, normalizeWeightsOver } from '../shared/
 import {
   DEFAULT_WEIGHTS,
   type DecisionReason,
+  type PityRule,
   type StepState,
   type TierId,
   type WeightedDecision,
@@ -38,6 +39,7 @@ interface WeightedMode {
   weights?: unknown
   firstTurnEffort?: TierId
   toolErrorEffort?: TierId
+  pity?: PityRule
 }
 
 export function decideWeighted(
@@ -45,6 +47,8 @@ export function decideWeighted(
   offered: ReadonlyArray<TierId>,
   state: StepState | undefined,
   random: Random = Math.random,
+  /** The run of consecutive steps already spent at the resolved `pity.fromEffort`. */
+  streak: number = 0,
 ): WeightedDecision {
   const normalized = normalizeWeightsOver(effectiveWeights(mode?.weights, DEFAULT_WEIGHTS), offered)
   const draw = drawWeighted(normalized.entries, random)
@@ -57,9 +61,24 @@ export function decideWeighted(
     sampled: draw.tier,
     entries: normalized.entries,
   })
-  // A forced step names its tier outright; it does not depend on the draw.
-  if (state?.firstStep === true) return forced('first-step', mode?.firstTurnEffort ?? 'max')
-  if (state?.toolError === true) return forced('tool-error', mode?.toolErrorEffort ?? 'high')
+  // A forced step names its tier outright; it does not depend on the draw. The
+  // config guard checks these tiers against `offered` before the sampler runs, so
+  // they are used verbatim — silent fallback here would hide a stale profile.
+  // An EMPTY tier is different: it means "not chosen yet", which the guard never
+  // rejects ('' is skipped) and the host would refuse. There is no legal forced
+  // step to report, so let the draw decide instead of inventing one.
+  const first = mode?.firstTurnEffort
+  if (state?.firstStep === true && typeof first === 'string' && first !== '') return forced('first-step', first)
+  const retry = mode?.toolErrorEffort
+  if (state?.toolError === true && typeof retry === 'string' && retry !== '') return forced('tool-error', retry)
+  // The guard runs AFTER the two hard overrides: a first step or a retry after a
+  // failed tool is a rule the user set for a specific moment, and breaking the
+  // streak is exactly what it is for. It runs BEFORE the draw because a pity step
+  // is not a sample at all — the roll below is still reported for the log.
+  const pity = mode?.pity
+  if (pity?.enabled === true && streak >= pity.maxStreak && pity.toEffort !== '' && offered.length > 0) {
+    return forced('pity', pity.toEffort)
+  }
   if (draw.tier === undefined) {
     return {
       think: false,

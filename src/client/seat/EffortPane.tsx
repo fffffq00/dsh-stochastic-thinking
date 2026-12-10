@@ -10,7 +10,6 @@ import * as React from 'react'
 import { stateStore } from '../api.ts'
 import type { Translate } from '../display.ts'
 import { useSessionState } from '../hooks.ts'
-import { reasonLabel } from '../display.ts'
 import { StochasticPanel } from './StochasticPanel.tsx'
 import { tierChoicesOf, choiceOf } from './tiers.ts'
 import { reasoningOf, selectionForEffort, type CatalogModel, type DirectoryState, type ModelSelection, type ProviderGroup } from './types.ts'
@@ -119,7 +118,6 @@ export function EffortPane(props: EffortPaneProps): React.ReactElement {
             t={t}
             data={data}
             efforts={choices}
-            fallbackLabel={data?.last ? reasonLabel(t, data.last.reason) : undefined}
             current={selected?.id}
           />
         )

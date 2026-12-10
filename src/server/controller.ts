@@ -8,8 +8,8 @@
  * moments that precede that read are used instead (see `hooks.ts`).
  */
 
-import { LOG_PREFIX, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
-import { manualEffortOf, noteSelection, stateOf } from './session-state.ts'
+import { LOG_PREFIX, resolvePityFrom, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
+import { manualEffortOf, noteSelection, noteStreak, resetStreak, stateOf, streakOf } from './session-state.ts'
 import type { CapabilityTable } from './effort.ts'
 import { resolveEffort } from './effort.ts'
 import type { PluginConfig } from './config.ts'
@@ -44,11 +44,11 @@ export interface ControllerDeps {
 }
 
 export interface StepController {
-  decideAndApply(agent: LiveAgent | undefined, firstStep: boolean): void
-  adoptModelSwitch(sessionId: string, modelKey: string): void
-  statePayload(sessionId: string): StatePayload
+  decideAndApply(agent: LiveAgent | undefined, firstStep: boolean): Promise<void>
+  adoptModelSwitch(sessionId: string, modelKey: string): Promise<void>
+  statePayload(sessionId: string): Promise<StatePayload>
   statsPayload(sessionId: string): StatsSnapshot
-  applyStatePatch(sessionId: string, body: unknown): StatePayload
+  applyStatePatch(sessionId: string, body: unknown): Promise<StatePayload>
 }
 
 export function createController(deps: ControllerDeps): StepController {
@@ -59,37 +59,50 @@ export function createController(deps: ControllerDeps): StepController {
     agent?.model?.current?.()?.model,
   )
 
-  const decideAndApply = (agent: LiveAgent | undefined, firstStep: boolean): void => {
+  const decideAndApply = async (agent: LiveAgent | undefined, firstStep: boolean): Promise<void> => {
     if (!config.enabled || agent === undefined || agent === null) return
     const current = agent.model?.current?.()
     if (current === undefined) return
 
     const sessionId = sessionIdOf(agent)
     const modelKey = modelKeyOf(current.provider, current.model)
-    // Remember what the loop just read, so a later `model/selection` can tell a
-    // route switch apart from a real hand-picked tier.
-    noteSelection(agent, current)
-    // `undefined` means "not resolved yet" and `[]` means "no selectable effort":
-    // in both cases the step runs with the selection it already has, because a
-    // step with no rewrite is correct and an unsupported effort fails the turn.
-    const offered = capabilities.offered(current.provider, current.model)
+    // Awaited: the tier list must describe the configuration in force right now,
+    // because this very step is about to be drawn against it.
+    const offered = await capabilities.offered(current.provider, current.model)
     const mode = sessions.mode(sessionId, modelKey, { offered })
-    // The failure flag informs exactly one step, so it is read before the clear.
-    const state = stateOf(agent)
-    const toolError = state.toolError
-    state.toolError = false
     // A session that is not sampling keeps whatever the user selected.
     if (!mode.stochasticActive) return
     if (offered === undefined || offered.length === 0) {
       deps.log(`${LOG_PREFIX} no advertised reasoning effort for ${current.provider}/${current.model} — leaving the selection untouched`)
       return
     }
+    // Remember what the loop just read, so a later `model/selection` can tell a
+    // route switch apart from a real hand-picked tier.
+    noteSelection(agent, current)
+    // `undefined` means "not resolved yet" and `[]` means "no selectable effort":
+    // in both cases the step runs with the selection it already has, because a
+    // step with no rewrite is correct and an unsupported effort fails the turn.
+    // The failure flag informs exactly one step, so it is read before the clear.
+    const state = stateOf(agent)
+    const toolError = state.toolError
+    state.toolError = false
 
-    const decision = decideWeighted(mode, offered, { firstStep, toolError })
+    const decision = decideWeighted(mode, offered, { firstStep, toolError }, Math.random, streakOf(agent))
     // A step may be LOWERED below the hand-picked tier, but never raised above it.
     const manual = manualEffortOf(agent)
     const wanted = manual !== undefined && decision.think && !decision.forced ? manual : decision.effort
     const applied = resolveEffort(wanted, offered)
+    // Count the run against the tier that ACTUALLY ran, not the one that was
+    // wanted: a hand-picked ceiling or an unsupported tier can lower the step, and
+    // a streak of tiers the model never used would fire the guard at random.
+    // A pity step resets the run — the forced tier is what just ran, not the
+    // watched one, so the count starts over from the next step.
+    if (decision.reason === 'pity') {
+      resetStreak(agent)
+    } else {
+      const watched = resolvePityFrom(mode.pity.fromEffort, offered)
+      noteStreak(agent, applied !== undefined && applied === watched ? streakOf(agent) + 1 : 0)
+    }
 
     stats.record(decision)
     // "Use it or lose it": a draw refreshes the recency of the model node and of
@@ -141,7 +154,7 @@ export function createController(deps: ControllerDeps): StepController {
     if (agent === undefined || agent === null) return
     const current = agent.model?.current?.()
     if (current === undefined) return
-    const offered = await capabilities.resolve(current.provider, current.model)
+    const offered = await capabilities.offered(current.provider, current.model)
     const mode = sessions.mode(sessionId, modelKey, { offered })
     if (!mode.stochasticActive) return
     if (offered === undefined || offered.length === 0) {
@@ -151,15 +164,24 @@ export function createController(deps: ControllerDeps): StepController {
     // The host may have moved on while the adapter was being asked.
     const still = agent.model?.current?.()
     if (still === undefined || modelKeyOf(still.provider, still.model) !== modelKey) return
-    const decision = decideWeighted(mode, offered, { firstStep: false, toolError: false })
+    // The run was counted in the OLD model's tier vocabulary, so it cannot carry
+    // over: a `low` on one model is not the same tier on the next.
+    resetStreak(agent)
+    const decision = decideWeighted(mode, offered, { firstStep: false, toolError: false }, Math.random, streakOf(agent))
     const applied = resolveEffort(decision.effort, offered)
+    // The adoption draw is a real step, so it starts the new run like any other.
+    const watched = resolvePityFrom(mode.pity.fromEffort, offered)
+    noteStreak(agent, applied !== undefined && applied === watched ? 1 : 0)
     sessions.patch(sessionId, modelKey, {
       // Persist the initialized profile the moment the model is adopted.
       weights: mode.weights,
       firstTurnEffort: mode.firstTurnEffort,
       toolErrorEffort: mode.toolErrorEffort,
+      pity: mode.pity,
       record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll },
     })
+    // The switch may have generated a fresh concrete profile; write it through.
+    deps.persist?.(sessionId, modelKey)
     sessions.touch(sessionId, modelKey)
     // The adoption is a draw like any other, so the badge must name it.
     sessions.remember({
@@ -181,24 +203,34 @@ export function createController(deps: ControllerDeps): StepController {
   return {
     decideAndApply,
     adoptModelSwitch,
-    statePayload(sessionId) {
+    async statePayload(sessionId) {
       return buildStatePayload(deps, sessionId)
     },
     statsPayload() {
       return buildStatsPayload(stats, sessions)
     },
-    applyStatePatch(sessionId, body) {
+    async applyStatePatch(sessionId, body) {
       const patch = parseStatePatch(body)
       const agent = deps.agentOf(sessionId)
       const requested = (body as { modelKey?: unknown } | null | undefined)?.modelKey
       const modelKey = typeof requested === 'string' && requested !== ''
         ? requested
         : modelKeyOfAgent(agent)
-      const offered = capabilities.offered(
+      // Awaited, so the table this save is written against is the one the user is
+      // looking at: a stale cache here would persist a weight table that already
+      // names a tier the model no longer advertises.
+      const offered = await capabilities.offered(
         agent?.model?.current?.()?.provider,
         agent?.model?.current?.()?.model,
       )
       sessions.patch(sessionId, modelKey, patch, { offered })
+      // A run counted under the old rule says nothing about the new one. Both
+      // directions of the switch count: while sampling is off the run merely
+      // FREEZES, so turning it back on would resume a count of steps that did
+      // not all run under this rule.
+      // Other conversations reset lazily — their next step counts from zero
+      // because the tier they were watching is no longer the one in force.
+      if (typeof patch.stochasticActive === 'boolean' || patch.pity !== undefined) resetStreak(agent)
       deps.persist?.(sessionId, modelKey)
       return buildStatePayload(deps, sessionId)
     },

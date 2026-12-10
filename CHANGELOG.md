@@ -4,6 +4,36 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-10
+
+### 新增
+
+- **连续保底（Streak guard）**。当连续 `X` 步都落在档位 `A`，下一步强制切到档位 `B` 一次，避免长对话在低成本档位上一路走到底。面板里可开可关，并分别选择 `A`、`X`、`B`，改动即时保存。
+  - 规则**不保存任何档位名**：不同 Provider/模型的推理档位词汇各不相同（`none/low/high/max`、`minimal/low/high/max`、`off/none/...`），写死一个名字换个模型就失效。配置里未指定档位时留空，运行时按当前模型实际支持的档位列表解析。
+  - 两端**朝相反方向回退**：条件档位 `A` 回退到列表第一项（最低档），目标档位 `B` 回退到列表最后一项（最高档）。两端都回退到同一项会让保底「打开了却强制切到本来就生效的档位」，等于空转；模型不支持任何档位时整条规则跳过，绝不写入 provider 不认识的值。
+  - 连抽计数只存在内存里，描述的是「当前的连续状态」而不是偏好，因此不写配置文件、不写会话日志。
+  - 首步强制与工具报错强制优先于保底：那是用户为特定时刻定下的规则，保底的用途正是打断长连续。
+  - 计数以**实际生效**的档位为准，而不是本次想抽到的档位——手动档位上限会把抽签压低，按想抽的档位计数会统计出模型从未真正运行过的连续。
+  - 切换模型、开启或关闭采样、修改保底规则时清零：旧计数是在另一套档位词汇或另一条规则下累计的。
+
+- **首次激活即生成并落盘具体配置。** 以前开启 Stochastic 后，权重表是空的 `{}`，档位名靠抽签时现场解析；现在一旦切入该模式，立刻按当前模型的档位列表生成一张完整的表（等权或按初始策略随机），并把首步档位与报错档位写成该列表的最后一项。内存与 JSON 里始终是实打实的配置，抽签时不再有「待解析」的空状态。四个控件的默认方向统一：首步、报错、保底目标都取最后一项，只有保底条件档位取第一项。
+
+- **档位集合不变量与真正能中断的拦截。** 存档可能比模型活得久：Provider 可以把某个档位改名或整个删掉（存着 `off`、模型却只认 `none`，或删掉 `minimal`）。现在服务端校验与面板处理共用**唯一**判据 `isConfigConsistent`：已保存配置的档位 `Set` 必须与当前模型的 `offered` `Set` 严格相等（数量相同、一一对应，不多不少），且首步/报错/启用的保底档位都属于该集合。不一致时：
+  - **服务端**：在 `agent/pre-step` waterfall 中抛错——这是宿主唯一不吞 listener 异常的钩子，错误冒泡到 loop 的 `turn()` catch，当前轮次立即中止、前端显示明确报错。**此前在 `decideAndApply` 里抛错无效**，因为 `agent/inbox/claimed` 与 `session/event` 都被宿主逐 listener try/catch 吞成日志。校验只读、不写内存与 JSON。
+  - **前端**：**绝不用旧 `weights` 算分母**（这正是删掉 `minimal` 后显示 24.2%+21.2%+30.3%=75.7% 的根因），改为按当前 `offered` 等权重显示、总和严格 100%，并在面板内提示「模型档位已变更，请重新调整并保存」。保存时只写当前 `offered` 的键集合，覆盖旧键，提示随即消失。
+
+- **档位列表不再缓存（根治「删了档位仍不报错」）。** 此前插件在内存里维护一份 `offered` 缓存，只在 `llm/models-updated` / `llm/adapters-updated` 时刷新。但宿主在用户编辑推理档位时**根本不发任何事件**：pi-ai 的 `registrationFacts()` 只含 `provider/displayName/retryPolicy`，改 `reasoningEfforts` 不会 re-register；`llm/models-updated` 只有 DeepSeek 适配器发；`loader/volatile-update` 带 owner 过滤器，插件收不到。结果缓存永不失效——用户删掉 `minimal`、面板已显示 3 档，`/state` 仍返回 4 档，两端「恰好一致」所以不报错。
+  - 现在 `effort.ts` **完全删除缓存**（Map、generation 计数器、refresh/invalidate、全部失效监听），`offered()` 改为 `async`，每次调用直接 `await llm.resolveModelInfo(...)`。适配器的 `resolveModel` 是纯内存读快照，无 IO 无网络，逐次询问比维护缓存更便宜。
+  - 四个调用点全部改为 `await`：`/state` 载荷、`agent/pre-step` 守卫、抽签、配置保存。用户改完档位后**无需任何事件、无任何延迟窗口**，下一次 `/state` 与下一次 `pre-step` 立即拿到新列表并正确拦截。
+
+### 变更
+
+- **移除弹窗底部的「本步: xxx · 随机抽签」状态行。** 滑块区已经高亮当前档位，输入框下方的徽章也已显示本步结果，第三份同样的信息只是噪音。徽章保留不变。
+
+### 测试
+
+- 新增/更新测试：规则默认值不含任何档位名、`maxStreak` 边界、两端按相反方向解析、保底精确在 `X+1` 步触发并清零、中途抽中非 `A` 档位归零、按实际生效档位计数、切模型/开关采样/改规则三条清零路径、日志与统计不把保底误记为工具报错；首次激活生成完整等权表并标记两层默认档位；`isConfigConsistent` 集合严格相等（删档位/缺档位/失效首步报错/保底两端、空串允许）；失效配置在 `agent/pre-step` 中止且不改内存/JSON、合法配置放行；**两次调用之间删除档位（不触发任何刷新事件）下一次调用立即看到 3 档、下一次 pre-step 立即拦截**；**删除 `minimal` 后前端显示 33.3%×3 而非 75.7%、出现变更提示、滑块只覆盖当前档位、重新保存恢复一致**；四个下拉按统一方向默认。
+
 ## [0.1.2] - 2026-12-10
 
 ### 变更
@@ -39,7 +69,8 @@
 - 点击状态徽章查看本次对话各档位命中次数，按模型分组，重启后保留。
 - 设置项：插件总开关、新模型初始权重算法、模型与对话容量上限、抽签日志。
 
-[Unreleased]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/fffffq00/dsh-stochastic-thinking/releases/tag/v0.1.0

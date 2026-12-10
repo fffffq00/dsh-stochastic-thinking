@@ -34,6 +34,11 @@ export interface AgentState {
   lastEffort?: string | null
   /** The `turn:step` a draw was last made for, so one step draws exactly once. */
   drawnStep?: string | null
+  /**
+   * Consecutive steps spent at the pity rule's conditional tier. Memory only: it
+   * describes the current run, not a preference, so it is never persisted.
+   */
+  streak?: number
 }
 
 export const STATE_KEY = Symbol.for('dsh-stochastic-thinking/state')
@@ -56,7 +61,26 @@ export function stateOf(agent: unknown): AgentState {
     }
   }
   if (state.selfSelection === undefined) state.selfSelection = null
+  if (state.streak === undefined) state.streak = 0
   return state
+}
+
+/** How many consecutive steps this conversation has spent at the watched tier. */
+export function streakOf(agent: unknown): number {
+  const streak = stateOf(agent).streak
+  return typeof streak === 'number' && Number.isFinite(streak) && streak > 0 ? Math.floor(streak) : 0
+}
+
+export function noteStreak(agent: unknown, streak: number): void {
+  stateOf(agent).streak = Number.isFinite(streak) && streak > 0 ? Math.floor(streak) : 0
+}
+
+/**
+ * Forget the run: a model switch or a new rule makes the old run meaningless,
+ * because the streak was counted against another tier vocabulary.
+ */
+export function resetStreak(agent: unknown): void {
+  stateOf(agent).streak = 0
 }
 
 /**

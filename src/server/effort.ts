@@ -11,39 +11,55 @@
  * So: no invented tiers. An unresolved route yields `undefined` and the
  * controller leaves the selection untouched — a step with no rewrite is correct,
  * a step with an unsupported effort is a failed turn.
+ *
+ * The BROWSER reads the same adapter through `session/modelCatalog`
+ * (`dsh-client-ui-model-selection/src/client/catalog.ts` → `buildModelCatalog` →
+ * `llm.resolveModelInfo`), and the composer pane takes its tiers from there
+ * (`dsh-client-ui-conversation` catalog → `src/client/seat/tiers.ts`). There is
+ * no second data source to read: `modelDirectories` is a `platform: web` client
+ * service the host cannot see.
+ *
+ * This module therefore keeps NO cache at all. The adapter's `resolveModel` is a
+ * pure in-memory read of the current configuration (no IO, no network), so every
+ * call can ask it directly. A cache was tried here and was the bug: the host
+ * publishes no event when a user edits `reasoningEfforts` (pi-ai's
+ * `registrationFacts` omits models and efforts, so it never re-registers), which
+ * left a stale row advertising a tier the user had just deleted while the
+ * browser — which repulls on `settings/document-updated` — already showed three.
+ * Asking the adapter every time makes that disagreement impossible by
+ * construction, with no refresh signal and no race window.
  */
 
 import { SKIP_EFFORTS, type TierId } from '../shared/types.ts'
 
-/** The part of the `llm` service the table reads. */
+/** The part of the `llm` service this module reads. */
 export interface LlmService {
-  listProviders?: () => ReadonlyArray<unknown>
-  listModels?: (route: string) => Promise<ReadonlyArray<unknown>> | ReadonlyArray<unknown>
   /** Where `reasoning` lives; `listModels` does not carry it. */
   resolveModelInfo?: (provider: string, model: string) => Promise<unknown> | unknown
 }
 
 /** Effort ids per provider/model route. */
 export interface CapabilityTable {
-  refresh(): Promise<void>
   /**
-   * The effort ids this exact route advertises, least first. `undefined` means
-   * "not known yet" and must never be turned into a guess; an EMPTY ARRAY means
-   * the adapter really exposes no selectable effort.
+   * The effort ids this exact route advertises, least first, read from the
+   * adapter right now.
+   *
+   * `undefined` means the adapter could not answer (no service, unknown route,
+   * or a failed call) and must never be turned into a guess; an EMPTY ARRAY
+   * means the adapter really exposes no selectable effort.
    */
-  offered(provider: string | undefined, model: string | undefined): TierId[] | undefined
-  /**
-   * Awaits the adapter for one exact route, which `offered()` cannot do: it is
-   * synchronous and cache-only, so a brand-new model has no entry yet.
-   */
-  resolve(provider: string | undefined, model: string | undefined): Promise<TierId[] | undefined>
+  offered(provider: string | undefined, model: string | undefined): Promise<TierId[] | undefined>
+  /** Whether this route exposes at least one selectable effort. */
+  supportsReasoning(provider: string | undefined, model: string | undefined): Promise<boolean>
 }
 
-export function capabilityKey(provider: string | undefined, model: string | undefined): string {
-  return `${provider}\u0000${model}`
-}
-
-/** Effort ids a resolved model advertises, `{ id }` objects or plain strings. */
+/**
+ * Effort ids a resolved model advertises, `{ id }` objects or plain strings.
+ *
+ * A row whose `efforts` is present but EMPTY answers `[]`, which is a real
+ * "this route offers nothing selectable" rather than the `undefined` of "no
+ * reasoning block at all".
+ */
 function effortsOf(resolved: unknown): TierId[] | undefined {
   const efforts = (resolved as { reasoning?: { efforts?: unknown } } | null)?.reasoning?.efforts
   if (!Array.isArray(efforts)) return undefined
@@ -52,89 +68,33 @@ function effortsOf(resolved: unknown): TierId[] | undefined {
     .filter((id: unknown): id is TierId => typeof id === 'string' && id !== '')
 }
 
-/** @param getLlm - resolves the `llm` service at call time (it may not exist yet). */
+/**
+ * @param getLlm - resolves the `llm` service at call time (it may not exist yet).
+ */
 export function createCapabilityTable(getLlm: () => LlmService | undefined): CapabilityTable {
-  /** Route key -> advertised efforts (possibly an empty list). */
-  const capabilities = new Map<string, TierId[]>()
-  /** Routes being resolved, so one route is never resolved twice at once. */
-  const resolving = new Set<string>()
-  let inflight: Promise<void> | undefined
-
-  const refresh = async (): Promise<void> => {
-    const llm = getLlm()
-    if (llm?.listProviders === undefined || llm.listModels === undefined) return
-    if (inflight !== undefined) {
-      await inflight
-      return
-    }
-    inflight = (async () => {
-      try {
-        for (const provider of [...(llm.listProviders?.() ?? [])] as ReadonlyArray<unknown>) {
-          const route: string = (provider as { id?: string; name?: string })?.id
-            ?? (provider as { name?: string })?.name
-            ?? String(provider as unknown)
-          try {
-            const models = await llm.listModels?.(route)
-            await Promise.all((models ?? []).map(async (entry) => {
-              const id = (entry as { id?: string })?.id
-              if (typeof id !== 'string' || id === '') return
-              try {
-                const resolved = await llm.resolveModelInfo?.(route, id)
-                capabilities.set(capabilityKey(route, id), effortsOf(resolved) ?? [])
-              } catch {
-                capabilities.delete(capabilityKey(route, id))
-              }
-            }))
-          } catch {
-            // A provider that cannot be listed simply stays unknown.
-          }
-        }
-      } finally {
-        inflight = undefined
-      }
-    })()
-    await inflight
-  }
-
-  const offered = (provider: string | undefined, model: string | undefined): TierId[] | undefined => {
-    const key = capabilityKey(provider, model)
-    const known = capabilities.get(key)
-    if (known !== undefined) return known
-    // `listModels` is a catalog convenience, not the source of truth: resolve the
-    // exact route the step is about to run, which is what the adapter answers for.
-    if (llmResolves() && resolving.has(key) === false) void resolveRoute(provider, model)
-    return undefined
-  }
-
-  const llmResolves = (): boolean => typeof getLlm()?.resolveModelInfo === 'function'
-
-  /** Cache the answer for one exact route (an empty list included). */
-  async function resolveRoute(provider: string | undefined, model: string | undefined): Promise<TierId[] | undefined> {
+  const offered = async (
+    provider: string | undefined,
+    model: string | undefined,
+  ): Promise<TierId[] | undefined> => {
     if (typeof provider !== 'string' || typeof model !== 'string') return undefined
-    const key = capabilityKey(provider, model)
     const llm = getLlm()
     if (llm?.resolveModelInfo === undefined) return undefined
-    resolving.add(key)
     try {
-      const resolved = await llm.resolveModelInfo(provider, model)
-      const efforts = effortsOf(resolved)
-      if (efforts !== undefined) capabilities.set(key, efforts)
-      return efforts
+      // The one source, asked fresh: the adapter answers from the configuration
+      // in force at this instant.
+      return effortsOf(await llm.resolveModelInfo(provider, model))
     } catch {
+      // An adapter that cannot answer leaves the route unknown, which every
+      // caller already treats as "do not touch the selection".
       return undefined
-    } finally {
-      resolving.delete(key)
     }
   }
 
   return {
-    refresh,
     offered,
-    async resolve(provider, model) {
-      const key = capabilityKey(provider, model)
-      const known = capabilities.get(key)
-      if (known !== undefined) return known
-      return resolveRoute(provider, model)
+    async supportsReasoning(provider, model) {
+      const tiers = await offered(provider, model)
+      return tiers !== undefined && tiers.length > 0
     },
   }
 }

@@ -19,10 +19,12 @@ import type {
   LastDecision,
   ModelNode,
   ModelProfile,
+  PityRule,
   SessionEntry,
   SessionMode,
   TierId,
 } from '../shared/types.ts'
+import { DEFAULT_PITY, normalizePity } from '../shared/types.ts'
 import {
   isTier,
   modelKeyOf,
@@ -40,6 +42,7 @@ export interface SessionPatch {
   weights?: Record<string, number>
   firstTurnEffort?: TierId
   toolErrorEffort?: TierId
+  pity?: PityRule
   /** Accepted for compatibility; a draw no longer records anything in the store. */
   record?: DrawRecord
 }
@@ -77,6 +80,7 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     weights: { ...(defaults.weights ?? {}) },
     firstTurnEffort: defaults.firstTurnEffort ?? 'max',
     toolErrorEffort: defaults.toolErrorEffort ?? 'high',
+    pity: normalizePity(defaults.pity ?? DEFAULT_PITY),
     weightInitMode: defaults.weightInitMode ?? 'equal',
   }
 
@@ -98,6 +102,7 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       weights: { ...profile.weights },
       firstTurnEffort: profile.firstTurnEffort,
       toolErrorEffort: profile.toolErrorEffort,
+      pity: profile.pity,
       overridden: profile.source === 'session',
       source: profile.source,
     }
@@ -112,10 +117,11 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       const profile = resolve(String(id ?? ''), modelKey ?? '', context)
       return {
         stochasticActive: profile.stochasticActive,
-        // An empty table is "no opinion": the sampler resolves it per model.
+        // Concrete tier table generated on activation; no "no opinion" table here.
         weights: profile.weights,
         firstTurnEffort: profile.firstTurnEffort,
         toolErrorEffort: profile.toolErrorEffort,
+        pity: profile.pity,
       }
     },
     patch(id, modelKey, patch, context) {
@@ -125,6 +131,7 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
         || patch.weights !== undefined
         || isTier(patch.firstTurnEffort)
         || isTier(patch.toolErrorEffort)
+        || patch.pity !== undefined
       // Remembered even when the model key is unknown: a model switch keeps it.
       if (typeof patch.stochasticActive === 'boolean') sessionFlags.set(sessionId, patch.stochasticActive)
       if (!configures || key === '') return entryOf(sessionId, key, context)
@@ -136,6 +143,7 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
         weights: { ...current.weights },
         firstTurnEffort: current.firstTurnEffort,
         toolErrorEffort: current.toolErrorEffort,
+        pity: { ...current.pity },
       }
       if (typeof patch.stochasticActive === 'boolean') next.stochasticActive = patch.stochasticActive
       // A patch REPLACES the table: the panel sends the model's complete tier list
@@ -143,6 +151,9 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       if (patch.weights !== undefined) next.weights = { ...patch.weights }
       if (isTier(patch.firstTurnEffort)) next.firstTurnEffort = patch.firstTurnEffort
       if (isTier(patch.toolErrorEffort)) next.toolErrorEffort = patch.toolErrorEffort
+      // A rule is one value, so the patch REPLACES it whole: a partial merge would
+      // keep `enabled` from a rule the user just turned off with a new streak.
+      if (patch.pity !== undefined) next.pity = normalizePity(patch.pity)
 
       // Double write: the conversation keeps its own record, and the model default
       // becomes what a future conversation starts from.
@@ -167,6 +178,7 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       if (next?.weights !== undefined) currentDefaults.weights = { ...next.weights }
       if (isTier(next?.firstTurnEffort)) currentDefaults.firstTurnEffort = next.firstTurnEffort
       if (isTier(next?.toolErrorEffort)) currentDefaults.toolErrorEffort = next.toolErrorEffort
+      if (next?.pity !== undefined) currentDefaults.pity = normalizePity(next.pity)
       if (next?.weightInitMode !== undefined) currentDefaults.weightInitMode = next.weightInitMode
     },
     lastDecision() {

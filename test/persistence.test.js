@@ -170,12 +170,14 @@ test('the default debounce is the documented 200ms', () => {
 
 test('a read walks session, then model default, then the dynamic init', () => {
   const store = createSessionStore({ weightInitMode: 'equal' })
-  // Nothing stored: the preview is "no opinion", which the sampler splits
-  // equally over the tiers the model advertises.
+  // Nothing stored: the preview is already a concrete, equal table over exactly
+  // the tiers this model advertises, so activating it can be saved verbatim.
   const init = store.read('s1', 'p/m', { offered: ['none', 'medium', 'high'] })
   assert.equal(init.source, 'init')
   assert.equal(init.overridden, false)
-  assert.deepEqual(init.weights, {}, 'an equal init stores no tier names at all')
+  assert.deepEqual(init.weights, { none: 1, medium: 1, high: 1 }, 'equal init materializes every tier')
+  assert.equal(init.firstTurnEffort, 'high', 'forced tiers default to the model’s last tier')
+  assert.equal(init.toolErrorEffort, 'high')
   assert.equal(init.stochasticActive, false, 'a session nobody configured is not sampling')
 
   // A model default applies to every conversation of that model.
@@ -201,7 +203,8 @@ test('the dynamic init follows weightInitMode', () => {
   const offered = ['none', 'medium', 'high']
 
   const equal = resolveProfile({}, defaults, { offered })
-  assert.deepEqual(equal.weights, {}, 'equal = no table; the sampler splits it evenly')
+  assert.deepEqual(equal.weights, { none: 1, medium: 1, high: 1 }, 'equal materializes one concrete weight per tier')
+  assert.equal(equal.firstTurnEffort, 'high', 'even the preview names a live tier')
 
   const random = resolveProfile({}, { ...defaults, weightInitMode: 'random' }, {
     offered,

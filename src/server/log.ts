@@ -77,7 +77,11 @@ export function formatDecision(decision: ThinkingDecision | WeightedDecision, ap
     return `${LOG_PREFIX} no advertised reasoning effort for this route -> selection untouched`
   }
   if (decision.reason !== 'sample') {
-    const why = decision.reason === 'first-step' ? '首步' : '工具报错'
+    // Every forced reason names itself: a guard step mislabelled as a tool error
+    // would send the reader looking for a failure that never happened.
+    const why = decision.reason === 'first-step'
+      ? '首步'
+      : decision.reason === 'pity' ? '保底' : '工具报错'
     return `${LOG_PREFIX} 🎲 roll=${roll} -> ${decision.effort} [${why}]${target}`
   }
   const share = typeof decision.probability === 'number' ? ` (${(decision.probability * 100).toFixed(0)}%)` : ''
@@ -109,7 +113,7 @@ export function createStats(): StatsRecorder {
   let draws = 0
   let think = 0
   let skip = 0
-  const reasons: Record<string, number> = { sample: 0, 'first-step': 0, 'tool-error': 0 }
+  const reasons: Record<string, number> = { sample: 0, 'first-step': 0, 'tool-error': 0, pity: 0 }
   const tiers: Record<string, number> = {}
   return {
     record(decision) {

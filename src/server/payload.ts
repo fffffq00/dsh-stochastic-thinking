@@ -19,7 +19,7 @@ type StatePayloadDeps = Pick<
   'config' | 'sessions' | 'stats' | 'capabilities' | 'agentOf'
 >
 
-export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): StatePayload {
+export async function buildStatePayload(deps: StatePayloadDeps, sessionId: string): Promise<StatePayload> {
   const { config, sessions, stats, capabilities } = deps
   const agent = deps.agentOf(sessionId)
   const current = (() => {
@@ -31,7 +31,8 @@ export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): St
   })()
   // The picker lists exactly what the model advertises; an unknown or missing
   // route therefore reports no tiers instead of inventing a fallback set.
-  const offered = capabilities.offered(current?.provider, current?.model)
+  // Asked fresh: the panel must never be handed a tier the user just deleted.
+  const offered = await capabilities.offered(current?.provider, current?.model)
   const modelKey = modelKeyOf(current?.provider, current?.model)
   const entry = sessions.read(sessionId, modelKey, { offered })
   const normalized = offered === undefined ? undefined : normalizeWeightsOver(entry.weights, offered)
@@ -53,8 +54,11 @@ export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): St
     source: entry.source,
     weights: entry.weights,
     defaultWeights: {},
+    // Already concrete, saved values: activation writes a real tier, so the panel
+    // can bind these straight to its selects without re-resolving against offered.
     firstTurnEffort: entry.firstTurnEffort,
     toolErrorEffort: entry.toolErrorEffort,
+    pity: entry.pity,
     model: current?.model ?? null,
     provider: current?.provider ?? null,
     reasoningEffort: current?.reasoningEffort ?? null,

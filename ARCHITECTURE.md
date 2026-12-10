@@ -45,7 +45,6 @@
 | `sampler.ts` | 抽签策略与 `agent.model.select()` 的写入 |
 | `session-state.ts` | 会话级状态：`stateOf(agent)`、手动选档与自动抽签的区分 |
 | `store.ts` | 模型节点存储（`models[modelKey]` + `sessions[sid]`），纯内存 |
-| `runtime.ts` | 会话运行时计数器（draws / 最近一次），**永不落盘** |
 | `profile.ts` | 三层解析：会话记录 → 模型默认 → 动态初始化 |
 | `persistence.ts` | 单文件 JSON 原子写、防抖、损坏恢复、容量裁剪入口 |
 | `state-file.ts` | 状态文档的 schema 校验与 `applyLimits` |
@@ -104,13 +103,71 @@
 ```ts
 ctx.inject(['sessionProjections'], (innerCtx) => {
   const registry = innerCtx.sessionProjections
-  registry.register({ key: 'dshStochasticThinking', stateSchema, init, apply, stateVersion: 1 })
+  registry.register(hitProjection)   // key: 'dshStochasticThinking', stateVersion: 2
 })
 ```
 
+统计的是**实际执行步数**，不是抽签次数，所以折叠是个状态机：`model/selection` 只移动一个游标（下一步用哪个档位），每条 `step/start` 才给游标所指档位计一步。选一次可以覆盖很多步（宿主在档位不变时不追加事件），也可以一步都不跑（只在选择器里点选）。
+
 - `apply` 对无关事件**必须返回同一引用**（否则投影框架会重复渲染）
 - 投影在会话恢复时重放日志 → 计数天然跨重启保留
-- 内存计数器（`runtime.ts`）只在投影尚未注册、或宿主没有该服务时兜底
+- **没有内存计数器兜底**：统计只有一个数据源，同一会话不会出现两个互相矛盾的数字
+
+`wire` 块让视图随会话基线下发、实时推送到客户端，前端 `useProjection` 直接读取：
+
+- `view(state)` 只暴露 `models`，内部游标不下发
+- 只有游标变化时（`models` 引用未变）`view` **必须返回同一对象引用**，宿主的 `Object.is` 变更检测才不会推送无意义更新（用 `WeakMap` 以 `models` 数组为键）
+- `summary: false` 让这些计数不进入左侧会话列表摘要
+
+这条通道让命中记录**完全脱离 `Agent` 生命周期**：历史会话冷打开时只有一条检查点记录，宿主照样能产出完整视图。
+
+### 3.4 连续保底（`sampler.ts` + `controller.ts` + `session-state.ts`）
+
+"连续 `X` 步都落在档位 `A`，下一步强制切到 `B` 一次"。
+
+**规则不保存档位名。** 不同 adapter 的档位词汇不同（`none/low/high/max`、`minimal/low/high/max`、`off/none/...`），存一个名字换个模型就失效。`PityRule.fromEffort` / `toEffort` 默认是空串，运行时由 `resolvePityFrom` / `resolvePityTo` 解析：认识的档位原样用，空值或不认识的回退到模型列表的一端——**`A` 回退最低档，`B` 回退最高档**。
+
+方向必须显式传（`resolveOfferedTier(tier, offered, 'lowest' | 'highest')` 的第三个参数是必填的）：两端都回退到同一项会让保底「开了却强制切到本来就生效的档位」，等于空转。把方向做成默认参数正是这个 bug 的来源。前端面板与 payload 用的是同一组函数，所以显示的就是实际会用的。
+
+判定顺序（`decideWeighted`）：
+
+1. 首步强制 → `first-step`（失效档位回退**最高档**）
+2. 报错强制 → `tool-error`（失效档位回退**最低档**）
+3. 保底：`enabled && streak >= maxStreak && resolvePityTo(toEffort) !== undefined` → `pity`
+4. 常规加权抽样
+
+前两条优先，因为那是用户为特定时刻定下的规则，保底正是用来打断长连续的。
+
+**每个强制档位在交给宿主之前都必须解析。** 存档比模型活得久，直接下发一个 provider 不认识的档位就是 `UNSUPPORTED_REASONING_EFFORT`；权重全指向失效档位时 `normalizeWeightsOver` 会按等权兜底（`even`），仍然落到一个合法档位。
+
+`streak` **只在内存**（`AgentState.streak`），不写配置、不写日志——它描述的是当前连续状态，不是偏好。计数以**实际生效**的档位为准（`applied`，而非 `decision.effort`）：手动上限会把抽签压低，按想抽的档位计数会统计出模型从未运行过的连续。
+
+清零时机：切模型、开启或关闭采样（关闭时计数只是冻结，恢复会续上旧计数，所以两个方向都要清）、修改保底规则、保底触发。
+
+### 3.5 首次激活落盘与档位集合不变量（`types.ts#isConfigConsistent`）
+
+存档可能比模型活得久：Provider 改名或删掉一个档位（存着 `off`，模型只认 `none`；或删掉 `minimal`）。
+
+**激活即落地。** `profile.ts#initWeights` 现在两种策略都生成**具体表**：`equal` 给每个 `offered` 档位 `1`，`random` 给 `0.5 + random()`；首步与报错档位在 `source === 'init'` 时取 `offered` 最后一项。用户一切到 Stochastic，`store.patch` 就把这张表连同两个档位写进会话与模型两层记录，`controller.applyStatePatch` / `adoptModelSwitch` 随后 `persist`。因此处于采样模式时，内存里不存在「待解析」的空表。
+
+**唯一不变量：集合严格相等。** `isConfigConsistent(config, offered)`（`src/shared/types.ts`）是服务端校验与面板处理共用的**唯一**判据：
+
+- `new Set(Object.keys(weights))` 与 `new Set(offered)` **size 相同、一一对应**（多余或缺失都算失效；值为 0 的键仍在集合里）
+- 非空的首步 / 报错档位，以及启用的保底两端，必须都在 `offered` 中
+
+比较的是**集合**而非「有没有正权重」，这一点专门防住了「档位被删」：旧 `minimal` 权重残留时 4 个键对 3 个档位，size 不等立刻判失效，不会继续拿旧分母算出 75.7% 这种残缺比例。
+
+**服务端拦截点 = `agent/pre-step`。** `config-check.ts#assertConfigMatchesOffered` 只是把 `isConfigConsistent` 的 false 变成中文报错，不含第二套判定。真正拦截挂在 `agent/pre-step` waterfall（`hooks.ts`）：宿主对 `agent/inbox/claimed` 与 `session/event` 每个 listener 都做 try/catch、只写 `logger.warn`（`dsh-agent/src/dispatch.ts:120-137`、`dsh-session/src/index.ts:403-421`），所以在那些钩子里 `throw` 既不中止轮次也不让前端看见。`agent/pre-step` 则由 Cordis waterfall 用 `Reflect.apply` 直接调用、不包 try/catch：在其中 `throw` 会冒泡到 loop 的 `turn()` catch，生成 `turn/end{reason:{kind:'error'}}`，前端渲染可见错误行，**当前轮次立即结束**。该钩子只读 `sessions.mode()` / `capabilities.offered()`，在任何 `noteSelection` / `persist` 之前抛错，故 agent 状态、store 与 JSON 文件全部原样不动。`offered` 为空或非采样会话直接放行。
+
+**档位解析不缓存（`effort.ts`）。** `capabilities.offered(provider, model)` 每次调用都 `await llm.resolveModelInfo(...)`，插件侧没有任何 Map、TTL、失效监听。原因有二：
+- 宿主 `resolveModelInfo` 内部本就没有缓存，`pi-ai` 的 `resolveModel` 是纯内存读快照（`dsh-llm-pi-ai/src/adapter.ts:365`），无 IO、无网络，每次问一遍比维护缓存更便宜；
+- 宿主**不会**在用户编辑 `reasoningEfforts` 时发事件：`pi-ai` 的 `registrationFacts()` 只含 `provider/displayName/retryPolicy`，不 re-register，因此 `llm/adapters-updated` 不触发；`llm/models-updated` 只有 DeepSeek 适配器发；`loader/volatile-update` 带 owner 过滤器（`cordis-plugin-loader/src/config/entry.ts:192`），本插件收不到。任何依赖事件的缓存都会长期陈旧——这正是「删掉 `minimal` 后 `/state` 仍返回 4 档」的根因。
+
+所以 `offered()` 是 `async`，四个调用点全部 `await`：`payload.ts`（`/state`）、`hooks.ts`（pre-step 守卫）、`controller.ts#decideAndApply` 与 `applyStatePatch`。`statePayload` / `applyStatePatch` / `decideAndApply` 随之返回 Promise，`routes.ts` 的 handler 与 hooks 的调用点都已对齐。
+
+**前端同样按集合判。** `StochasticPanel` 渲染时先算 `isConfigConsistent`：不一致就**丢弃服务端算的 `tiers[].percent`**，改用等权（每个当前档位 `1/N`，总和严格 100%）渲染滑块，并显示「模型档位已变更，请重新调整并保存」。用户拖动任一滑块，`writeWeights` 只写当前 `offered` 的键集合（替换语义），旧键随之消失，配置恢复一致、提示自动消失。下拉框四个控件始终用共享 resolve 函数基于当前 `offered` 解析，天然不会给出被服务端拒绝的值。
+
+四个控件的默认方向由共享函数统一：首步 / 报错 / 保底目标 → `'highest'`（`offered[offered.length - 1]`），保底条件 → `'lowest'`（`offered[0]`）。
 
 ---
 

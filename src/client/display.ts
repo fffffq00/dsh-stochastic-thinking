@@ -5,7 +5,7 @@
  */
 
 import { normalizeWeightsOver } from '../shared/math.ts'
-import { DEFAULT_WEIGHTS, type EffortWeights, type SessionTierHits, type StatePayload, type TierId, type TierRow } from '../shared/types.ts'
+import { DEFAULT_WEIGHTS, type EffortWeights, type PityRule, type SessionTierHits, type StatePayload, type TierId, type TierRow } from '../shared/types.ts'
 
 // Re-exported so the existing `./display.ts` import paths keep working; the
 // vocabulary itself is defined once in `./catalog.ts`.
@@ -55,6 +55,8 @@ export interface StatePatch {
   firstTurnEffort?: TierId
   /** The tier a step after a failed tool runs at. */
   toolErrorEffort?: TierId
+  /** Replaced whole, never merged: the panel always sends every field. */
+  pity?: PityRule
   reset?: boolean
 }
 
@@ -64,6 +66,7 @@ export function previewPatch(data: StatePayload, patch: StatePatch): StatePayloa
   if (typeof patch.stochasticActive === 'boolean') next.stochasticActive = patch.stochasticActive
   if (typeof patch.firstTurnEffort === 'string') next.firstTurnEffort = patch.firstTurnEffort
   if (typeof patch.toolErrorEffort === 'string') next.toolErrorEffort = patch.toolErrorEffort
+  if (patch.pity !== undefined) next.pity = { ...patch.pity }
   const weights = patch.reset === true
     ? { ...DEFAULT_WEIGHTS }
     : patch.weights !== undefined
@@ -96,10 +99,11 @@ export function percentLabel(percent: unknown): string {
   return `${Math.round(number * 10) / 10}%`
 }
 
-/** Locale label of one draw reason (`sample` / `first-step` / `tool-error`). */
+/** Locale label of one draw reason (`sample` / `first-step` / `tool-error` / `pity`). */
 export function reasonLabel(t: Translate, reason: string | null | undefined): string {
   if (reason === 'first-step') return t('reason.first-step')
   if (reason === 'tool-error') return t('reason.tool-error')
+  if (reason === 'pity') return t('reason.pity')
   return t('reason.sample')
 }
 
@@ -107,7 +111,8 @@ export function reasonLabel(t: Translate, reason: string | null | undefined): st
  * Text of the composer dock badge, e.g. `🎲 This step: high (10%) · sampled`.
  *
  * The badge always names BOTH facts the draw produced: the tier that was hit and
- * why it was hit (a forced first step / a forced tool error / a plain sample).
+ * why it was hit (a forced first step / a forced tool error / a forced streak
+ * guard / a plain sample).
  */
 export function dockText(t: Translate, data: StatePayload | null | undefined): string {
   if (!data) return t('dock.idle')
@@ -115,7 +120,8 @@ export function dockText(t: Translate, data: StatePayload | null | undefined): s
   if (!last) return `\u{1F3B2} ${t('st.last')}: ${t('st.noDraw')}`
   const tier = last.effort ?? '?'
   const reason = reasonLabel(t, last.reason)
-  if (last.reason === 'first-step' || last.reason === 'tool-error') {
+  // A forced step has no sampled share to print; only a plain draw does.
+  if (last.reason === 'first-step' || last.reason === 'tool-error' || last.reason === 'pity') {
     return `\u{1F3B2} ${t('st.last')}: ${tier} \u00B7 ${reason}`
   }
   const row = Array.isArray(data.tiers) ? data.tiers.find((entry) => entry.tier === tier) : undefined

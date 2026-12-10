@@ -111,7 +111,7 @@ export function StochasticBadge(props: BadgeProps): React.ReactElement | null {
       <button
         type="button"
         className="dsh-st-pill"
-        data-think={last?.reason === 'first-step' || last?.reason === 'tool-error' ? 'true' : 'sampled'}
+        data-think={last?.reason === 'first-step' || last?.reason === 'tool-error' || last?.reason === 'pity' ? 'true' : 'sampled'}
         data-mode="stochastic"
         data-tier={last?.effort ?? undefined}
         data-reason={last?.reason ?? undefined}

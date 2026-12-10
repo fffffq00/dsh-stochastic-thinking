@@ -12,6 +12,7 @@
  */
 
 import type { ModelNode, ModelProfile, SessionModelEntry } from '../shared/types.ts'
+import { normalizePity } from '../shared/types.ts'
 
 export interface StateFile {
   version: number
@@ -49,6 +50,9 @@ function profileOf(raw: Record<string, unknown>): ModelProfile {
   }
   if (typeof raw.firstTurnEffort === 'string' && raw.firstTurnEffort !== '') profile.firstTurnEffort = raw.firstTurnEffort
   if (typeof raw.toolErrorEffort === 'string' && raw.toolErrorEffort !== '') profile.toolErrorEffort = raw.toolErrorEffort
+  // Only an object is written back: materializing a default rule here would make
+  // every old record look customized and flip `nodeOf()`'s `hasProfile` answer.
+  if (isRecord(raw.pity)) profile.pity = normalizePity(raw.pity)
   if (typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)) profile.updatedAt = raw.updatedAt
   return profile
 }
@@ -67,6 +71,7 @@ function nodeOf(raw: unknown): ModelNode | undefined {
   // A node with no profile field and no conversation record carries nothing.
   const hasProfile = node.stochasticActive !== undefined || node.weights !== undefined
     || node.firstTurnEffort !== undefined || node.toolErrorEffort !== undefined
+    || node.pity !== undefined
   if (!hasProfile && Object.keys(node.sessions).length === 0) return undefined
   return node
 }

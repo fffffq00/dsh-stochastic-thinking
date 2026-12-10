@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unit tests for dsh-stochastic-thinking.
  *
  * The pure helpers (sampling, decision rules, effort resolution, failure
@@ -204,7 +204,7 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
     'session/event': [],
     'llm/models-updated': [],
     'llm/adapters-updated': [],
-    'llm/stream': [],
+    'llm/stream': [], 'agent/pre-step': [],
   }
   const agents = []
   const ctx = {
@@ -237,8 +237,14 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
      */
     inject(_services, _callback) { return () => {} },
   }
-  const emit = (event, ...args) => {
-    for (const listener of listeners[event]) listener(...args)
+  // Listeners may return promises now that a draw asks the adapter for the tier
+  // list; collecting them keeps a test's assertion after `emit` from racing the
+  // decision. `await env.emit(...)` is the contract tests should use.
+  const emit = async (event, ...args) => {
+    const returned = []
+    for (const listener of listeners[event]) returned.push(listener(...args))
+    await Promise.all(returned)
+    for (let i = 0; i < 10; i++) await Promise.resolve()
   }
   /** Wait for the async capability prime to settle. */
   const ready = async () => {
@@ -280,9 +286,19 @@ const injected = { role: 'user', source: { kind: 'runtime-context' } }
  *
  * State is per (session, model) now, so a test must say WHICH model it means;
  * `p/m` is the route `fakeContext` advertises.
+ *
+ * The strict config guard compares the weight KEY SET with what the model
+ * advertises. Tests name only the tier they care about, so fill the rest with
+ * explicit zeros — a saved profile always covers every advertised tier now.
  */
-function configure(plugin, agent, profile) {
-  plugin.sessions.patch(agent.session.id, 'p/m', profile)
+function configure(plugin, agent, profile, offered = ['off', 'low', 'high', 'max']) {
+  const weights = Object.fromEntries(offered.map((tier) => [tier, profile.weights?.[tier] ?? 0]))
+  plugin.sessions.patch(agent.session.id, 'p/m', {
+    ...profile,
+    weights,
+    firstTurnEffort: 'firstTurnEffort' in profile ? profile.firstTurnEffort : offered[offered.length - 1],
+    toolErrorEffort: 'toolErrorEffort' in profile ? profile.toolErrorEffort : offered[offered.length - 1],
+  })
   return plugin
 }
 
@@ -311,9 +327,9 @@ test('apply() samples the weighted tiers a session is configured for', async () 
     const agent = env.makeAgent()
     configure(plugin, agent, { stochasticActive: true, weights: { [tier]: 1 } })
     // A continuation step: no forced first step and no pending tool error.
-    env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-    env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
-    env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+    await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+    await env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
+    await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
     assert.equal(agent.model.current().reasoningEffort, tier)
   }
 })
@@ -324,13 +340,13 @@ test('apply() runs the first step of a human message at its own tier, then sampl
   await env.ready()
   const agent = env.makeAgent()
   configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 }, firstTurnEffort: 'max' })
-  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'max', 'the first step uses its configured tier')
 
   // The following continuation step draws from the weights; the default table
   // favours `minimal`, and nothing ever invents a tier the model lacks.
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   assert.ok(['off', 'low', 'high', 'max'].includes(agent.model.current().reasoningEffort))
 })
 
@@ -339,20 +355,20 @@ test('apply() forces THINK on the step after a failed tool call, exactly once', 
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
-  configure(plugin, agent, { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'low' })
-  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 }) // first step: its own tier
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  configure(plugin, agent, { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'low', toolErrorEffort: 'high' })
+  await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 }) // first step: its own tier
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   assert.equal(agent.model.current().reasoningEffort, 'low', 'a plain step draws the (low) weights')
 
-  env.emit('session/event', agent.session, {
+  await env.emit('session/event', agent.session, {
     type: 'tool/result',
     data: { message: { isError: true }, error: { name: 'E', code: 'X' } },
   })
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
   assert.equal(agent.model.current().reasoningEffort, 'high', 'the failure forces the tool-error tier')
 
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 3 } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 3 } })
   assert.equal(agent.model.current().reasoningEffort, 'low', 'the failure informs exactly one step')
 })
 
@@ -365,22 +381,22 @@ test('apply() draws at most once for the same step identity', async () => {
 
   // The store's last decision names the step that was just decided: that is the
   // only draw record the server keeps now that the counters are gone.
-  const drewFor = () => plugin.statePayload(agent.session.id).last
-  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  const drewFor = async () => (await plugin.statePayload(agent.session.id)).last
+  await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   const afterFirst = agent.model.current().reasoningEffort
-  assert.ok(drewFor() !== null, 'the step drew exactly once')
+  assert.ok(await drewFor() !== null, 'the step drew exactly once')
 
   // The host may report the same finished step again; that must not redraw.
-  const first = drewFor()
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
-  assert.deepEqual(drewFor(), first, 'a repeated step/end for the same step does not draw again')
+  const first = await drewFor()
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  assert.deepEqual(await drewFor(), first, 'a repeated step/end for the same step does not draw again')
   assert.equal(agent.model.current().reasoningEffort, afterFirst, 'the selection is unchanged')
 
   // A genuinely new step draws again, and it is the one the store remembers.
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
-  assert.equal(plugin.statePayload(agent.session.id).lastDecision?.sessionId, agent.session.id)
-  assert.equal(plugin.statePayload('another-session').last, null, 'another conversation sees no draw of its own')
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
+  assert.equal((await plugin.statePayload(agent.session.id)).lastDecision?.sessionId, agent.session.id)
+  assert.equal((await plugin.statePayload('another-session')).last, null, 'another conversation sees no draw of its own')
 })
 
 test('apply() treats a non-zero exit code as a tool failure', async () => {
@@ -388,12 +404,12 @@ test('apply() treats a non-zero exit code as a tool failure', async () => {
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
-  configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 } })
-  env.emit('session/event', agent.session, {
+  configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 }, toolErrorEffort: 'high' })
+  await env.emit('session/event', agent.session, {
     type: 'tool/result',
     data: { message: { content: [{ type: 'text', text: '[Command finished with exit code 3]' }] } },
   })
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   assert.equal(agent.model.current().reasoningEffort, 'high')
 })
 
@@ -403,7 +419,7 @@ test('apply() leaves the selection alone when the model offers no reasoning', as
   await env.ready()
   const agent = env.makeAgent()
   configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 } })
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'minimal')
 })
 
@@ -412,9 +428,9 @@ test('apply() does nothing at all when disabled', async () => {
   apply(env.ctx, { ...DEFAULT_CONFIG, enabled: false })
   await env.ready()
   const agent = env.makeAgent()
-  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   assert.equal(agent.model.current().reasoningEffort, 'minimal')
 })
 
@@ -426,8 +442,8 @@ test('apply() does not treat injected context as a new human turn', async () => 
   await env.ready()
   const agent = env.makeAgent()
   configure(plugin, agent, { stochasticActive: true, weights: { low: 1 } })
-  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-  env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
+  await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  await env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'low', 'injected context is not a human first step')
 })
 
@@ -451,9 +467,9 @@ test('apply() sends one line per decision to ctx.logger and writes nothing to st
     await env.ready()
     const agent = env.makeAgent()
     configure(plugin, agent, { stochasticActive: true, weights: { minimal: 1 }, firstTurnEffort: 'max' })
-    env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-    env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
-    env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+    await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+    await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+    await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   } finally {
     console.log = original
   }
@@ -478,7 +494,7 @@ test('apply() never rewrites messages, so historical reasoning survives intact',
     source: { provider: 'p', model: 'm', replayState: { reasoning: 'kept' } },
   }]
   const frozen = JSON.stringify(history)
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   assert.equal(JSON.stringify(history), frozen)
 })
 
@@ -645,16 +661,16 @@ test('apply() samples weighted tiers only while the session is in Stochastic mod
   const agent = env.makeAgent()
   configure(plugin, agent, { stochasticActive: true, weights: { max: 1 }, firstTurnEffort: 'max' })
   // A continuation step (injected context, not a human prompt) so the draw runs.
-  env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
+  await env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'max')
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   assert.equal(agent.model.current().reasoningEffort, 'max', 'weight max=1 always draws max')
 
   // A hand pick leaves Stochastic mode, and a session that is not sampling is
   // never rewritten again: the plugin only reports, it does not override.
   agent.model.select({ provider: 'p', model: 'm', reasoningEffort: 'off' })
-  env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'off' } })
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
+  await env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'off' } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
   assert.equal(agent.model.current().reasoningEffort, 'off', 'a non-sampling session keeps its selection')
 })
 
@@ -664,24 +680,24 @@ test('apply() turns Stochastic off when the composer picks a fixed tier', async 
   await env.ready()
   const agent = env.makeAgent()
   configure(plugin, agent, { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   assert.equal(plugin.sessions.read(agent.session.id, 'p/m').stochasticActive, true)
   assert.equal(agent.model.current().reasoningEffort, 'max', 'the first step uses its configured tier')
 
   // The user manually selects `low` in the reasoning menu.
   agent.model.select({ provider: 'p', model: 'm', reasoningEffort: 'low' })
-  env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'low' } })
+  await env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'low' } })
   assert.equal(plugin.sessions.read(agent.session.id, 'p/m').stochasticActive, false)
 
   // The next step is left alone (the selection stays where the user put it), and
   // a later run may re-enable the mode explicitly.
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   assert.equal(agent.model.current().reasoningEffort, 'low', 'nothing overwrites a hand pick')
   plugin.sessions.patch(agent.session.id, 'p/m', { stochasticActive: true })
   assert.equal(plugin.sessions.read(agent.session.id, 'p/m').stochasticActive, true)
   // Back in Stochastic mode the hand-picked tier is a ceiling: the draw of
   // `high` cannot raise the selection the user just chose (`low`).
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
   assert.equal(agent.model.current().reasoningEffort, 'low', 'a hand pick caps the sampled tier')
 })
 
@@ -692,12 +708,12 @@ test('the state payload reports normalized percentages and switches the mode', a
   const agent = env.makeAgent()
   plugin.sessions.patch(agent.session.id, 'p/m', { stochasticActive: false })
 
-  const before = plugin.statePayload(agent.session.id)
+  const before = await plugin.statePayload(agent.session.id)
   assert.equal(before.stochasticActive, false)
   assert.deepEqual(before.offered, ['off', 'low', 'high', 'max'])
   assert.equal(before.tiers.length, 4)
 
-  const after = plugin.applyStatePatch(agent.session.id, { stochasticActive: true, weights: { max: 0.5 } })
+  const after = await plugin.applyStatePatch(agent.session.id, { stochasticActive: true, weights: { max: 0.5 } })
   assert.equal(after.stochasticActive, true)
   assert.equal(after.weights.max, 0.5)
   const percent = after.tiers.reduce((sum, row) => sum + row.percent, 0)
@@ -706,7 +722,7 @@ test('the state payload reports normalized percentages and switches the mode', a
   // The edit wrote through to the model default as well, so another conversation
   // of the same model starts from it. There is no per-conversation "restore"
   // action any more: the panel only offers the sliders.
-  const sibling = plugin.statePayload(agent.session.id)
+  const sibling = await plugin.statePayload(agent.session.id)
   assert.equal(sibling.modelKey, 'p/m')
   assert.equal(plugin.sessions.read('other-session', 'p/m').source, 'model')
   assert.equal(plugin.sessions.read('other-session', 'p/m').weights.max, 0.5)
@@ -719,15 +735,15 @@ test('the state payload carries no hits: the breakdown is a projection, not a re
   const agent = env.makeAgent()
   configure(plugin, agent, { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'low' })
 
-  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
 
   // `/state` used to answer with `hits`, folded from a LIVE AGENT. A historical
   // session opened cold has no agent, so that answer was empty on first paint and
   // filled in only after the host loaded the session. The breakdown now travels
   // on the projection wire, so the request payload must not carry it at all.
-  const payload = plugin.statePayload(agent.session.id)
+  const payload = await plugin.statePayload(agent.session.id)
   assert.equal('hits' in payload, false, 'the state payload never carries the breakdown')
   assert.equal(payload.last?.effort, 'low', 'the draw itself is still reported')
 })
@@ -739,18 +755,18 @@ test('a draw that keeps the tier is still a decision, but writes no event', asyn
   const agent = env.makeAgent()
   // The agent already sits on `minimal`, which this model does not advertise;
   // `low` is the only weighted tier, so every draw keeps whatever is in force.
-  configure(plugin, agent, { stochasticActive: true, weights: { low: 1 } })
+  configure(plugin, agent, { stochasticActive: true, weights: { low: 1 } }, ['low', 'high'])
 
-  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
-  env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
-  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+  await env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  await env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
+  await env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
 
   // The host's `select()` no-ops on an unchanged selection, and the plugin never
   // appends on its own: writing here would re-enter the append being published.
   const draws = agent.appended.filter((event) => event.type === 'model/selection')
   assert.deepEqual(draws, [], 'the plugin writes no selection event itself')
   // The decision is still reported, so the badge names what the step ran at.
-  assert.equal(plugin.statePayload(agent.session.id).last?.effort, 'low')
+  assert.equal((await plugin.statePayload(agent.session.id)).last?.effort, 'low')
 })
 
 test('the Stochastic log line names the tier and why it was chosen', () => {

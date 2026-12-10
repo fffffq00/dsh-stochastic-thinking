@@ -67,11 +67,19 @@ const CSS = `
 .dsh-st-seat-stochrow[data-selected="true"]>.dsh-st-seat-row{color:#b07cff}
 .dsh-st-seat-panel{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding:8px;border-radius:8px;background:var(--dsw-alias-fill-secondary,rgba(127,127,127,.08))}
 .dsh-st-seat-paneltitle,.dsh-st-seat-note{color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:11px}
+.dsh-st-stale{color:var(--dsw-alias-warning,#d98b00);font-size:11px;line-height:1.4}
 .dsh-st-seat-rows{display:flex;flex-direction:column;gap:4px}
 .dsh-st-forced{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 .dsh-st-forcedlabel{color:var(--dsw-alias-label-tertiary,#8a8a8a)}
 .dsh-st-forcedselect{padding:2px 6px;border-radius:6px;border:1px solid var(--dsw-alias-border-secondary,rgba(127,127,127,.3));background:var(--dsw-alias-bg-elevated,#fff);color:inherit;font:inherit;font-size:12px;cursor:pointer}
-.dsh-st-seat-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dsh-st-pity{display:flex;flex-direction:column;gap:4px;padding-top:4px;border-top:1px solid var(--dsw-alias-border-secondary,rgba(127,127,127,.2))}
+.dsh-st-pityhead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;cursor:pointer}
+.dsh-st-pitycheck{margin:0;width:13px;height:13px;accent-color:#b07cff;cursor:pointer}
+.dsh-st-pityrule{display:flex;align-items:center;gap:4px;min-width:0;font-size:12px}
+.dsh-st-pityrule>.dsh-st-forcedselect{min-width:0;max-width:38%;flex:0 1 auto}
+.dsh-st-pityrule>.dsh-st-pitystreak{max-width:52px;flex:0 0 auto}
+.dsh-st-pityarrow{flex:0 0 auto;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.dsh-st-pity[data-enabled="false"] .dsh-st-pityrule{opacity:.55}
 `
 
 // Page rules cannot share the first sheet, so they get a second `<style>` node.

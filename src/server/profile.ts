@@ -5,9 +5,11 @@
  */
 
 import { normalizeWeights } from '../shared/math.ts'
+import { DEFAULT_PITY, normalizePity } from '../shared/types.ts'
 import type {
   EffortWeights,
   ModelNode,
+  PityRule,
   ProfileSource,
   TierId,
   WeightInitMode,
@@ -28,6 +30,7 @@ export interface StoreDefaults {
   weights?: EffortWeights
   firstTurnEffort?: TierId
   toolErrorEffort?: TierId
+  pity?: PityRule
   weightInitMode?: WeightInitMode
 }
 
@@ -42,19 +45,22 @@ export interface ResolvedProfile {
   weights: EffortWeights
   firstTurnEffort: TierId
   toolErrorEffort: TierId
+  pity: PityRule
   source: ProfileSource
 }
 
 /**
- * The weight table a model with no stored profile starts from. `equal` — an empty
- * table, which the sampler resolves as "every advertised tier the same share";
- * `random` — a table over the advertised tiers with independent weights, so a
- * model's first conversation is not biased toward one tier.
+ * The weight table a model with no stored profile starts from. Both modes build a
+ * concrete table over the advertised tiers so activation can be persisted: an
+ * empty table left to the sampler would never become a saved configuration, and a
+ * stored record must describe real tiers rather than defer to the model.
  */
 function initWeights(defaults: Required<StoreDefaults>, context: ResolveContext): EffortWeights {
   const offered = (context.offered ?? []).filter((tier): tier is TierId => isTier(tier))
-  if (defaults.weightInitMode !== 'random') return {}
   if (offered.length === 0) return {}
+  if (defaults.weightInitMode !== 'random') {
+    return Object.fromEntries(offered.map((tier) => [tier, 1]))
+  }
   const random = context.random ?? Math.random
   return Object.fromEntries(offered.map((tier) => [tier, 0.5 + random()]))
 }
@@ -80,6 +86,11 @@ export function resolveProfile(
   const source: ProfileSource = session !== undefined ? 'session' : node !== undefined ? 'model' : 'init'
   const from = session ?? node
   const storedWeights = from?.weights
+  // `source: 'init'` has no saved tier, and the config default names may not exist
+  // on this model. The generated concrete value is its strongest advertised tier.
+  const offered = (context.offered ?? []).filter((tier): tier is TierId => isTier(tier))
+  const highest = offered.length > 0 ? offered[offered.length - 1] : undefined
+  const initTier = (configured: TierId): TierId => source === 'init' ? highest ?? configured : configured
   return {
     // A conversation that is sampling keeps sampling when the model changes: the
     // mode belongs to the CONVERSATION, not to one model's stored record. Without
@@ -90,8 +101,12 @@ export function resolveProfile(
     weights: storedWeights === undefined
       ? source === 'init' ? initWeights(defaults, context) : { ...defaults.weights }
       : normalizeWeights(storedWeights),
-    firstTurnEffort: isTier(from?.firstTurnEffort) ? from.firstTurnEffort : defaults.firstTurnEffort,
-    toolErrorEffort: isTier(from?.toolErrorEffort) ? from.toolErrorEffort : defaults.toolErrorEffort,
+    firstTurnEffort: isTier(from?.firstTurnEffort) ? from.firstTurnEffort : initTier(defaults.firstTurnEffort),
+    toolErrorEffort: isTier(from?.toolErrorEffort) ? from.toolErrorEffort : initTier(defaults.toolErrorEffort),
+    // Always normalized: a record written before the guard existed has no `pity`
+    // at all, and a hand-edited one may carry a broken rule. Both fall back to the
+    // defaults field by field instead of disabling the guard wholesale.
+    pity: normalizePity(from?.pity ?? defaults.pity ?? DEFAULT_PITY),
     source,
   }
 }

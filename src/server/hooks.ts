@@ -1,22 +1,27 @@
 /**
  * Cordis event listeners.
  *
- * Only `agent/inbox/claimed` and `session/event` `step/end` precede the agent
- * loop's synchronous `agent.model.current()` read, so a selection written from
- * them belongs to the step about to run. `agent/pre-step` is deliberately NOT
- * used: it fires after the loop already read the selection, so a write there
- * would leak into the following step.
+ * `agent/inbox/claimed` and `session/event` `step/end` are the two hooks that
+ * precede the agent loop's synchronous `agent.model.current()` read, so a
+ * selection written from them belongs to the step about to run. They are wrapped
+ * in per-listener try/catch by the host, so throwing there cannot stop a turn.
+ * `agent/pre-step` is NOT used to write a selection (it fires after that read),
+ * but it IS the one waterfall the host calls without try/catch, so a config
+ * mismatch is thrown there to abort the turn with a client-visible error.
  *
  * Cordis delivers one argument object per listener (payload on `.event`, context
  * on `.this`); a plain positional call is accepted too, as the unit tests do.
  */
 
 import { syncThinkingExtension } from './effort.ts'
+import type { CapabilityTable } from './effort.ts'
 import { forward, forwardProduced } from './stream.ts'
 import { isHumanMessage } from './tool.ts'
 import { claimDraw, handleSessionEvent, sessionIdOf, type SessionEventDeps } from './session-state.ts'
 import type { LiveAgent, StepController } from './controller.ts'
 import { asObject } from './objects.ts'
+import { modelKeyOf, type SessionStore } from './store.ts'
+import type { ConfigShape, TierId } from '../shared/types.ts'
 
 interface HostCtx {
   on(event: string, listener: (...args: unknown[]) => unknown): (() => void) | void
@@ -33,6 +38,9 @@ interface HookDeps {
   extensionEnabled(): boolean
   detachStochastic(sessionId: string): void
   adoptModelSwitch?(sessionId: string, modelKey: string): void | Promise<void>
+  capabilities: CapabilityTable
+  sessions: SessionStore
+  assertConfig(mode: ConfigShape, offered: TierId[]): void
 }
 
 interface AgentHost {
@@ -62,17 +70,50 @@ export function createAgentLookup(
 export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
   const { controller } = deps
   const decideStep = (agent: LiveAgent | undefined, firstStep: boolean): void => {
-    controller.decideAndApply(agent, firstStep)
+    // The draw now asks the adapter, so it is asynchronous; the host's own
+    // listeners are sync fire-and-forget, and a failed draw must not take the
+    // plugin down with it.
+    void controller.decideAndApply(agent, firstStep).catch(() => {})
   }
   const sessionDeps: SessionEventDeps = {
     lookupAgent: (id) => deps.lookupAgent(id),
     decideStep: (agent, firstStep) => decideStep(agent as LiveAgent | undefined, firstStep),
     detachStochastic: deps.detachStochastic,
     onModelSwitch: (sessionId, modelKey) => {
-      if (deps.adoptModelSwitch !== undefined) deps.adoptModelSwitch(sessionId, modelKey)
-      else controller.adoptModelSwitch(sessionId, modelKey)
+      if (deps.adoptModelSwitch !== undefined) void Promise.resolve(deps.adoptModelSwitch(sessionId, modelKey)).catch(() => {})
+      else void controller.adoptModelSwitch(sessionId, modelKey).catch(() => {})
     },
   }
+
+  // The one waterfall the host invokes without try/catch: a throw here bubbles to
+  // the loop's turn() catch and becomes a client-visible error that ends the turn.
+  // It runs before step/start, and only reads the store, so a mismatch here writes
+  // nothing to memory or the state file.
+  //
+  // The tier list is awaited, not read from the cache: the adapter answers in
+  // memory, and a cached row is exactly what let a deleted tier keep passing this
+  // guard. The host awaits this listener's promise, so the throw still lands
+  // inside turn()'s catch.
+  ctx.on('agent/pre-step', async (...args: unknown[]) => {
+    const payload = args[0] as {
+      agent?: unknown
+      modelSelection?: { provider?: string; model?: string }
+    } | undefined
+    const next = args[1] as ((decision?: unknown) => unknown) | undefined
+    const agent = asAgent(payload?.agent)
+    if (agent !== undefined) {
+      const current = payload?.modelSelection
+      const sessionId = sessionIdOf(agent)
+      const modelKey = modelKeyOf(current?.provider, current?.model)
+      const offered = await deps.capabilities.offered(current?.provider, current?.model)
+      const mode = deps.sessions.mode(sessionId, modelKey, { offered })
+      if (mode.stochasticActive && offered !== undefined && offered.length > 0) {
+        deps.assertConfig(mode, offered)
+      }
+    }
+    // Always pass the original decision through unless the guard threw above.
+    return next?.()
+  })
 
   // Turn start: the claimed message decides whether this step is forced to think
   // (a human prompt always is).

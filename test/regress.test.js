@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Regressions found by the first real end-to-end run.
  *
  * The plugin's own `agent.model.select()` appends a `model/selection` session
@@ -21,7 +21,7 @@ import { consumeSelfSelection, noteSelfSelection, stateOf } from '../dist/index.
 
 /** A fake context that reproduces the loop's ordering and the append guard. */
 function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
-  const listeners = { 'agent/inbox/claimed': [], 'session/event': [], 'llm/models-updated': [], 'llm/adapters-updated': [], 'llm/stream': [] }
+  const listeners = { 'agent/inbox/claimed': [], 'session/event': [], 'llm/models-updated': [], 'llm/adapters-updated': [], 'llm/stream': [], 'agent/pre-step': [] }
   const agents = []
   const ctx = {
     on(event, listener) { listeners[event].push(listener); return () => {} },
@@ -50,7 +50,14 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
      */
     inject(_services, _callback) { return () => {} },
   }
-  const emit = (event, ...args) => { for (const l of listeners[event]) l(...args) }
+  // A draw now awaits the adapter, so a listener may return a promise; collecting
+  // them keeps an assertion after `emit` from racing the decision.
+  const emit = async (event, ...args) => {
+    const returned = []
+    for (const l of listeners[event]) returned.push(l(...args))
+    await Promise.all(returned)
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+  }
   const ready = async () => {
     for (let i = 0; i < 20; i++) await Promise.resolve()
     await new Promise(r => setTimeout(r, 5))
@@ -89,6 +96,20 @@ function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
 /** Wait for the retry macrotask to settle. */
 const settle = () => new Promise(r => setTimeout(r, 20))
 
+/**
+ * The strict config guard compares the weight KEY SET with what the model
+ * advertises. These tests name one tier; fill the rest with explicit zeros.
+ */
+function configure(plugin, sessionId, profile, offered = ['off', 'low', 'high', 'max']) {
+  const weights = Object.fromEntries(offered.map(tier => [tier, profile.weights?.[tier] ?? 0]))
+  plugin.sessions.patch(sessionId, 'p/m', {
+    ...profile,
+    weights,
+    firstTurnEffort: 'firstTurnEffort' in profile ? profile.firstTurnEffort : offered[offered.length - 1],
+    toolErrorEffort: 'toolErrorEffort' in profile ? profile.toolErrorEffort : offered[offered.length - 1],
+  })
+}
+
 /** A direct human prompt. */
 const human = { role: 'user', source: { kind: 'user' } }
 
@@ -98,9 +119,9 @@ test('the plugin does not detach Stochastic mode when it writes the selection it
   await env.ready()
   const agent = env.makeAgent()
   const sid = agent.session.id
-  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  configure(plugin, sid, { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
 
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   await settle()
   assert.equal(agent.model.current().reasoningEffort, 'max', 'the first step used its configured tier')
   assert.equal(
@@ -116,15 +137,15 @@ test('switching the MODEL keeps Stochastic mode on', async () => {
   await env.ready()
   const agent = env.makeAgent()
   const sid = agent.session.id
-  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  configure(plugin, sid, { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   await settle()
   assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true)
 
   // The user only switches the model. The host keeps the effort, so the
   // `model/selection` event carries the SAME tier on a DIFFERENT route — that is
   // not a hand pick and must not turn sampling off.
-  env.emit('session/event', agent.session, {
+  await env.emit('session/event', agent.session, {
     type: 'model/selection',
     data: { provider: 'p', model: 'm2', reasoningEffort: 'max' },
   })
@@ -140,18 +161,18 @@ test('a model switch is adopted, never read as a hand-picked tier', async () => 
   await env.ready()
   const agent = env.makeAgent()
   const sid = agent.session.id
-  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  configure(plugin, sid, { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
   // The claim seeds `lastRoute`, which is what makes the NEXT event a route
   // change. Without a prior step the first `model/selection` looks like a pick.
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   await settle()
-  assert.equal(plugin.statePayload(sid).last?.reason, 'first-step', 'the first step ran on its configured tier')
+  assert.equal((await plugin.statePayload(sid)).last?.reason, 'first-step', 'the first step ran on its configured tier')
 
   // The host re-derives the tier from the NEW model, so the event carries a tier
   // the user never picked. One rule covers both controls: a route change is a
   // model switch, and the plugin adopts it instead of turning sampling off.
   env.switchModel(agent, 'p', 'm2')
-  env.emit('session/event', agent.session, {
+  await env.emit('session/event', agent.session, {
     type: 'model/selection',
     data: { provider: 'p', model: 'm2', reasoningEffort: 'low' },
   })
@@ -173,14 +194,14 @@ test('a NEVER-SEEN model is resolved on the spot instead of keeping the default 
   await env.ready()
   const agent = env.makeAgent({ model: 'm', effort: 'max' })
   const sid = agent.session.id
-  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'max' })
-  env.emit('agent/inbox/claimed', { agent, message: human })
+  configure(plugin, sid, { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'max' })
+  await env.emit('agent/inbox/claimed', { agent, message: human })
   await settle()
 
   // The agent now runs a model the catalog never listed: only the adapter can
   // answer what it offers, so the adoption has to await it.
   env.switchModel(agent, 'p', 'unheard-of')
-  env.emit('session/event', agent.session, {
+  await env.emit('session/event', agent.session, {
     type: 'model/selection',
     data: { provider: 'p', model: 'unheard-of', reasoningEffort: 'max' },
   })
@@ -189,7 +210,7 @@ test('a NEVER-SEEN model is resolved on the spot instead of keeping the default 
   assert.equal(plugin.sessions.read(sid, 'p/unheard-of').stochasticActive, true, 'sampling survives the switch')
   assert.equal(plugin.sessions.read(sid, 'p/unheard-of').source, 'session', 'the new model got initialized on the spot')
   // The adoption ran: its draw is the store's last decision, on the new route.
-  assert.equal(plugin.statePayload(sid).lastDecision?.sessionId, sid, 'the adoption recorded a draw')
+  assert.equal((await plugin.statePayload(sid)).lastDecision?.sessionId, sid, 'the adoption recorded a draw')
 })
 
 test('a real manual pick still detaches Stochastic mode', async () => {
@@ -198,14 +219,14 @@ test('a real manual pick still detaches Stochastic mode', async () => {
   await env.ready()
   const agent = env.makeAgent()
   const sid = agent.session.id
-  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  configure(plugin, sid, { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   await settle()
   assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true)
 
   // The user picks `low` in the stock selector: a `model/selection` event with
   // no marker left by this plugin, on the same route, with a different tier.
-  env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'low' } })
+  await env.emit('session/event', agent.session, { type: 'model/selection', data: { provider: 'p', model: 'm', reasoningEffort: 'low' } })
   assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, false)
 })
 
@@ -214,10 +235,10 @@ test('a rejected write is retried on a macrotask instead of losing the draw', as
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent({ appending: true })
-  plugin.sessions.patch(agent.session.id, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  configure(plugin, agent.session.id, { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
 
   // The first attempt happens inside another append's publication.
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   assert.equal(agent.model.current().reasoningEffort, 'minimal', 'the first write was refused')
 
   // The publication finishes; the retry then lands.
@@ -256,11 +277,11 @@ test('a brand-new conversation that switches models keeps sampling on', async ()
   await env.ready()
   const agent = env.makeAgent()
   const sid = agent.session.id
-  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 } })
+  configure(plugin, sid, { stochasticActive: true, weights: { high: 1 } })
 
   // No step has run yet, so `lastRoute` is still unset.
   env.switchModel(agent, 'p', 'm2')
-  env.emit('session/event', agent.session, {
+  await env.emit('session/event', agent.session, {
     type: 'model/selection',
     data: { provider: 'p', model: 'm2', reasoningEffort: 'low' },
   })
@@ -279,15 +300,15 @@ test('a draw followed by an immediate model switch still adopts the switch', asy
   await env.ready()
   const agent = env.makeAgent({ appending: true })
   const sid = agent.session.id
-  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  configure(plugin, sid, { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
 
   // The write is refused, so the marker is left pending on the old route.
-  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  await env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   assert.equal(stateOf(agent).selfSelection?.route, 'p\u0000m', 'the marker names the route it was written for')
 
   agent.appending = false
   env.switchModel(agent, 'p', 'm2')
-  env.emit('session/event', agent.session, {
+  await env.emit('session/event', agent.session, {
     type: 'model/selection',
     data: { provider: 'p', model: 'm2', reasoningEffort: 'max' },
   })

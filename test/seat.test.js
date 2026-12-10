@@ -65,6 +65,13 @@ const COPY = {
   'st.fallback': 'All weights are 0, so the least tier is used',
   'st.last': 'This step',
   'st.noDraw': 'No draw yet',
+  'st.pity': 'Streak guard',
+  'st.pityHint': 'After several steps in a row land on the same tier, force one step at another',
+  'st.pityFrom': 'after',
+  'st.pitySteps': 'steps',
+  'st.pityTo': 'then',
+  'st.changed': "This model's tiers have changed — please adjust and save",
+  'reason.pity': 'streak guard',
   'st.close': 'Close',
   'dock.idle': 'Stochastic off',
   'reason.sample': 'sampled',
@@ -170,8 +177,8 @@ function stateData(overrides = {}) {
     sessionId: 'session-1',
     stochasticActive: false,
     overridden: false,
-    weights: { minimal: 0.7, low: 0.15, high: 0.1, max: 0.05 },
-    defaultWeights: { minimal: 0.7, low: 0.15, high: 0.1, max: 0.05 },
+    weights: { low: 0.5, high: 0.3, max: 0.2 },
+    defaultWeights: { low: 0.5, high: 0.3, max: 0.2 },
     alwaysThinkOnFirstTurn: true,
     alwaysThinkOnToolError: true,
     probability: 0.1,
@@ -189,6 +196,7 @@ function stateData(overrides = {}) {
     ],
     last: null,
     draws: 0,
+    pity: { enabled: false, fromEffort: '', maxStreak: 3, toEffort: '' },
     stats: { draws: 0, think: 0, skip: 0, hitRate: null, reasons: {}, tiers: {} },
     lastDecision: null,
     ...overrides,
@@ -317,6 +325,111 @@ test('the Stochastic panel renders one slider per advertised tier plus the two s
 })
 
 // ---------------------------------------------------------------------------
+// 3b. The streak guard, and the status line that used to sit below it
+// ---------------------------------------------------------------------------
+
+/** The model whose tiers the panel is rendered against. */
+const PANEL_EFFORTS = GROUPS[1].models[0].reasoning.efforts
+
+function renderPanel(overrides = {}) {
+  return render(components.StochasticPanel, {
+    sessionId: 'session-1',
+    data: stateData({ stochasticActive: true, ...overrides }),
+    efforts: PANEL_EFFORTS,
+  })
+}
+
+test('the panel no longer repeats the last step in a status line', () => {
+  // The badge under the composer already names the step's tier and reason, and
+  // the slider row already highlights it: a third copy was pure noise.
+  prime(stateData({ stochasticActive: true }))
+  const html = renderPanel({ last: { effort: 'high', reason: 'sample', roll: 0.5 } })
+  assert.ok(!html.includes('This step:'), `the status line is gone, got ${html}`)
+  assert.ok(!html.includes('sampled'), 'the reason label is not repeated either')
+  // The highlight it duplicated must survive.
+  assert.ok(html.includes('data-active="true"'), 'the slider still marks the tier in force')
+})
+
+test('the streak guard renders as a labelled switch plus one rule row', () => {
+  prime(stateData({ stochasticActive: true }))
+  const html = renderPanel({ pity: { enabled: false, fromEffort: '', maxStreak: 3, toEffort: '' } })
+  assert.ok(html.includes('data-pity="panel"'), html)
+  assert.ok(html.includes('Streak guard'), 'the row is labelled')
+  assert.ok(html.includes('type="checkbox"'), 'the switch is a checkbox')
+  for (const label of ['after', 'steps', 'then']) {
+    assert.ok(html.includes(`aria-label="${label}"`), `missing the ${label} control`)
+  }
+})
+
+test('the guard offers only the step counts the panel advertises', () => {
+  prime(stateData({ stochasticActive: true }))
+  const html = renderPanel({ pity: { enabled: true, fromEffort: 'low', maxStreak: 6, toEffort: 'max' } })
+  for (const steps of [2, 3, 4, 5, 6, 8, 10]) {
+    assert.ok(html.includes(`<option value="${steps}"`), `missing ${steps}`)
+  }
+  // 7 is not on the shortlist, so a custom value is the only way it appears.
+  assert.ok(!html.includes('<option value="7"'), 'the shortlist is not a range')
+})
+
+test('every tier option comes from the model, so no vocabulary is hard-coded', () => {
+  prime(stateData({ stochasticActive: true }))
+  // Two models with DIFFERENT tier ids: the rule's selects must follow each one,
+  // which is the whole reason the rule stores no tier name of its own.
+  for (const efforts of [PANEL_EFFORTS, ['minimal', 'low', 'high', 'max'].map(id => ({ id, name: id })),
+    [{ id: 'auto', name: 'Auto' }]]) {
+    const html = render(components.StochasticPanel, {
+      sessionId: 'session-1',
+      data: stateData({ stochasticActive: true, pity: { enabled: true, fromEffort: '', maxStreak: 3, toEffort: '' } }),
+      efforts,
+    })
+    for (const effort of efforts) {
+      const occurrences = html.split(`<option value="${effort.id}"`).length - 1
+      // Two forced-tier selects plus the guard's two: every list is the model's.
+      assert.equal(occurrences, 4, `${effort.id} must be offered by every tier select`)
+    }
+    const foreign = ['minimal', 'none', 'auto'].filter(id => id !== efforts[0].id && !efforts.some(e => e.id === id))
+    for (const id of foreign) {
+      assert.ok(!html.includes(`<option value="${id}"`), `${id} is not this model's tier`)
+    }
+  }
+})
+
+test('an unset rule shows the low and high ends, not one tier twice', () => {
+  prime(stateData({ stochasticActive: true }))
+  // '' means "not chosen yet". The selects must DISPLAY the tiers that would be
+  // used — A at the model's lowest, B at its highest — while the rendered rule
+  // stays unset until the user actually picks one.
+  const html = renderPanel({ pity: { enabled: false, fromEffort: '', maxStreak: 3, toEffort: '' } })
+  const guard = html.slice(html.indexOf('data-pity="panel"'))
+  const first = PANEL_EFFORTS[0].id
+  const last = PANEL_EFFORTS[PANEL_EFFORTS.length - 1].id
+  const selected = [...guard.matchAll(/<option value="([^"]+)" selected/g)].map(match => match[1])
+  assert.deepEqual(selected, [first, '3', last], 'A falls to the lowest tier, X to the rule, B to the highest')
+})
+
+test('the rule is inert while the switch is off', () => {
+  prime(stateData({ stochasticActive: true }))
+  const off = renderPanel({ pity: { enabled: false, fromEffort: 'low', maxStreak: 3, toEffort: 'max' } })
+  const on = renderPanel({ pity: { enabled: true, fromEffort: 'low', maxStreak: 3, toEffort: 'max' } })
+  assert.ok(off.includes('data-enabled="false"'), 'the row reports its own state')
+  assert.ok(on.includes('data-enabled="true"'))
+  // The three rule selects are disabled until the guard is on, so an inert rule
+  // cannot look like a live one.
+  assert.equal(off.split('disabled').length - 1, on.split('disabled').length - 1 + 3,
+    'exactly the guard’s three selects are disabled while it is off')
+})
+
+test('a model that advertises no tier hides the guard instead of an empty dropdown', () => {
+  prime(stateData({ stochasticActive: true }))
+  const html = render(components.StochasticPanel, {
+    sessionId: 'session-1',
+    data: stateData({ stochasticActive: true }),
+    efforts: [],
+  })
+  assert.ok(!html.includes('data-pity="panel"'), 'there is nothing to guard on this model')
+})
+
+// ---------------------------------------------------------------------------
 // 4. The session id the seat and the endpoints use
 // ---------------------------------------------------------------------------
 
@@ -341,4 +454,79 @@ test('a seat bound to no session renders nothing rather than a phantom menu', ()
   prime()
   const html = render(components.ModelSeat, { ...face(), id: 'stochastic-thinking' })
   assert.equal(html, '')
+})
+
+test('the panel has no stale banner and keeps a compact footer', () => {
+  // A stale configuration now fails fast at draw time instead of being reported
+  // in the payload, so the popover has no banner to render.
+  prime(stateData({ stochasticActive: true }))
+  const html = renderPanel()
+  assert.ok(!html.includes('data-stale="true"'), 'no banner element')
+  assert.ok(!html.includes('please configure again'), 'no banner copy')
+  assert.ok(!html.includes('dsh-st-stale'), 'no banner stylesheet hook')
+})
+
+test('the four dropdowns default to the ends the server validates against', () => {
+  // first-step, tool-error and the guard target all default to the model's LAST
+  // tier; only the guard's watch tier defaults to the FIRST. These are the same
+  // shared helpers the strict config check uses, so the panel cannot offer a
+  // value the sampler would reject.
+  prime(stateData({ stochasticActive: true }))
+  const html = renderPanel({ pity: { enabled: true, fromEffort: '', maxStreak: 3, toEffort: '' } })
+  const last = PANEL_EFFORTS[PANEL_EFFORTS.length - 1].id
+  const first = PANEL_EFFORTS[0].id
+  const controls = [...html.matchAll(/data-forced="([^"]+)"[\s\S]*?<option value="([^"]+)" selected/g)]
+    .map(match => [match[1], match[2]])
+  assert.deepEqual(controls, [['first-turn', last], ['tool-error', last]], 'both forced controls use the high end')
+  const guard = html.slice(html.indexOf('data-pity="panel"'))
+  const pitySelected = [...guard.matchAll(/<option value="([^"]+)" selected/g)].map(match => match[1])
+  assert.deepEqual(pitySelected, [first, '3', last], 'A watches the low end, B the high end')
+})
+
+// ---------------------------------------------------------------------------
+// The "a tier was removed from the model" case (the 75.7% bug)
+// ---------------------------------------------------------------------------
+
+test('a deleted tier makes the panel show equal shares that add to 100%, plus a hint', () => {
+  // The saved table still names `minimal`, which this model no longer offers.
+  // Dividing by that stale weight was what produced 24.2+21.2+30.3=75.7%.
+  prime(stateData({ stochasticActive: true }))
+  const html = renderPanel({
+    weights: { minimal: 0.7, low: 0.15, high: 0.1, max: 0.05 },
+    tiers: [
+      { tier: 'low', weight: 0.15, probability: 0.46, percent: 46 },
+      { tier: 'high', weight: 0.1, probability: 0.31, percent: 31 },
+      { tier: 'max', weight: 0.05, probability: 0.15, percent: 15 },
+    ],
+  })
+  assert.ok(html.includes('data-stale="true"'), 'the panel says the model changed')
+  assert.ok(html.includes('please adjust and save'), `the hint is readable, got ${html}`)
+  // The server's stale percentages must NOT be shown: each live tier gets 1/3.
+  assert.ok(!html.includes('>46%<'), 'the stale host percentage is discarded')
+  const shown = [...html.matchAll(/dsh-st-pct">([0-9.]+)%/g)].map(m => Number(m[1]))
+  assert.deepEqual(shown, [33.3, 33.3, 33.3], 'three live tiers split 100% evenly')
+  assert.ok(Math.abs(shown.reduce((a, b) => a + b, 0) - 100) < 0.2, 'no missing share (rounding only)')
+})
+
+test('saving a tier writes only the current offered keys, clearing the stale one', () => {
+  // The invariant is restored by a single save: the panel writes a complete table
+  // over the tiers that exist now, so the removed `minimal` key disappears.
+  prime(stateData({ stochasticActive: true }))
+  const html = renderPanel({ weights: { minimal: 0.7, low: 0.15, high: 0.1, max: 0.05 } })
+  assert.ok(html.includes('data-stale="true"'))
+  // The sliders are built from the live tiers only.
+  for (const id of ['low', 'high', 'max']) {
+    assert.ok(html.includes(`data-tier="${id}"`), `${id} is offered`)
+  }
+  assert.ok(!html.includes('data-tier="minimal"'), 'the removed tier has no slider')
+  // `writeWeights` maps over those rows, so a save cannot reintroduce `minimal`.
+  assert.equal((html.match(/type="range"/g) ?? []).length, 3, 'exactly one slider per live tier')
+})
+
+test('no hint appears before the payload arrives or when the model offers nothing', () => {
+  prime(stateData({ stochasticActive: true }))
+  const unloaded = render(components.StochasticPanel, { sessionId: 'session-1', efforts: PANEL_EFFORTS })
+  assert.ok(!unloaded.includes('data-stale="true"'), 'an unloaded panel is not a stale one')
+  const empty = render(components.StochasticPanel, { sessionId: 'session-1', data: stateData({ stochasticActive: true }), efforts: [] })
+  assert.ok(!empty.includes('data-stale="true"'), 'a model with no tiers has nothing to reconfigure')
 })

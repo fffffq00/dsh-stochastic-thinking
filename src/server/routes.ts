@@ -1,4 +1,4 @@
-/**
+﻿/**
  * HTTP transport and the session-scoped endpoints. `ctx.webServer.register({ kind:
  * 'exact', path, handler })` is the host's route channel; this module owns
  * everything between a socket and the controller.
@@ -128,21 +128,21 @@ function stateRoutes(deps: RouteDeps): Route[] {
     }
     // The query names the session; a body-only client still addresses it.
     const target = sessionOf(req.url) || sessionIdIn(input)
-    answer(res, controller.applyStatePatch(target, input))
+    answer(res, await controller.applyStatePatch(target, input))
   }
 
-  const reset = (req: HttpRequest, res: HttpResponse): void => {
+  const reset = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
     const sessionId = sessionOf(req.url)
     ;(deps.reset ?? (() => store.clear()))()
-    answer(res, controller.statePayload(sessionId))
+    answer(res, await controller.statePayload(sessionId))
   }
 
   return [
     {
       path: STATE_PATH,
-      handler: (req, res) => {
+      handler: async (req, res) => {
         if (methodOf(req) === 'POST') return patch(req, res)
-        answer(res, controller.statePayload(sessionOf(req.url)))
+        answer(res, await controller.statePayload(sessionOf(req.url)))
       },
     },
     {
