@@ -8,3 +8,4 @@ Thumbs.db
 release/
 *.tgz
 _*.mjs
+_msg.txt
