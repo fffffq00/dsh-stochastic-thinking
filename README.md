@@ -24,11 +24,23 @@
 
 ## 安装
 
+从 npm 安装最新版（命令不带版本号，自动装最新一版）：
+
 ```bash
-dsh plugin --profile web add github:fffffq00/dsh-stochastic-thinking
+dsh plugin --profile <profile> add @fffffq00/dsh-stochastic-thinking
 ```
 
-安装后重启 DSH 生效。卸载：`dsh plugin --profile web remove dsh-stochastic-thinking`。
+也可以装 [Releases](https://github.com/fffffq00/dsh-stochastic-thinking/releases) 里的最新安装包，或下载后用本地路径安装（文件名带版本号）：
+
+```bash
+dsh plugin --profile <profile> add https://github.com/fffffq00/dsh-stochastic-thinking/releases/latest/download/dsh-stochastic-thinking.tgz
+dsh plugin --profile <profile> add /path/to/dsh-stochastic-thinking-<版本>.tgz
+```
+
+- `<profile>` 是要安装到的 profile，例如 `web`
+- 安装后重启 DSH 生效
+- **升级**：先 `dsh plugin --profile <profile> remove @fffffq00/dsh-stochastic-thinking`，再用上面的命令安装
+- **DSH Desktop**：`desktop` profile 不能用命令行管理，请在「插件管理」→「添加插件」里填入 `@fffffq00/dsh-stochastic-thinking`
 
 ## 使用
 
@@ -103,6 +115,15 @@ pnpm test
 ```
 
 测试从 `dist/` 加载插件，改完源码要先 `build` 再 `test`。
+
+发布：
+
+```bash
+pnpm run release            # 只打包到 release/，检查产物
+pnpm run release --publish  # npm publish + 创建 GitHub Release
+```
+
+`npm pack` 会先跑 `prepack` 自动构建，所以发布产物一定是新构建的。Release 同时上传版本化文件名与固定文件名 `dsh-stochastic-thinking.tgz`，后者供 `releases/latest/download` 直链使用。
 
 ## License
 

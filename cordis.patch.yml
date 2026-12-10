@@ -7,9 +7,13 @@
 # 注意：这里只放「与具体模型无关」的配置。
 # 各模型的档位、权重、首步档位、报错档位都是「按模型」的状态，
 # 存在 <DSH_HOME>/dsh-stochastic-thinking.json 里，由输入框的模型菜单编辑。
+#
+# 注意：insert 的 name 是 Node 模块说明符（= profile 依赖键 = node_modules 目录名），
+# 必须与 package.json 的 name 完全一致；对不上时宿主 import 失败（DSH 启动只告警，
+# 客户端 UI 会静默消失）。
 - insert:
     - id: stochastic-thinking
-      name: dsh-stochastic-thinking
+      name: '@fffffq00/dsh-stochastic-thinking'
       config:
         # 插件总开关：关闭后完全不介入任何请求。
         enabled: true

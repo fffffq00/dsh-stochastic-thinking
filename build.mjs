@@ -24,7 +24,7 @@ const root = dirname(fileURLToPath(import.meta.url))
 const outDir = resolve(root, 'dist')
 
 /** Plugin id the host's module loader keys the client bundle by. */
-export const CLIENT_ID = 'dsh-stochastic-thinking'
+export const CLIENT_ID = '@fffffq00/dsh-stochastic-thinking'
 
 /** The bridge object the client entry fills in. */
 export const CLIENT_EXPORTS = '__st_exports'

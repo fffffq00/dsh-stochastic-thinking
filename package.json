@@ -1,5 +1,5 @@
 {
-  "name": "dsh-stochastic-thinking",
+  "name": "@fffffq00/dsh-stochastic-thinking",
   "version": "0.1.0",
   "description": "DeepSeek Harness bundle plugin: samples each step's reasoning tier from a per-model weighted table, so cheap steps stay cheap and hard steps still think.",
   "type": "module",
@@ -27,6 +27,19 @@
     "sampling"
   ],
   "license": "MIT",
+  "author": "fffffq00",
+  "homepage": "https://github.com/fffffq00/dsh-stochastic-thinking#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fffffq00/dsh-stochastic-thinking.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fffffq00/dsh-stochastic-thinking/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "peerDependencies": {
     "@deepseek-ai/schemastery": ">=3.19.0",
     "react": ">=18.2.0"
@@ -52,10 +65,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "prepare": "node build.mjs",
     "build": "node build.mjs",
+    "prepack": "node build.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "release": "node scripts/release.mjs"
   },
   "dsh": {
     "bundle": {
