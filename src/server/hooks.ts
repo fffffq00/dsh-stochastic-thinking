@@ -80,10 +80,9 @@ export function registerAgentHooks(ctx: HostCtx, deps: HookDeps): void {
     const payload = (args[0] as { event?: unknown })?.event ?? args[0]
     const entry = payload as { agent?: unknown; message?: unknown; turn?: unknown } | undefined
     const agent = asAgent(entry?.agent ?? args[0])
-    // A claim opens a turn: its first step is step 0, which no `step/end` has
-    // decided yet. The guard still matters because the host may claim again for
-    // the same turn when input arrives mid-step.
-    if (!claimDraw(agent, entry?.turn, 0)) return
+    // A claim opens a turn but does NOT name a step: the loop numbers the first
+    // one itself. Claiming a made-up step 0 here would make the real first step
+    // look already decided, so this path draws without taking a step key.
     decideStep(agent, isHumanMessage(entry?.message))
   })
 

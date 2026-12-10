@@ -9,7 +9,7 @@
  */
 
 import { normalizeWeightsOver } from '../shared/math.ts'
-import type { LastDecision, StatePayload, StatsSnapshot, TierId } from '../shared/types.ts'
+import type { LastDecision, SessionTierHits, StatePayload, StatsSnapshot, TierId } from '../shared/types.ts'
 import type { StatsRecorder } from './log.ts'
 import { modelKeyOf, type SessionStore } from './store.ts'
 import type { ControllerDeps } from './controller.ts'
@@ -70,8 +70,23 @@ export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): St
     // The projection is the durable source (it replays the log on resume); the
     // in-memory counters cover the window before it registers and a host with
     // no projection service.
-    hits: deps.hitsOfSession?.(sessionId, agent?.session) ?? sessions.hits(sessionId),
+    //
+    // An EMPTY projection is not authoritative: it folds `model/selection`, and
+    // that event is only appended when the drawn tier DIFFERS from the current
+    // one. A table that keeps landing on the tier already in force therefore
+    // draws constantly while the projection stays empty, so the counters answer
+    // instead — otherwise a working session reads as "no draws yet".
+    hits: preferHits(deps.hitsOfSession?.(sessionId, agent?.session), sessions.hits(sessionId)),
   }
+}
+
+/** The projection when it has any model, otherwise the in-memory counters. */
+function preferHits(
+  projected: SessionTierHits | undefined,
+  counted: SessionTierHits,
+): SessionTierHits {
+  if (projected !== undefined && projected.models.length > 0) return projected
+  return counted.models.length > 0 ? counted : projected ?? counted
 }
 
 /** Assemble the draw statistics the `/stats` route serves. */

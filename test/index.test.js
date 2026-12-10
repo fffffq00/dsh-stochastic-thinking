@@ -16,6 +16,7 @@ import {
   DEFAULT_WEIGHTS,
   LOG_PREFIX,
   apply,
+  buildStatePayload,
   createSessionStore,
   decideWeighted,
   drawWeighted,
@@ -348,29 +349,23 @@ test('apply() draws at most once for the same step identity', async () => {
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
-  // Two tiers only: a repeated draw would very likely flip the selection.
   configure(plugin, agent, { stochasticActive: true, weights: { low: 1, max: 1 } })
 
-  let draws = 0
-  const realSelect = agent.model.select.bind(agent.model)
-  agent.model.select = (selection) => {
-    draws += 1
-    realSelect(selection)
-  }
-
+  // `draws` counts every draw. `select` is not a usable probe: a draw that
+  // repeats the tier already in force writes nothing.
   env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   const afterFirst = agent.model.current().reasoningEffort
-  assert.equal(draws, 1, 'the step drew exactly once')
+  assert.equal(plugin.statePayload(agent.session.id).draws, 1, 'the step drew exactly once')
 
   // The host may report the same finished step again; that must not redraw.
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
-  assert.equal(draws, 1, 'a repeated step/end for the same step does not draw again')
+  assert.equal(plugin.statePayload(agent.session.id).draws, 1, 'a repeated step/end for the same step does not draw again')
   assert.equal(agent.model.current().reasoningEffort, afterFirst, 'the selection is unchanged')
 
   // A genuinely new step draws again.
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
-  assert.equal(draws, 2, 'the next step draws on its own')
+  assert.equal(plugin.statePayload(agent.session.id).draws, 2, 'the next step draws on its own')
 })
 
 test('apply() treats a non-zero exit code as a tool failure', async () => {
@@ -700,6 +695,47 @@ test('the state payload reports normalized percentages and switches the mode', a
   assert.equal(sibling.modelKey, 'p/m')
   assert.equal(plugin.sessions.read('other-session', 'p/m').source, 'model')
   assert.equal(plugin.sessions.read('other-session', 'p/m').weights.max, 0.5)
+})
+
+test('the state payload counts draws that keep the tier already in force', async () => {
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
+  await env.ready()
+  const agent = env.makeAgent()
+  // One tier only, and the forced first step uses that same tier, so every draw
+  // lands on the effort already in force and no `model/selection` is appended.
+  // `low` is a tier this model advertises, so a weight table naming only it is
+  // used as written; the forced first step picks the same tier.
+  configure(plugin, agent, { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'low' })
+
+  env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
+  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
+
+  const payload = plugin.statePayload(agent.session.id)
+  assert.equal(payload.draws, 2, 'both steps were decided')
+  const tiers = payload.hits.models.flatMap((model) => Object.keys(model.tiers))
+  assert.deepEqual(tiers, ['low'], 'draws that keep the tier are still reported')
+
+  // The case that actually bit users: the projection IS registered and folds a
+  // log with no `model/selection` in it, so it reports an empty model list.
+  // That must not be taken as "no draws".
+  const empty = { sessionId: agent.session.id, models: [] }
+  const counted = { sessionId: agent.session.id, models: [{ modelKey: 'p/m', tiers: { low: 2 }, draws: 2 }] }
+  const deps = {
+    config: DEFAULT_CONFIG,
+    sessions: { ...plugin.sessions, hits: () => counted },
+    stats: { snapshot: () => ({}) },
+    capabilities: { offered: () => ['off', 'low', 'high', 'max'], resolve: async () => [] },
+    agentOf: () => agent,
+    hitsOfSession: () => empty,
+  }
+  const projected = buildStatePayload(deps, agent.session.id)
+  assert.deepEqual(
+    projected.hits.models.map((model) => model.tiers),
+    [{ low: 2 }],
+    'an empty projection falls back to the counters',
+  )
 })
 
 test('the Stochastic log line names the tier and why it was chosen', () => {
