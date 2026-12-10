@@ -1,6 +1,6 @@
 {
   "name": "@fffffq00/dsh-stochastic-thinking",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "DeepSeek Harness bundle plugin: samples each step's reasoning tier from a per-model weighted table, so cheap steps stay cheap and hard steps still think.",
   "type": "module",
   "main": "dist/index.js",

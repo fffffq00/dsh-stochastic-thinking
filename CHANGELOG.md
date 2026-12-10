@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-10
+
+### 变更
+
+- **命中统计的口径改为「真实执行步数」。** 统计单位从「选择事件次数」改为「实际跑过的步数」：投影折叠 `model/selection` 只移动一个游标（记录下一步要用哪个档位），每收到一条 `step/start` 才给游标所指档位计一步。此前一次选择可能覆盖很多步（宿主在档位不变时不追加事件），也可能一步都没跑（只在选择器里点了档位没发送），两种失真同时存在。以真实会话日志为例，旧口径把 242 步统计成 52 次，新口径精确等于 242。`stateVersion` 随之递增到 `2`，已有会话的旧检查点自动失效并按新规则重算，无需手动迁移。
+- **命中记录改走 DSH 原生 `sessionProjections` 的 `wire` 通道。** 投影声明 `wire` 块后，客户端视图随会话基线一起下发、并实时推送；前端 `conversation.composer.dock` 插槽通过宿主注入的 `useProjection` 直接读取，不再经过插件的 HTTP 接口。`wire.view` 在只有游标变化时复用同一视图对象引用，满足宿主的 `Object.is` 变更检测，不会产生无意义的推送；`summary: false` 使这些计数不进入左侧会话列表的摘要。视图只暴露各模型各档位的计数，内部游标不下发。
+
+### 修复
+
+- **冷打开历史会话时，命中记录首屏为空。** 旧实现的服务端要靠活跃 `Agent` 才能读到投影，而历史会话在界面上被打开之前没有活跃 agent，于是 `/state` 返回空的命中分布，面板显示「尚无抽签记录」，切走再切回或刷新后才恢复。现在命中记录不再依赖 `Agent` 生命周期：即使会话处于冷状态、只有一条检查点记录，宿主也能直接产出完整视图。
+
+### 移除
+
+- 移除内存计数器及其「投影为空就回退到计数器」的二选一逻辑。统计只有一个数据源，同一会话不会出现两个互相矛盾的数字。
+- 移除 `applySelection` 在档位不变时强行向会话日志追加 `model/selection` 的补偿逻辑。宿主自己的 `select()` 在档位不变时本就不写入，插件在 `step/end` 的发布过程中再写会触发宿主的重入拒绝，异常被静默吞掉，等于既没有记录也不可观测。现在所有选择写入统一交由宿主的 `agent.model.select()`。
+
 ## [0.1.1] - 2026-12-10
 
 ### 修复
@@ -23,6 +39,7 @@
 - 点击状态徽章查看本次对话各档位命中次数，按模型分组，重启后保留。
 - 设置项：插件总开关、新模型初始权重算法、模型与对话容量上限、抽签日志。
 
-[Unreleased]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/fffffq00/dsh-stochastic-thinking/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/fffffq00/dsh-stochastic-thinking/releases/tag/v0.1.0

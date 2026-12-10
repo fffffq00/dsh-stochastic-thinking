@@ -7,8 +7,8 @@
  * updates BOTH layers, and a conversation that already customized this model
  * keeps its own record untouched.
  *
- * The runtime counters behind `hits()` and `lastDecision` are a separate layer
- * (see `runtime.ts`): a draw is not a preference, so it never reaches the nodes.
+ * Draw statistics are NOT kept here: they fold the session log (`hits.ts`), so a
+ * draw never reaches these nodes and never becomes a preference.
  *
  * Size limits are NOT enforced here: they are applied once, to the loaded
  * document, by `state-file.ts#applyLimits`.
@@ -21,7 +21,6 @@ import type {
   ModelProfile,
   SessionEntry,
   SessionMode,
-  SessionTierHits,
   TierId,
 } from '../shared/types.ts'
 import {
@@ -32,7 +31,6 @@ import {
   type ResolvedProfile,
   type StoreDefaults,
 } from './profile.ts'
-import { countDraw, emptyCounters, hitsOfCounters, type RuntimeState } from './runtime.ts'
 
 export { isTier, modelKeyOf, resolveProfile }
 export type { ResolveContext, ResolvedProfile, StoreDefaults }
@@ -42,7 +40,7 @@ export interface SessionPatch {
   weights?: Record<string, number>
   firstTurnEffort?: TierId
   toolErrorEffort?: TierId
-  /** Count one draw and remember it as the session's last decision. */
+  /** Accepted for compatibility; a draw no longer records anything in the store. */
   record?: DrawRecord
 }
 
@@ -60,8 +58,6 @@ export interface SessionStore {
 
   /** Refresh recency; memory only, the next configuration change writes it out. */
   touch(sessionId: string, modelKey: string): void
-  /** Which tier one conversation actually landed on, per model, most recent first. */
-  hits(sessionId: string): SessionTierHits
   keyOf(provider: string | undefined, model: string | undefined): string
 }
 
@@ -72,8 +68,6 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
    * turned sampling on keeps it when they change models.
    */
   const sessionFlags = new Map<string, boolean>()
-  /** Per-conversation runtime counters, never persisted: a draw is not a preference. */
-  const runtime = new Map<string, RuntimeState>()
   let last: LastDecision | null = null
 
   const currentDefaults: Required<StoreDefaults> = {
@@ -98,7 +92,6 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
 
   const entryOf = (sessionId: string, modelKey: string, context?: ResolveContext): SessionEntry => {
     const profile = resolve(sessionId, modelKey, context)
-    const counters = runtime.get(sessionId)
     return {
       id: sessionId,
       stochasticActive: profile.stochasticActive,
@@ -107,19 +100,11 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
       toolErrorEffort: profile.toolErrorEffort,
       overridden: profile.source === 'session',
       source: profile.source,
-      lastEffort: counters?.lastEffort ?? null,
-      lastReason: counters?.lastReason ?? null,
-      lastRoll: counters?.lastRoll ?? null,
-      draws: counters?.draws ?? 0,
     }
   }
 
   return {
     keyOf: modelKeyOf,
-    hits(sessionId) {
-      // In-memory counters, NOT the projection: the payload's fallback.
-      return hitsOfCounters(String(sessionId ?? ''), runtime.get(String(sessionId ?? '')))
-    },
     read(id, modelKey, context) {
       return entryOf(String(id ?? ''), modelKey ?? '', context)
     },
@@ -136,14 +121,6 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     patch(id, modelKey, patch, context) {
       const sessionId = String(id ?? '')
       const key = modelKey ?? ''
-      // Only a draw touches the counters, and must not create an entry for a
-      // conversation that never drew.
-      if (patch.record !== undefined) {
-        const counters = emptyCounters(runtime.get(sessionId))
-        countDraw(counters, key, patch.record)
-        runtime.set(sessionId, counters)
-      }
-      // A draw is not a preference: it updates the counters and nothing else.
       const configures = typeof patch.stochasticActive === 'boolean'
         || patch.weights !== undefined
         || isTier(patch.firstTurnEffort)
@@ -184,7 +161,6 @@ export function createSessionStore(defaults: StoreDefaults = {}): SessionStore {
     clear() {
       nodes = {}
       sessionFlags.clear()
-      runtime.clear()
     },
     setDefaults(next) {
       if (typeof next?.stochasticActive === 'boolean') currentDefaults.stochasticActive = next.stochasticActive

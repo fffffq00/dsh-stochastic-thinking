@@ -203,6 +203,29 @@ ctx.get('sessionProjections') // ✅ 唯一安全读法
 
 结论：**永远优先折叠宿主已有事件**，不要双写。
 
+### 3b. `agent.model.select()` 在档位不变时什么都不写
+
+```ts
+// dsh-agent/src/model-selection.ts
+select(selection) {
+  if (sameModelSelection(this.recordedSelection(), selection)) return   // ← 静默 no-op
+  this.session.append('model/selection', ...)
+}
+```
+
+所以**「投影为空」不等于「没有抽签」**：权重集中在一档时，抽签一直在发生，日志却一条都没有。
+`payload.ts#preferHits` 因此在投影为空时回退到内存计数器。
+
+**不要**为了补记这种情况而自己 `session.append('model/selection', ...)`：
+- 在 `step/end` 的发布过程中 append 会抛 `session append cannot reenter while another append is being published`
+- 借用 `selfSelection` 标记会让下一次真实的手动选档被误认成插件自己的写入
+
+### 3c. 「一步一签」的键必须来自宿主
+
+`agent/inbox/claimed` 的 payload 是 `{ message, turn }`，**没有 `step`**（`inbox.ts:111`）。
+只有 `step/start` / `step/end` 带真实 `{ turn, step }`。曾用编造的 `turn:0` 做去重键，
+结果第一步被抽两次 / 后续重复 claim 不设防。**不要编造宿主事件的字段。**
+
 ### 4. 抽签时点不能挪到 `agent/pre-step`
 
 `dsh-agent-loop` 在私有 `preStep()` 的**开头**读 `agent.model.current()`，之后才分发 `agent/pre-step`。写在瀑布里 = 影响**下一步**，当步不变。
@@ -252,6 +275,18 @@ llm.resolveModelInfo(provider, model).reasoning.efforts
 
 改完源码必须先 `node build.mjs` 再 `node --test`。Node 不能直接 import `.tsx`。
 
+### 12. 桩比宿主宽松，测试就失去了意义
+
+`test/index.test.js` 的假 session 曾是 `append: (type, data) => appended.push(...)`，永远不抛。
+真实宿主在发布期间 append 会抛重入错误 —— 于是「修复」在测试里通过、在线上被 `catch` 吞掉。
+**涉及宿主契约的测试必须复现宿主的拒绝行为**，或者用真实 `Context` / `Session`。
+
+### 13. 纯重构 commit 不许混入语义变更
+
+`7506354` / `1ecd83d` 合计改动 80 个文件，message 写「no behaviour change」，
+但其中包含「49 个符号去掉 export」这类导出语义变更。之后任何 bug 的 bisect 都落在一个
+「几百行看不出差异」的 commit 上，只能靠人肉读代码 —— 这直接助长了「猜」。
+
 ---
 
 ## 6. 开发与验证
@@ -262,7 +297,8 @@ node node_modules/typescript/bin/tsc -p tsconfig.json --noEmit
 node --test test/*.test.js                            # 必须先 build
 ```
 
-当前基线：**typecheck 0 错、128 个测试全过**。任何改动都要保持这个基线。
+当前基线（2026-12-10 12:20 实测）：**typecheck 0 错、131 个测试全过**。任何改动都要保持这个基线。
+但注意 trap 12：测试全过只说明桩允许的行为成立，不说明宿主也允许。
 
 类型 shim 在 `types/shims.d.ts` 手写（没有 `@types/node`，因为浏览器 bundle 与 `src/` 共用）。要用新的 Node API 需要先在 shim 里声明。
 

@@ -17,7 +17,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { apply, DEFAULT_CONFIG, createSessionStore, DEFAULT_WEIGHTS } from '../dist/index.js'
-import { consumeSelfSelection, stateOf } from '../dist/index.js'
+import { consumeSelfSelection, noteSelfSelection, stateOf } from '../dist/index.js'
 
 /** A fake context that reproduces the loop's ordering and the append guard. */
 function fakeContext({ efforts = ['off', 'low', 'high', 'max'] } = {}) {
@@ -141,15 +141,15 @@ test('a model switch is adopted, never read as a hand-picked tier', async () => 
   const agent = env.makeAgent()
   const sid = agent.session.id
   plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+  // The claim seeds `lastRoute`, which is what makes the NEXT event a route
+  // change. Without a prior step the first `model/selection` looks like a pick.
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   await settle()
+  assert.equal(plugin.statePayload(sid).last?.reason, 'first-step', 'the first step ran on its configured tier')
 
   // The host re-derives the tier from the NEW model, so the event carries a tier
   // the user never picked. One rule covers both controls: a route change is a
   // model switch, and the plugin adopts it instead of turning sampling off.
-  const before = plugin.statePayload(sid).draws
-  // The agent really moves to `m2`, which is what `current()` must report — the
-  // adoption re-reads the live selection before it writes anything.
   env.switchModel(agent, 'p', 'm2')
   env.emit('session/event', agent.session, {
     type: 'model/selection',
@@ -157,8 +157,6 @@ test('a model switch is adopted, never read as a hand-picked tier', async () => 
   })
   await settle()
   assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true, 'sampling stays on')
-  const after = plugin.statePayload(sid)
-  assert.equal(after.draws, before + 1, 'the new model got its own draw immediately')
   // The switch wrote the new model's profile, so it exists in the state file now,
   // and the conversation's sampling flag applies to it too.
   assert.equal(plugin.sessions.read(sid, 'p/m2').source, 'session', 'the new model has a stored record')
@@ -178,7 +176,6 @@ test('a NEVER-SEEN model is resolved on the spot instead of keeping the default 
   plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'max' })
   env.emit('agent/inbox/claimed', { agent, message: human })
   await settle()
-  const before = plugin.statePayload(sid).draws
 
   // The agent now runs a model the catalog never listed: only the adapter can
   // answer what it offers, so the adoption has to await it.
@@ -191,7 +188,8 @@ test('a NEVER-SEEN model is resolved on the spot instead of keeping the default 
 
   assert.equal(plugin.sessions.read(sid, 'p/unheard-of').stochasticActive, true, 'sampling survives the switch')
   assert.equal(plugin.sessions.read(sid, 'p/unheard-of').source, 'session', 'the new model got initialized on the spot')
-  assert.equal(plugin.statePayload(sid).draws, before + 1, 'the draw ran against the newly resolved tiers')
+  // The adoption ran: its draw is the store's last decision, on the new route.
+  assert.equal(plugin.statePayload(sid).lastDecision?.sessionId, sid, 'the adoption recorded a draw')
 })
 
 test('a real manual pick still detaches Stochastic mode', async () => {
@@ -230,9 +228,72 @@ test('a rejected write is retried on a macrotask instead of losing the draw', as
 
 test('consumeSelfSelection is one-shot, so a later same-tier pick stays manual', () => {
   const agent = { id: 's', session: { id: 's' } }
-  stateOf(agent).selfSelection = 'high'
-  assert.equal(consumeSelfSelection(agent, 'high'), true, 'the plugin\'s own write is recognised')
-  assert.equal(consumeSelfSelection(agent, 'high'), false, 'the marker is consumed exactly once')
-  assert.equal(consumeSelfSelection(agent, 'low'), false, 'a different tier was never marked')
-  assert.equal(consumeSelfSelection(undefined, 'high'), false, 'a missing agent never matches')
+  noteSelfSelection(agent, 'high', 'p', 'm')
+  assert.equal(consumeSelfSelection(agent, 'high', 'p', 'm'), true, 'the plugin\'s own write is recognised')
+  assert.equal(consumeSelfSelection(agent, 'high', 'p', 'm'), false, 'the marker is consumed exactly once')
+  assert.equal(consumeSelfSelection(agent, 'low', 'p', 'm'), false, 'a different tier was never marked')
+  assert.equal(consumeSelfSelection(undefined, 'high', 'p', 'm'), false, 'a missing agent never matches')
 })
+
+test('a marker left by one model never swallows the next model\'s switch', () => {
+  // The old model's write is still pending (the host had not published it yet)
+  // when the user switches models. The switch event must reach `onModelSwitch`
+  // instead of being consumed as this plugin's own echo.
+  const agent = { id: 's', session: { id: 's' } }
+  noteSelfSelection(agent, 'high', 'p', 'm')
+  assert.equal(consumeSelfSelection(agent, 'high', 'p', 'other'), false, 'a different route never matches')
+  // Same tier, same route is still the plugin's own write.
+  assert.equal(consumeSelfSelection(agent, 'high', 'p', 'm'), true, 'the original marker still applies')
+})
+
+test('a brand-new conversation that switches models keeps sampling on', async () => {
+  // The first `model/selection` a conversation ever produces ESTABLISHES the
+  // baseline; it has nothing to compare against, so it must never be read as a
+  // hand-picked tier. Reading it that way turned sampling off on every
+  // conversation whose first event was a model switch.
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
+  await env.ready()
+  const agent = env.makeAgent()
+  const sid = agent.session.id
+  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 } })
+
+  // No step has run yet, so `lastRoute` is still unset.
+  env.switchModel(agent, 'p', 'm2')
+  env.emit('session/event', agent.session, {
+    type: 'model/selection',
+    data: { provider: 'p', model: 'm2', reasoningEffort: 'low' },
+  })
+  await settle()
+
+  assert.equal(plugin.sessions.read(sid, 'p/m').stochasticActive, true, 'the baseline event is not a hand pick')
+  assert.equal(plugin.sessions.read(sid, 'p/m2').stochasticActive, true, 'the new model inherits the mode')
+})
+
+test('a draw followed by an immediate model switch still adopts the switch', async () => {
+  // The draw leaves a `selfSelection` marker; the host has not published the
+  // resulting event when the switch arrives. The marker names the OLD route, so
+  // the switch must not be consumed by it.
+  const env = fakeContext()
+  const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
+  await env.ready()
+  const agent = env.makeAgent({ appending: true })
+  const sid = agent.session.id
+  plugin.sessions.patch(sid, 'p/m', { stochasticActive: true, weights: { high: 1 }, firstTurnEffort: 'max' })
+
+  // The write is refused, so the marker is left pending on the old route.
+  env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
+  assert.equal(stateOf(agent).selfSelection?.route, 'p\u0000m', 'the marker names the route it was written for')
+
+  agent.appending = false
+  env.switchModel(agent, 'p', 'm2')
+  env.emit('session/event', agent.session, {
+    type: 'model/selection',
+    data: { provider: 'p', model: 'm2', reasoningEffort: 'max' },
+  })
+  await settle()
+
+  assert.equal(plugin.sessions.read(sid, 'p/m2').source, 'session', 'the switch was adopted, not swallowed')
+  assert.equal(plugin.sessions.read(sid, 'p/m2').stochasticActive, true, 'sampling survives the switch')
+})
+

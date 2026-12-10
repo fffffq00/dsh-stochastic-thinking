@@ -15,6 +15,7 @@ import { StochasticDock } from './ComposerDockBadge.tsx'
 import { ModelLabel } from './ModelLabel.tsx'
 import { ModelSeat } from './seat/ModelSeat.tsx'
 import type { SeatProps } from './seat/session.ts'
+import type { UseProjectionLike } from './hooks.ts'
 import { identityText, type Translate } from './display.ts'
 
 /** Every slot name this plugin renders, including the seat it takes over. */
@@ -39,6 +40,8 @@ export type SlotName = typeof SLOTS[number]
 
 type MountProps = SeatProps & {
   t?: Translate
+  /** Injected by the host into a session-scoped slot; absent on older hosts. */
+  useProjection?: UseProjectionLike
   /** Router only: `renderSlot` when the host offers it. */
   renderSlot?: (name: string, owner?: Record<string, unknown>) => React.ReactNode
   /** Router only: the slot this occurrence renders. */

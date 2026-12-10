@@ -6,7 +6,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 
-import type { SessionTierHits, StatePayload } from '../shared/types.ts'
+import type { StatePayload } from '../shared/types.ts'
 import { normalizeWeights, normalizeWeightsOver, leastTier, drawWeighted } from '../shared/math.ts'
 import { Config, DEFAULT_CONFIG, DEFAULT_MAX_MODELS, DEFAULT_MAX_SESSIONS_PER_MODEL, mountSettingsBridge, normalizeConfig, positiveInt, type PluginConfig, type SettingsHost } from './config.ts'
 import { capabilityKey, createCapabilityTable, isThinkingOff, resolveEffort, syncThinkingExtension, type CapabilityTable, type LlmService } from './effort.ts'
@@ -18,9 +18,9 @@ import { createSessionStore, modelKeyOf } from './store.ts'
 import { resolveProfile } from './profile.ts'
 import type { SessionPatch, SessionStore } from './store.ts'
 import { createController, sessionIdOf } from './controller.ts'
-import { applyHitEvent, emptyHitState, hitStateSchema, hitsOfProjection, PROJECTION_KEY, type HitState } from './hits.ts'
+import { hitProjection } from './hits.ts'
 import type { LiveAgent, StepController } from './controller.ts'
-import { STATE_KEY, claimDraw, consumeSelfSelection, handleSessionEvent, hasNonZeroExit, isHumanMessage, isToolFailure, manualEffortOf, noteAppliedEffort, noteManualEffort, noteSelection, stateOf } from './session-state.ts'
+import { STATE_KEY, claimDraw, consumeSelfSelection, handleSessionEvent, hasNonZeroExit, isHumanMessage, isToolFailure, manualEffortOf, noteAppliedEffort, noteManualEffort, noteSelection, noteSelfSelection, stateOf } from './session-state.ts'
 import type { AgentState } from './session-state.ts'
 import { createAgentLookup, registerAgentHooks, registerStreamHook } from './hooks.ts'
 import { forward, forwardProduced, isChunkStream } from './stream.ts'
@@ -97,18 +97,9 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
   }
   // The plugin persists every tier it applies as a `model/selection` event, so a
   // projection over that event keeps the counts across a restart without any
-  // plugin-owned record being written.
-  let hits: { stateOf(session: unknown): unknown } | undefined
-  // Undefined while the projection is unregistered: `buildStatePayload` then
-  // falls back to the store's in-memory counters.
-  const hitsOfSession = (sessionId: string, session: unknown): SessionTierHits | undefined => {
-    if (hits === undefined || session === undefined || session === null) return undefined
-    try {
-      return hitsOfProjection(sessionId, hits.stateOf(session) as HitState)
-    } catch {
-      return undefined
-    }
-  }
+  // plugin-owned record being written. The unit carries a `wire` block, so the
+  // client reads the counts from the session baseline and the live push instead of
+  // the server reading the projection back per request.
   const controller = createController({
     config,
     sessions,
@@ -116,7 +107,6 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     capabilities,
     log,
     agentOf: lookupAgent,
-    hitsOfSession,
     // Every user edit is written through to the state file, debounced.
     persist: () => durable.save(),
   })
@@ -170,16 +160,11 @@ export function apply(ctx: Context, rawConfig: unknown): PluginRuntime {
     const register = registry?.register
     if (typeof register !== 'function') return
     void Promise.resolve()
-      .then(() => register.call(registry, {
-        key: PROJECTION_KEY,
-        stateSchema: hitStateSchema,
-        init: () => emptyHitState(),
-        apply: applyHitEvent,
-        stateVersion: 1,
-      }))
-      .then((handle) => {
-        hits = handle as { stateOf(session: unknown): unknown }
-      })
+      // The host's `ProjectionDefinition` types `wire` as `never` for keys outside
+      // its `SessionProjectionMap`; `acquire()` does not check the key at runtime
+      // and the client declares the entry itself, so the assertion is what makes
+      // the plugin's own key registrable.
+      .then(() => register.call(registry, hitProjection as never))
       .catch((error: unknown) => {
         log(`${LOG_PREFIX} could not register the hit projection: ${String((error as Error)?.message ?? error)}`)
       })
@@ -222,14 +207,13 @@ export { resolveEffort, isThinkingOff, syncThinkingExtension, capabilityKey, cre
 export type { CapabilityTable, LlmService }
 export { forward, forwardProduced, isChunkStream }
 export type { ChunkStream }
-export { STATE_KEY, stateOf, consumeSelfSelection, claimDraw, manualEffortOf, noteManualEffort, noteAppliedEffort, noteSelection }
+export { STATE_KEY, stateOf, consumeSelfSelection, noteSelfSelection, claimDraw, manualEffortOf, noteManualEffort, noteAppliedEffort, noteSelection }
 export { handleSessionEvent, isToolFailure, isHumanMessage, hasNonZeroExit }
 export { createSessionStore, createController, sessionIdOf, registerRoutes, modelKeyOf, resolveProfile }
 export { createPersistence, restorePersistence, loadState, parseState, writeStateNow, emptyState, statePath, dshHome, FILE_NAME, DEBOUNCE_MS, applyLimits } from './persistence.ts'
 export type { StateFile, StateLimits, LoadResult, Persistence } from './persistence.ts'
 export { createAgentLookup, registerAgentHooks, registerStreamHook }
 export { buildStatePayload, buildStatsPayload } from './payload.ts'
-export { PROJECTION_KEY, applyHitEvent, emptyHitState, hitStateSchema, hitsOfProjection } from './hits.ts'
-export { hitsOfCounters } from './runtime.ts'
+export { PROJECTION_KEY, applyHitEvent, emptyHitState, hitStateSchema, hitsOfProjection, hitProjection, hitViewSchema } from './hits.ts'
 export type { ControllerDeps } from './controller.ts'
-export type { HitModelState, HitState } from './hits.ts'
+export type { HitModelState, HitState, HitModelView, HitView } from './hits.ts'

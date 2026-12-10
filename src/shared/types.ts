@@ -92,7 +92,8 @@ export interface SessionMode {
   toolErrorEffort: TierId
 }
 
-interface LastDraw {
+/** The draw a conversation last made, as the badge and the dock print it. */
+export interface LastDraw {
   effort: TierId | null
   reason: DecisionReason | null
   roll: number | null
@@ -113,10 +114,6 @@ export interface SessionEntry {
   /** The session holds an explicit override instead of the config defaults. */
   overridden: boolean
   source: ProfileSource
-  lastEffort: TierId | null
-  lastReason: DecisionReason | null
-  lastRoll: number | null
-  draws: number
 }
 
 /**
@@ -217,15 +214,10 @@ export interface StatePayload {
   offered: TierId[]
   fallback: boolean
   tiers: TierRow[]
+  /** The draw this conversation last made; null when it has not drawn yet. */
   last: LastDraw | null
-  draws: number
   stats: StatsSnapshot
   lastDecision: LastDecision | null
-  /**
-   * Ordered most recently used first, so the badge's popover shows the current
-   * model on top and can stop there when the conversation only ever used one.
-   */
-  hits: SessionTierHits
 }
 
 export interface StatsPayload {

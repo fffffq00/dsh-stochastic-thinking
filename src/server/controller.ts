@@ -8,7 +8,7 @@
  * moments that precede that read are used instead (see `hooks.ts`).
  */
 
-import { LOG_PREFIX, type LastDecision, type SessionTierHits, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
+import { LOG_PREFIX, type LastDecision, type StatePayload, type StatsSnapshot, type TierId } from '../shared/types.ts'
 import { manualEffortOf, noteSelection, stateOf } from './session-state.ts'
 import type { CapabilityTable } from './effort.ts'
 import { resolveEffort } from './effort.ts'
@@ -41,12 +41,6 @@ export interface ControllerDeps {
   agentOf(sessionId: string): LiveAgent | undefined
   /** Write-through hook; omitted by tests and hosts without a home directory. */
   persist?(sessionId: string, modelKey: string): void
-  /**
-   * Folded from the session log by a projection: reading the log is the only way
-   * the counts survive a restart. Undefined while the projection is unregistered,
-   * in which case the in-memory counters answer.
-   */
-  hitsOfSession?(sessionId: string, session: unknown): SessionTierHits | undefined
 }
 
 export interface StepController {
@@ -98,7 +92,6 @@ export function createController(deps: ControllerDeps): StepController {
     const applied = resolveEffort(wanted, offered)
 
     stats.record(decision)
-    sessions.patch(sessionId, modelKey, { record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll } })
     // "Use it or lose it": a draw refreshes the recency of the model node and of
     // this conversation's record, so the size limits evict what is genuinely idle.
     sessions.touch(sessionId, modelKey)
@@ -168,6 +161,17 @@ export function createController(deps: ControllerDeps): StepController {
       record: { effort: applied ?? null, reason: decision.reason, roll: decision.roll },
     })
     sessions.touch(sessionId, modelKey)
+    // The adoption is a draw like any other, so the badge must name it.
+    sessions.remember({
+      mode: 'stochastic',
+      sessionId,
+      think: decision.think,
+      reason: decision.reason,
+      roll: decision.roll,
+      effort: applied ?? null,
+      sampled: decision.sampled ?? null,
+      probability: typeof decision.probability === 'number' ? decision.probability : null,
+    })
     deps.log(`${LOG_PREFIX} adopted model switch to ${modelKey}: ${decision.reason} -> ${applied ?? 'off'}`)
     applySelection(agent, current, applied, (message) => {
       deps.log(`${LOG_PREFIX} could not apply effort ${applied} after a model switch: ${message}`)

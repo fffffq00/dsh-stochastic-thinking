@@ -9,14 +9,14 @@
  */
 
 import { normalizeWeightsOver } from '../shared/math.ts'
-import type { LastDecision, SessionTierHits, StatePayload, StatsSnapshot, TierId } from '../shared/types.ts'
+import type { LastDecision, LastDraw, StatePayload, StatsSnapshot, TierId } from '../shared/types.ts'
 import type { StatsRecorder } from './log.ts'
 import { modelKeyOf, type SessionStore } from './store.ts'
 import type { ControllerDeps } from './controller.ts'
 
 type StatePayloadDeps = Pick<
   ControllerDeps,
-  'config' | 'sessions' | 'stats' | 'capabilities' | 'agentOf' | 'hitsOfSession'
+  'config' | 'sessions' | 'stats' | 'capabilities' | 'agentOf'
 >
 
 export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): StatePayload {
@@ -61,36 +61,26 @@ export function buildStatePayload(deps: StatePayloadDeps, sessionId: string): St
     offered: tiers,
     fallback: normalized?.fallback === true,
     tiers: rows,
-    last: entry.lastEffort === null
-      ? null
-      : { effort: entry.lastEffort, reason: entry.lastReason, roll: entry.lastRoll },
-    draws: entry.draws,
+    // The step just decided, folded from the store's last decision instead of a
+    // per-conversation counter: the badge names the tier THIS step will run at.
+    last: lastOf(sessions.lastDecision(), sessionId),
     stats: stats.snapshot(),
     lastDecision: sessions.lastDecision(),
-    // The projection is the durable source (it replays the log on resume); the
-    // in-memory counters cover the window before it registers and a host with
-    // no projection service.
-    //
-    // An empty projection falls back too: it folds `model/selection`, and a host
-    // that predates the unchanged-draw append would report no models for a
-    // conversation that did draw. Reading that as "no draws yet" hides a working
-    // session, so the counters answer instead.
-    hits: preferHits(deps.hitsOfSession?.(sessionId, agent?.session), sessions.hits(sessionId)),
   }
-}
-
-/** The projection when it has any model, otherwise the in-memory counters. */
-function preferHits(
-  projected: SessionTierHits | undefined,
-  counted: SessionTierHits,
-): SessionTierHits {
-  if (projected !== undefined && projected.models.length > 0) return projected
-  return counted.models.length > 0 ? counted : projected ?? counted
 }
 
 /** Assemble the draw statistics the `/stats` route serves. */
 export function buildStatsPayload(stats: StatsRecorder, sessions: SessionStore): StatsSnapshot & { lastDecision: LastDecision | null } {
   return { ...stats.snapshot(), lastDecision: sessions.lastDecision() }
+}
+
+/**
+ * The draw this conversation last made, or null when the store's last decision
+ * belongs to another conversation (the store keeps ONE, plugin-wide).
+ */
+function lastOf(decision: LastDecision | null, sessionId: string): LastDraw | null {
+  if (decision === null || decision.sessionId !== sessionId) return null
+  return { effort: decision.effort, reason: decision.reason, roll: decision.roll }
 }
 
 /** The last decision and draw counters the stats card prints. */

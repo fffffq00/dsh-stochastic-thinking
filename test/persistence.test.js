@@ -263,8 +263,9 @@ test('a draw is not a preference: it never creates a stored record', () => {
   const store = createSessionStore()
   store.patch('s1', 'p/m', { record: { effort: 'high', reason: 'sample', roll: 0.4 } })
   assert.deepEqual(store.modelNodes(), {}, 'a draw writes no model node')
-  assert.equal(store.read('s1', 'p/m').draws, 1, 'the counter still moved')
-  assert.equal(store.read('s1', 'p/m').lastEffort, 'high')
+  // The store keeps profiles only: draw statistics fold the session log instead
+  // (see `hits.ts`), so nothing is counted here.
+  assert.equal(store.read('s1', 'p/m').source, 'init')
 })
 
 test('a conversation without its own record reads the model default', () => {

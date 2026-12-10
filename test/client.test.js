@@ -176,7 +176,6 @@ function stateData(overrides = {}) {
       { tier: 'max', weight: 0.05, probability: 0.05, percent: 5 },
     ],
     last: null,
-    draws: 0,
     stats: { draws: 0, think: 0, skip: 0, hitRate: null, reasons: {}, tiers: {} },
     lastDecision: null,
     ...overrides,
@@ -302,4 +301,104 @@ test('the panel row math normalizes over the offered efforts', () => {
   assert.deepEqual(rows.map((row) => row.tier), ['minimal', 'low', 'high', 'max'])
   assert.equal(rows[2].percent, 100)
   assert.equal(rows[0].percent, 0)
+})
+
+// ---------------------------------------------------------------------------
+// The hit breakdown arrives on the projection wire, not on /state
+// ---------------------------------------------------------------------------
+
+/** A `useProjection` stand-in that answers one key, like the host's reader. */
+function projectionReturning(value) {
+  const calls = []
+  const read = (key) => { calls.push(key); return value }
+  read.calls = calls
+  return read
+}
+
+/** Render the popover with a given projection value. */
+function renderHits(projected, props = {}) {
+  const useProjection = projectionReturning(projected)
+  prime(stateData({ stochasticActive: true }))
+  const html = render(components.StochasticBadge, {
+    sessionId: 'session-1',
+    useProjection,
+    ...props,
+  })
+  return { html, useProjection }
+}
+
+test('the dock reads the hit breakdown from the projection key', () => {
+  prime()
+  const { useProjection } = renderHits({ models: [{ modelKey: 'p/m', tiers: { high: 2 } }] })
+  assert.deepEqual(useProjection.calls, ['dshStochasticThinking'], 'the reader is asked for the plugin key')
+})
+
+test('a projection value renders one group per model, heaviest tier first', () => {
+  prime()
+  const html = render(components.HitBreakdown, {
+    hits: {
+      sessionId: 'session-1',
+      models: [
+        { modelKey: 'p/alpha', tiers: { high: 5, low: 1 }, draws: 6 },
+        { modelKey: 'p/beta', tiers: { max: 2 }, draws: 2 },
+      ],
+    },
+  })
+  assert.ok(html.includes('>alpha<'), 'the provider prefix is stripped from the visible label')
+  assert.ok(html.includes('>beta<'))
+  assert.ok(html.indexOf('high') < html.indexOf('low'), 'heaviest tier first')
+})
+
+test('no projection value renders the empty state instead of crashing', () => {
+  prime(stateData({ stochasticActive: true }))
+  const { html } = renderHits(undefined)
+  assert.ok(html.includes('No draw yet'), `an absent capability reads as no draws, got ${html}`)
+})
+
+test('a host that injects no reader renders the empty state', () => {
+  prime(stateData({ stochasticActive: true }))
+  // `useProjection` is optional: tests and older hosts do not provide it.
+  const html = render(components.StochasticBadge, { sessionId: 'session-1' })
+  assert.ok(html.includes('No draw yet'), 'a missing reader must not throw')
+})
+
+test('a malformed projection value degrades to the empty state', () => {
+  prime(stateData({ stochasticActive: true }))
+  const cases = [
+    { models: 'nope' },
+    { models: [null, 7, { modelKey: 5 }] },
+    { models: [{ modelKey: 'p/m', tiers: 'nope' }] },
+    { models: [{ modelKey: 'p/m', tiers: { high: 'x', low: Infinity } }] },
+  ]
+  for (const projected of cases) {
+    const html = render(components.StochasticBadge, { sessionId: 'session-1', useProjection: projectionReturning(projected) })
+    assert.ok(html.includes('No draw yet'), `junk ${JSON.stringify(projected)} must not crash or invent counts`)
+  }
+})
+
+test('a tier count that is not a positive finite number is dropped, not printed', () => {
+  prime(stateData({ stochasticActive: true }))
+  // `useHits` is a hook, so exercise the same normalisation through the panel it
+  // feeds: `tierHitRows` keeps only the counts the projection validated.
+  const html = render(components.HitBreakdown, {
+    hits: {
+      sessionId: 'session-1',
+      models: [{ modelKey: 'p/m', tiers: { high: 3 }, draws: 3 }],
+    },
+  })
+  assert.ok(html.includes('high'), 'the valid tier is shown')
+  assert.ok(!html.includes('bogus') && !html.includes('inf'), 'unusable counts never reach the DOM')
+})
+
+test('the projection value does not need /state to carry hits', () => {
+  // The payload the badge reads for its on/off state deliberately has no `hits`:
+  // the breakdown lives on the wire so a cold-opened session shows it immediately.
+  const payload = stateData({ stochasticActive: true })
+  assert.equal('hits' in payload, false, 'the fixture models the real payload shape')
+  prime(payload)
+  const html = render(components.StochasticBadge, {
+    sessionId: 'session-1',
+    useProjection: projectionReturning({ models: [{ modelKey: 'p/m', tiers: { high: 4 } }] }),
+  })
+  assert.ok(html.includes('dsh-st-badge'), 'the badge renders from /state alone')
 })

@@ -5,13 +5,15 @@
  */
 
 import * as React from 'react'
-import type { StatePayload } from '../shared/types.ts'
+import type { SessionTierHits, StatePayload } from '../shared/types.ts'
 import { dockText, identityText, tierHitRows, type Translate } from './display.ts'
-import { useSessionState, sessionIdOf, type SlotProps } from './hooks.ts'
+import { useHits, useSessionState, sessionIdOf, type SlotProps, type UseProjectionLike } from './hooks.ts'
 
 interface BadgeProps extends SlotProps {
   data?: StatePayload | null
   t?: Translate
+  /** The host's projection reader; the hit breakdown comes from it, not `/state`. */
+  useProjection?: UseProjectionLike
 }
 
 interface DockProps extends BadgeProps {
@@ -20,13 +22,13 @@ interface DockProps extends BadgeProps {
 
 /** One block per model, most recently used first — never one for an unused model. */
 export function HitBreakdown(props: {
-  data: StatePayload
+  hits: SessionTierHits
   t: Translate
   /** Lets the badge treat the popover as "inside" when deciding to dismiss. */
   panelRef?: React.MutableRefObject<HTMLDivElement | null>
 }): React.ReactElement {
-  const { data, t, panelRef } = props
-  const groups = tierHitRows(data.hits)
+  const { hits, t, panelRef } = props
+  const groups = tierHitRows(hits)
   if (groups.length === 0) {
     return <div className="dsh-st-hits" data-stochastic-thinking="hits" ref={(node) => { if (panelRef !== undefined) panelRef.current = node }}><div className="dsh-st-seat-empty">{t('st.noDraw')}</div></div>
   }
@@ -94,6 +96,8 @@ export function StochasticBadge(props: BadgeProps): React.ReactElement | null {
   const sessionId = sessionIdOf(props)
   const entry = useSessionState(sessionId, props.data === undefined)
   const data = props.data ?? entry?.data ?? null
+  // Above the early return: the hooks must run in the same order on every render.
+  const hits = useHits(props.useProjection, sessionId)
   const t = props.t ?? identityText
   const [open, setOpen] = React.useState(false)
   const rootRef = React.useRef<HTMLSpanElement | null>(null) as React.MutableRefObject<HTMLSpanElement | null>
@@ -118,7 +122,7 @@ export function StochasticBadge(props: BadgeProps): React.ReactElement | null {
       >
         <span>{dockText(t, data)}</span>
       </button>
-      {open ? <HitBreakdown data={data} t={t} panelRef={panelRef} /> : null}
+      {open ? <HitBreakdown hits={hits} t={t} panelRef={panelRef} /> : null}
     </span>
   )
 }
@@ -131,7 +135,7 @@ export function StochasticDock(props: DockProps): React.ReactElement {
       {typeof props.renderSlot === 'function'
         ? (props.renderSlot('conversation.composer.dock') as React.ReactNode)
         : null}
-      <StochasticBadge sessionId={props.sessionId} session={props.session} ctx={props.ctx} t={t} />
+      <StochasticBadge sessionId={props.sessionId} session={props.session} ctx={props.ctx} useProjection={props.useProjection} t={t} />
     </div>
   )
 }

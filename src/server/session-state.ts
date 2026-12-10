@@ -16,11 +16,17 @@ import { hasNonZeroExit, isToolFailure, isHumanMessage } from './tool.ts'
 import { asObject } from './objects.ts'
 import { agentSessionIdOf } from '../shared/ids.ts'
 
+/** The plugin's own pending write: which tier it wrote, and on which route. */
+export interface SelfSelection {
+  effort: string
+  route: string
+}
+
 /** Bookkeeping carried on the live agent object between its steps. */
 export interface AgentState {
   toolError: boolean
   /** The effort this plugin just wrote into the model selection. */
-  selfSelection: string | null
+  selfSelection: SelfSelection | null
   /** The effort the USER picked by hand, which caps what the sampler may apply. */
   manualEffort?: string | null
   appliedEffort?: string | null
@@ -31,6 +37,11 @@ export interface AgentState {
 }
 
 export const STATE_KEY = Symbol.for('dsh-stochastic-thinking/state')
+
+/** `provider\0model` — the identity a selection event and a marker must share. */
+function routeOf(provider: unknown, model: unknown): string {
+  return `${typeof provider === 'string' ? provider : ''}\u0000${typeof model === 'string' ? model : ''}`
+}
 
 export function stateOf(agent: unknown): AgentState {
   if (agent === undefined || agent === null) return { toolError: false, selfSelection: null }
@@ -48,11 +59,34 @@ export function stateOf(agent: unknown): AgentState {
   return state
 }
 
-/** Whether a `model/selection` event is this plugin's own write (one-shot). */
-export function consumeSelfSelection(agent: unknown, effort: unknown): boolean {
+/**
+ * Remember the write this plugin is about to make, bound to the route it is made
+ * for. An absent effort clears the marker (a refused or abandoned write).
+ */
+export function noteSelfSelection(agent: unknown, effort: unknown, provider?: unknown, model?: unknown): void {
+  stateOf(agent).selfSelection = typeof effort === 'string' && effort !== ''
+    ? { effort, route: routeOf(provider, model) }
+    : null
+}
+
+/**
+ * Whether a `model/selection` event is this plugin's own write (one-shot).
+ *
+ * The marker names the route as well as the tier: after a model switch the old
+ * model's marker can no longer describe what arrives, so it must not swallow the
+ * switch — that would drop the `onModelSwitch` notice and the new model's draw.
+ */
+export function consumeSelfSelection(
+  agent: unknown,
+  effort: unknown,
+  provider?: unknown,
+  model?: unknown,
+): boolean {
   if (typeof effort !== 'string') return false
   const state = stateOf(agent)
-  if (state.selfSelection !== effort) return false
+  const marker = state.selfSelection
+  if (marker === null || marker === undefined) return false
+  if (marker.effort !== effort || marker.route !== routeOf(provider, model)) return false
   state.selfSelection = null
   return true
 }
@@ -154,16 +188,22 @@ export function handleSessionEvent(
     const route = `${provider}\u0000${model}`
     const state = stateOf(agent)
     const previousRoute = state.lastRoute
-    const routeChanged = previousRoute !== undefined && previousRoute !== null && previousRoute !== route
     state.lastRoute = route
     state.lastEffort = typeof effort === 'string' ? effort : null
     const id = sessionIdOf(agent)
 
-    // The plugin's own writes only record what they applied.
-    if (typeof effort === 'string' && consumeSelfSelection(agent, effort)) {
+    // The plugin's own writes only record what they applied. The marker is bound
+    // to the route it was written for, so a switch to another model cannot be
+    // swallowed by a marker the previous model left behind.
+    if (typeof effort === 'string' && consumeSelfSelection(agent, effort, provider, model)) {
       noteAppliedEffort(agent, effort)
       return
     }
+
+    // First observation of a conversation: this ESTABLISHES the baseline, it has
+    // nothing to compare against. Reading it as a hand pick is what turned
+    // sampling off on a new conversation whose first event was a model switch.
+    if (previousRoute === undefined || previousRoute === null) return
 
     // ONE rule for both controls, because the two controls are separate:
     //
@@ -174,7 +214,7 @@ export function handleSessionEvent(
     //    the tier fell back to a fixed one.
     //  - the ROUTE is unchanged and the EFFORT changed → the user picked a tier
     //    in the stock selector, which is the original "stop sampling" signal.
-    if (routeChanged) {
+    if (previousRoute !== route) {
       if (id !== '') deps.onModelSwitch?.(id, `${provider}/${model}`)
       return
     }

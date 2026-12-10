@@ -363,21 +363,24 @@ test('apply() draws at most once for the same step identity', async () => {
   const agent = env.makeAgent()
   configure(plugin, agent, { stochasticActive: true, weights: { low: 1, max: 1 } })
 
-  // `draws` counts every draw. `select` is not a usable probe: a draw that
-  // repeats the tier already in force writes nothing.
+  // The store's last decision names the step that was just decided: that is the
+  // only draw record the server keeps now that the counters are gone.
+  const drewFor = () => plugin.statePayload(agent.session.id).last
   env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
   const afterFirst = agent.model.current().reasoningEffort
-  assert.equal(plugin.statePayload(agent.session.id).draws, 1, 'the step drew exactly once')
+  assert.ok(drewFor() !== null, 'the step drew exactly once')
 
   // The host may report the same finished step again; that must not redraw.
+  const first = drewFor()
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
-  assert.equal(plugin.statePayload(agent.session.id).draws, 1, 'a repeated step/end for the same step does not draw again')
+  assert.deepEqual(drewFor(), first, 'a repeated step/end for the same step does not draw again')
   assert.equal(agent.model.current().reasoningEffort, afterFirst, 'the selection is unchanged')
 
-  // A genuinely new step draws again.
+  // A genuinely new step draws again, and it is the one the store remembers.
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 2 } })
-  assert.equal(plugin.statePayload(agent.session.id).draws, 2, 'the next step draws on its own')
+  assert.equal(plugin.statePayload(agent.session.id).lastDecision?.sessionId, agent.session.id)
+  assert.equal(plugin.statePayload('another-session').last, null, 'another conversation sees no draw of its own')
 })
 
 test('apply() treats a non-zero exit code as a tool failure', async () => {
@@ -709,48 +712,27 @@ test('the state payload reports normalized percentages and switches the mode', a
   assert.equal(plugin.sessions.read('other-session', 'p/m').weights.max, 0.5)
 })
 
-test('the state payload counts draws that keep the tier already in force', async () => {
+test('the state payload carries no hits: the breakdown is a projection, not a request field', async () => {
   const env = fakeContext()
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
   const agent = env.makeAgent()
-  // One tier only, and the forced first step uses that same tier, so every draw
-  // lands on the effort already in force and no `model/selection` is appended.
-  // `low` is a tier this model advertises, so a weight table naming only it is
-  // used as written; the forced first step picks the same tier.
   configure(plugin, agent, { stochasticActive: true, weights: { low: 1 }, firstTurnEffort: 'low' })
 
   env.emit('session/event', agent.session, { type: 'turn/start', data: { turn: 1 } })
   env.emit('agent/inbox/claimed', { agent, message: human, turn: 1 })
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
 
+  // `/state` used to answer with `hits`, folded from a LIVE AGENT. A historical
+  // session opened cold has no agent, so that answer was empty on first paint and
+  // filled in only after the host loaded the session. The breakdown now travels
+  // on the projection wire, so the request payload must not carry it at all.
   const payload = plugin.statePayload(agent.session.id)
-  assert.equal(payload.draws, 2, 'both steps were decided')
-  const tiers = payload.hits.models.flatMap((model) => Object.keys(model.tiers))
-  assert.deepEqual(tiers, ['low'], 'draws that keep the tier are still reported')
-
-  // The case that actually bit users: the projection IS registered and folds a
-  // log with no `model/selection` in it, so it reports an empty model list.
-  // That must not be taken as "no draws".
-  const empty = { sessionId: agent.session.id, models: [] }
-  const counted = { sessionId: agent.session.id, models: [{ modelKey: 'p/m', tiers: { low: 2 }, draws: 2 }] }
-  const deps = {
-    config: DEFAULT_CONFIG,
-    sessions: { ...plugin.sessions, hits: () => counted },
-    stats: { snapshot: () => ({}) },
-    capabilities: { offered: () => ['off', 'low', 'high', 'max'], resolve: async () => [] },
-    agentOf: () => agent,
-    hitsOfSession: () => empty,
-  }
-  const projected = buildStatePayload(deps, agent.session.id)
-  assert.deepEqual(
-    projected.hits.models.map((model) => model.tiers),
-    [{ low: 2 }],
-    'an empty projection falls back to the counters',
-  )
+  assert.equal('hits' in payload, false, 'the state payload never carries the breakdown')
+  assert.equal(payload.last?.effort, 'low', 'the draw itself is still reported')
 })
 
-test('a draw that keeps the tier still writes a selection event', async () => {
+test('a draw that keeps the tier is still a decision, but writes no event', async () => {
   const env = fakeContext({ efforts: ['low', 'high'] })
   const plugin = apply(env.ctx, { ...DEFAULT_CONFIG, log: false })
   await env.ready()
@@ -763,9 +745,12 @@ test('a draw that keeps the tier still writes a selection event', async () => {
   env.emit('agent/inbox/claimed', { agent, message: injected, turn: 1 })
   env.emit('session/event', agent.session, { type: 'step/end', data: { turn: 1, step: 1 } })
 
+  // The host's `select()` no-ops on an unchanged selection, and the plugin never
+  // appends on its own: writing here would re-enter the append being published.
   const draws = agent.appended.filter((event) => event.type === 'model/selection')
-  assert.ok(draws.length >= 1, 'the unchanged draw was appended to the session log')
-  assert.equal(draws.at(-1).data.reasoningEffort, 'low', 'the appended event names the drawn tier')
+  assert.deepEqual(draws, [], 'the plugin writes no selection event itself')
+  // The decision is still reported, so the badge names what the step ran at.
+  assert.equal(plugin.statePayload(agent.session.id).last?.effort, 'low')
 })
 
 test('the Stochastic log line names the tier and why it was chosen', () => {

@@ -50,6 +50,7 @@ import {
   tiersOf,
 } from '../../src/client/display.ts'
 import { SESSION_QUERY, cancelPendingWrites, stateStore, statsStore, withSession, WRITE_DEBOUNCE_MS } from '../../src/client/api.ts'
+import { useHits } from '../../src/client/hooks.ts'
 import { normalizeWeightsOver } from '../../src/shared/math.ts'
 
 /** The components the slot router renders. */
@@ -85,6 +86,7 @@ export const helpers = {
   cancelPendingWrites,
   WRITE_DEBOUNCE_MS,
   normalizeWeightsOver,
+  useHits,
 }
 
 /** The seat's internal helpers, exercised by the directory tests. */
