@@ -1,30 +1,60 @@
 # dsh-stochastic-thinking
 
-DeepSeek Harness 插件：**按权重随机抽取每一步的思考等级**。
+给 DeepSeek Harness 用的思考档位随机采样插件：**每一步的思考等级按你设定的概率抽签决定**，而不是整个会话固定用一档。
 
-与「固定用一个推理档位」不同，这个插件让每一步的思考等级从一个按模型独立配置的权重表里抽出来。比如把 `low/high/max` 设成 1/1/2，那么四步里大约一步 `low`、一步 `high`、两步 `max` —— 简单步骤不浪费算力，复杂步骤也不会被压到低档。
+简单步骤不必浪费算力，复杂步骤也不会被压到低档；长期看，实际分布会贴近你设定的权重。
 
 ```
 [stochastic-thinking] p=0.10 roll=0.07 -> THINK (high)
 [stochastic-thinking] adopted model switch to tianxun/deepseek-v4.1: sample -> high
 ```
 
-## 核心概念
+---
 
-- **档位（tier）**：模型自己声明的思考等级，如 `off` / `low` / `medium` / `high` / `max`。插件**只从模型真实声明的档位里抽**，绝不凭空发明一个 provider 不认的值。
-- **权重表**：每个模型一张，键是档位名、值是相对权重。只有比例有意义，`{low:1, high:3}` 与 `{low:10, high:30}` 等价。
-- **开关是按会话的**：在一个会话里打开采样，换任何模型都保持打开。权重、首步档位、报错档位则按模型独立保存。
-- **未配置不等于开启**：从未配置过的会话不会被采样，保持你手选的档位。
+## 功能
 
-## 界面
+- **按权重抽签**：给每个思考档位（`off` / `low` / `medium` / `high` / `max`）设一个权重，权重比例就是命中概率。`{low:1, high:3}` 和 `{low:10, high:30}` 完全等价。
+- **只抽模型真的支持的档位**：插件从模型自己声明的档位里抽，不会凭空造一个 provider 不认识的值。
+- **按模型分别配置**：每个模型一套档位和权重，互不干扰。
+- **按会话开关**：在一个会话里开启采样后，这个会话换任何模型都保持开启；其他会话不受影响。
+- **首步必思考 / 工具报错必思考**：可分别指定档位，也可以关掉。新问题的第一步、工具报错后的下一步不会因为抽到低档而掉链子。
+- **实时调权重**：拖动滑块即时生效，右侧显示归一化后的实际百分比。
+- **命中统计**：点击底部状态徽章，查看本次对话里各档位实际被抽中多少次，按模型分组。**重启后仍然保留**。
+- **可选抽签日志**：想核对实际命中率时可以打开。
 
-在输入框的**模型菜单 → 思考模式**里选择 Stochastic，进入二级面板：
+## 安装
 
-- 每个档位一个滑块，右侧显示归一化后的百分比
-- **首步必思考**、**工具报错必思考** 两个档位选择器（选项只来自当前模型支持的档位）
-- 底部显示「本步：high (100%) · sampled」
+```bash
+dsh plugin --profile web add github:fffffq00/dsh-stochastic-thinking
+```
 
-**点击底部那行徽章**会弹出本次对话各思考等级的命中次数，按模型分组、组内按次数从多到少排列：
+安装后重启 DSH 生效。卸载：`dsh plugin --profile web remove dsh-stochastic-thinking`。
+
+## 使用
+
+### 1. 打开采样
+
+在输入框的**模型菜单 → 思考模式**里选择 **Stochastic 多档位采样**。
+
+进入二级面板后可以逐档调整：
+
+- 每个档位一个滑块，右侧是它实际被抽中的百分比
+- **首步档位**：每条新消息的第一步用哪个档位（不想要就选「不强制」）
+- **报错档位**：工具调用报错后，下一步用哪个档位
+- 底部徽章显示当前这一步的结果，例如 `本步：high (100%) · sampled`
+
+### 2. 调权重
+
+把想要的档位往上推即可，百分比会自动重新归一化。
+
+- **全部等分**：一键把所有档位拉平
+- 清空所有权重后，插件会对当前模型支持的所有档位自动等分
+
+改动会立刻作用到这个会话，同时写入该模型的全局默认，**新会话直接继承**。
+
+### 3. 看命中统计
+
+点击底部那行状态徽章，弹出本次对话各档位的命中次数，按模型分组、组内从多到少排列：
 
 ```
 current-model
@@ -35,102 +65,44 @@ another-model
   max       2
 ```
 
-只用一个模型时只显示一个分组。
+只用一个模型时只显示一组。统计写入 DSH 自己的会话日志，所以重启后依然在。
 
-命中统计**重启后保留**：插件不另写记录，而是用一个会话投影折叠宿主本来就会写入的 `model/selection` 事件（每次抽签经由 `agent.model.select()` 必定产生一条）。投影在恢复会话时重放日志，因此计数天然持久。内存计数器只在投影尚未注册时兜底。
+### 4. 关掉采样
 
-## 配置项
+在同一个面板里选回普通档位模式（或「跟随全局默认」），这个会话就恢复成你手动选的固定档位。
 
-在 DSH 设置面板（或 profile 的 `cordis.patch.yml`）中配置。这里**只有与具体模型无关的设置**——档位和权重是按模型的，存在状态文件里。
+> 从没配置过的会话不会被采样，一直保持你手选的档位——**未配置 ≠ 已开启**。
 
-| 键 | 类型 | 默认 | 说明 |
-| --- | --- | --- | --- |
-| `enabled` | boolean | `true` | 插件总开关；关闭后完全不介入请求。 |
-| `weightInitMode` | `'equal' \| 'random'` | `'equal'` | 模型还没有任何保存过的配置时如何初始化权重：`equal` = 该模型声明的档位等权；`random` = 在该模型的档位里随机取权重。 |
-| `maxModels` | number ≥ 1 | `10` | 最多保留多少个模型的配置。超出时按最近使用时间淘汰最旧的（连带其名下对话记录）。 |
-| `maxSessionsPerModel` | number ≥ 1 | `100` | 每个模型名下最多保留多少个对话的覆盖记录。超出时淘汰最旧的。 |
-| `log` | boolean | `true` | 打印每次抽签结果。 |
+## 设置项
+
+在 DSH 设置面板里配置，这里只有**与具体模型无关**的开关；档位和权重是按模型保存的。
+
+| 设置 | 默认 | 说明 |
+| --- | --- | --- |
+| 启用插件 | 开 | 总开关，关闭后完全不介入请求 |
+| 新模型初始权重 | 等权 | 模型还没有保存过配置时怎么起步：`等权` = 它支持的档位平分；`随机权重` = 在它的档位里随机取 |
+| 最多保留模型数 | 10 | 超出的模型按最近使用时间淘汰（连带其名下对话记录） |
+| 每个模型最多保留对话数 | 100 | 每个模型下最多记住多少个会话的覆盖设置，超出的按时间淘汰 |
+| 打印抽签日志 | 开 | 在日志里输出每次抽签结果 |
 
 设置页底部还有一个**「清空所有已保存模型与对话配置」**按钮，需要二次确认。
 
-## 状态存储
+## 说明
 
-单文件 JSON：`<DSH_HOME>/dsh-stochastic-thinking.json`（`DSH_HOME` 默认 `~/.dsh`）。
-
-```json
-{
-  "version": 1,
-  "models": {
-    "provider/model": {
-      "stochasticActive": true,
-      "weights": { "low": 1, "high": 3 },
-      "firstTurnEffort": "max",
-      "toolErrorEffort": "high",
-      "updatedAt": 1700000000000,
-      "sessions": {
-        "<sessionId>": { "weights": { "low": 2 }, "updatedAt": 1700000000001 }
-      }
-    }
-  }
-}
-```
-
-- 每个 `models[modelKey]` 节点是该模型的**全局默认**，其下 `sessions` 是各对话的覆盖记录
-- **读取顺序**：`sessions[sid]` → `models[key]` → 按 `weightInitMode` 动态生成（不落盘）
-- **双写**：用户改一次配置，同时写入该对话记录和该模型的全局默认，新对话直接继承
-- **原子写**：写临时文件再 `rename` 覆盖，崩溃不会留下半截文档；损坏的文件会被改名备份为 `.corrupt-<时间戳>` 后重建
-- **容量上限在每次写盘时检查**，不是启动时。文件永远不超限，也绝不因为启动就改写用户的文件
-- **抽签不算偏好**：抽中只更新计数器和 `updatedAt`，不会创建配置记录
-
-## 实现要点
-
-**抽签落点。** `dsh-agent-loop` 在私有 `preStep()` 的**开头**读取 `agent.model.current()`，之后才分发 `agent/pre-step` 瀑布；`agent/request` 里改推理强度会被直接抛错（`use agent.model.select() before step preparation`）。所以插件挂在两个先于那次读取的时刻：
-
-- `agent/inbox/claimed` —— `inbox.claim()` 内触发，覆盖开启新 turn 的那一步
-- `session/event` 的 `step/end` —— 覆盖不 claim 任何输入的普通工具续步
-
-两者都是循环会等待的同步/并行分发，因此 effort 总在请求头固定之前写入。
-
-**档位只从 `resolveModelInfo` 读。** `llm.listModels()` 返回的 `LlmModelInfo` **没有** `reasoning` 字段；档位只在 `llm.resolveModelInfo(provider, model).reasoning.efforts` 里。拿不到真实档位时插件不抽签、不改写选择，而不是猜一组档位——猜出来的值会让 provider 直接报错。
-
-**切换模型与切换档位走同一套判断。** `model/selection` 事件同时携带 `provider`/`model`/`reasoningEffort`，而用户只能操作两个控件：
-
-- route 变了 → 用户切了**模型**，档位是宿主为新模型重算的，不是用户选的
-- route 没变 → 用户切了**思考等级**，这是手动选档
-
-然后统一分流：效果来自插件自己的抽样 → 只记录；否则切模型则接管（解析新模型档位 → 初始化/加载配置 → 立即抽签 → 写回），切档位则关闭采样、按用户所选运行。**切到从未见过的模型时，插件会先向 adapter 询问它的档位**再抽签，不会因为缓存里没有而放弃。
-
-**双协议适配。** pi-ai 适配器由**同一个** effort id 同时派生 OpenAI 兼容字段 `reasoning_effort` 与 DeepSeek 扩展字段 `thinking`，所以插件只写 `reasoningEffort`，两个协议天然不会打架。`llm/stream` 拦截钩子只对可变的、手工构造的请求把已有 `reasoningEffort` 镜像到 `thinking: { type }`，绝不凭空发明 effort。
-
-**多轮工具调用安全。** 插件只调用 `agent.model.select()`，从不改写消息内容，历史 assistant 消息里已有的 `reasoning_content` 原样保留，thinking / non-thinking 交替的 tool-calling 轮次不会触发接口 400 校验错误。
-
-**注入依赖。** `export const inject = ['llm', 'agents']`：没有 `inject` 声明的插件会在 `llm` 就绪前激活，能力表为空，之后每一步都会因「路由未知」而放行不干预。声明依赖后 `apply()` 一定在 `llm` 存在时执行，挂载时即预热能力表，并在 `llm/models-updated` / `llm/adapters-updated` 时刷新。
-
-## 安装
-
-```bash
-dsh plugin --profile web add github:fffffq00/dsh-stochastic-thinking
-```
-
-也可以先克隆到本地，再从路径安装（把下面的路径换成你自己的克隆位置）：
-
-```bash
-git clone https://github.com/fffffq00/dsh-stochastic-thinking.git
-dsh plugin --profile web add link:/path/to/dsh-stochastic-thinking
-```
-
-Windows 下路径形如 `link:E:\path\to\dsh-stochastic-thinking`。
+- **配置存在哪**：`<DSH_HOME>/dsh-stochastic-thinking.json`（默认 `~/.dsh`），单文件原子写入，写坏了会自动备份成 `.corrupt-<时间戳>` 再重建。抽签本身不会写配置，只有你手动改动才会落盘。
+- **切换模型时**：采样状态跟着会话走，档位和权重跟着模型走。切到新模型时插件会先问适配器它支持哪些档位，再抽签。
+- **不会破坏多轮工具调用**：插件只改思考档位，不动消息内容，历史里的 `reasoning_content` 原样保留，不会触发接口 400。
 
 ## 开发
 
 ```bash
 pnpm install
-pnpm run build       # node build.mjs -> dist/index.js, dist/client.js
-pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test test/*.test.js
+pnpm run build       # 构建 dist/index.js 与 dist/client.js
+pnpm run typecheck
+pnpm test
 ```
 
-测试从 `dist/` 加载插件，所以改完源码要先 `build` 再 `test`。
+测试从 `dist/` 加载插件，改完源码要先 `build` 再 `test`。
 
 ## License
 

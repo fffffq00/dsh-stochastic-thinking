@@ -52,6 +52,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "prepare": "node build.mjs",
     "build": "node build.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.js"
